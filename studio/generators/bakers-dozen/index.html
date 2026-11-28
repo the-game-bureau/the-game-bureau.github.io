@@ -129,7 +129,7 @@
 .bd-run .l span{flex:1}
 .bd-sp{display:flex;flex-direction:column;height:.56in}
 .bd-sp span{flex:1;display:flex;align-items:center;justify-content:center}
-.bd-sp span:first-child{border-bottom:.65pt solid #181a18}
+.bd-sp span:first-child:not(:last-child){border-bottom:.65pt solid #181a18}
 .bd-sp span::after{content:attr(data-w);color:rgba(0,0,0,.2);font-size:6pt;letter-spacing:.06em}
 .bd-run td.r:not(:nth-child(2))::before{content:"+";position:absolute;left:-.05in;top:25%;transform:translateY(-50%);padding:0 .01in;background:#fff;font-size:7pt;line-height:1}
 .bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
@@ -258,11 +258,12 @@ body.gen-bare .gen-wrap{padding:8px}
   function leftPage(index) { return (FIRST + index) % 2 === 0; }
   function runTable() {
     // Players write their names in the first column. Each round box has two cells: this round's score
-    // (top) and the subtotal (bottom), which is the last box's subtotal + this round's score.
+    // (top) and the subtotal (bottom), which is the last box's subtotal + this round's score. Round 1 has
+    // only its score, which is also its subtotal.
     var head = '<th class="l">Players</th>', cells = '';
     for (var r = 1; r <= ROUNDS; r++) {
       head += '<th>Round ' + r + '</th>';
-      cells += '<td class="r"><div class="bd-sp"><span data-w="RND' + r + ' SCR"></span><span data-w="SBTTL"></span></div></td>';
+      cells += '<td class="r"><div class="bd-sp"><span data-w="RND' + r + ' SCR"></span>' + (r > 1 ? '<span data-w="SBTTL"></span>' : '') + '</div></td>';
     }
     return '<table class="bd-run"><thead><tr>' + head + '</tr></thead><tbody>' +
       '<tr class="p1"><th class="l"><div><i class="p1">1</i><span></span></div></th>' + cells + '</tr>' +
