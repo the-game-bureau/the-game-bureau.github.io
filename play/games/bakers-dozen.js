@@ -176,8 +176,8 @@
         var x = rd(c), n = x.done ? secret(c) : (c === r && hider(c) === 'you' && x.hid ? x.hid : '');
         li += '<li' + (c === r ? ' class="on"' : '') + '><span>Round ' + c + '</span><u>' + n + '</u></li>';
       }
-      return '<div class="dr-strip"><i class="dr-scissors" aria-hidden="true">&#9986;</i><h3>Hidden numbers</h3>' +
-        '<p>Your page has this strip too: the hider writes the number there and folds it behind the page.</p><ol>' + li + '</ol></div>';
+      return '<section class="dr-strip"><h3>Hidden numbers</h3>' +
+        '<p>The hider\'s number for each round, like the strip on your page.</p><ol>' + li + '</ol></section>';
     }
 
     var pickN = 0; // the number you tapped to hide, before HIDE IT
@@ -235,7 +235,7 @@
         '<section class="dr-round"><h2>Round ' + r + ' <small>Hider ' + badge(h) + ' ' + nm(h) + ' &middot; Seeker ' + badge(other(h)) + ' ' + nm(other(h)) + '</small></h2>' +
         towerHtml(r, x, mode, pickN) +
         (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') +
-        '</section>' + oppBox(line) + '</div>' + strip(r) +
+        '</section><div class="dr-side">' + oppBox(line) + strip(r) + '</div></div>' +
         '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
     }
 
