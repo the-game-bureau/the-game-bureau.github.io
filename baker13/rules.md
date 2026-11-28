@@ -16,7 +16,7 @@
 
 <ol>
   <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write your names next to &#9312; and &#9313; in the RUNNING TOTAL table at the bottom. Player &#9312; hides in round 1 and player &#9313; seeks. Swap roles every round: each round&rsquo;s score box shows who is the HIDER and who is the SEEKER.</li>
-  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the strip back (cut along its dotted top and bottom edges first) so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
+  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the strip back (cut along its dotted top edge first) so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
   <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
   <li><strong>Show it.</strong> The hider unfolds the strip and shows the hidden number.</li>
@@ -34,7 +34,7 @@
 
 <h2>Winning</h2>
 
-<p>The first player whose TOTAL reaches 300 or more wins. Write the name in the WINNER box. Because every round hands out 91 points, a game is always over by round 7. For a longer game, play to 500 and carry the totals onto the next page.</p>
+<p>The first player whose TOTAL reaches 300 or more wins. Circle the winnerWrite the name in the WINNER box.rsquo;s name in the RUNNING TOTAL table. Because every round hands out 91 points, a game is always over by round 7. For a longer game, play to 500 and carry the totals onto the next page.</p>
 
 <aside class="callout"><p><strong>Example from the 1905 book.</strong> The hider picks 13. The seeker marks 4, 10, 9, 5, 2 and then 13. The seeker scores 4 + 10 + 9 + 5 + 2 + 13 = 43. The hider scores the seven unmarked numbers, 1 + 3 + 6 + 7 + 8 + 11 + 12 = 48.</p></aside>
 

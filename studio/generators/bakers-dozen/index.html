@@ -74,11 +74,9 @@
 .bd-pile{display:block;align-self:center;justify-self:center;width:1.5in;height:auto;aspect-ratio:140/208.8;margin:.04in 0}
 .bd-pile text{font:700 13px Arial,sans-serif;fill:#181a18;text-anchor:middle}
 .bd-round>.bd-score{align-self:end} /* scores sit at the bottom of the round card */
-.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0;border-bottom:0}
-/* top and bottom edges are dotted cut lines, each with scissors; the strip folds back on its side edge */
-.bd-secret::before,.bd-secret::after{content:"";position:absolute;left:0;right:0;border-top:1.3pt dotted #181a18}
-.bd-secret::before{top:0}
-.bd-secret::after{bottom:0}
+.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0}
+/* the top edge is a dotted cut line with scissors */
+.bd-secret::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1.3pt dotted #181a18}
 .bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
 .bd-secret h3,.bd-secret p{text-align:center}
@@ -86,7 +84,6 @@
 .bd-secret li{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-secret li u{justify-self:center;width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
 .bd-scissors{position:absolute;top:-.1in;right:-2pt;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
-.bd-scissors.b{top:auto;bottom:-.1in}
 /* A left-hand (even) page: the strip sits in slot 5, the back of slot 8 on the right-hand page, so
    each sheet of paper has one cut and one fold. Its cut, scissors, boxes and heading are mirrored. */
 .bd-left .bd-scissors{right:auto;left:-2pt;transform:none}
@@ -113,13 +110,17 @@
 .bd-foot code{font:700 10pt/1 "Courier New",Courier,monospace;letter-spacing:.06em;color:#181a18;background:none;padding:0}
 /* MISSION CONTROL: the page's solo code, with a QR code to thegamebureau.com/play/?code=... */
 .bd-end{display:flex;flex-direction:column;align-items:center;gap:.08in}
-.bd-end .bd-run{align-self:stretch}
+.bd-end{align-items:flex-start}
+/* The totals table is three round cards wide, under the three cards away from the strip: left on a
+   right-hand page (strip in slot 8), right on a left-hand page (strip in slot 5). */
+.bd-end .bd-run{width:calc(75% - .035in)}
+.bd-left .bd-end{align-items:flex-end}
 /* Running totals, the way a Yahtzee card carries scores along: each box is the last box plus this
    round's points (the arrow), player 1's row shaded like their boxes on the round cards. */
 .bd-run{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-run th,.bd-run td{position:relative;height:.56in;padding:0;border:.8pt solid #181a18;text-align:center}
 .bd-run thead th{height:.19in;font-size:6.5pt}
-.bd-run .l{width:1.35in;padding:0 .08in 0 .06in;text-align:left;white-space:nowrap}
+.bd-run .l{width:1.15in;padding:0 .08in 0 .06in;text-align:left;white-space:nowrap}
 .bd-run .l div{display:flex;align-items:flex-end;gap:.05in;height:.3in}
 .bd-run .l i{flex:none;margin:0 0 .02in}
 .bd-run .l span{flex:1;border-bottom:.65pt solid}
@@ -128,7 +129,6 @@
 .bd-add b{grid-area:2/1;align-self:end;font-size:8pt;line-height:1}
 .bd-add .s{grid-area:2/2;border-bottom:1pt solid}
 .bd-add .n{grid-area:3/1/4/3}
-.bd-run .w{width:1.3in}
 .bd-run tr.p1 td.r{background:#e2e2e2}
 .bd-run td.r:not(.r1)::before{content:"\2192";position:absolute;left:-.055in;top:.1in;padding:0 .01in;background:#fff;font-size:7pt;line-height:1}
 .bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
@@ -242,13 +242,13 @@ body.gen-bare .gen-wrap{padding:8px}
       '<span class="bd-ss">Seeker <i' + pc(k) + '>' + k + '</i></span><u class="bd-bs' + (k === 1 ? ' p1' : '') + '"></u><b class="bd-eq">=</b><strong class="bd-91">' + TOTAL + '</strong>' + '</div>';
   }
   // The eighth spot: the hidden numbers for rounds 1 to 7, with boxes in the outer half. The hider
-  // cuts the dotted top and bottom edges, writes the number and folds the strip back.
+  // cuts the dotted top edge, writes the number and folds the strip back.
   function secret(game) {
     // The game number sits in the box half only (it folds back with the boxes).
     var rows = '<li class="bd-g"><span></span><b>Game ' + game + '</b></li>';
     for (var r = 1; r <= ROUNDS; r++) rows += '<li><span>Round ' + r + '</span><u></u></li>';
-    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><i class="bd-scissors b" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
-      '<p>Hider: cut the dotted top and bottom, write your number, fold the strip back.</p><ol>' + rows + '</ol></div>';
+    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
+      '<p>Hider: cut the dotted top, write your number, fold the strip back.</p><ol>' + rows + '</ol></div>';
   }
   // Which side of the paper a page is printed on: ?first=<notebook page number of Game 1> (the PDF
   // build passes it; Game 1 is on a right-hand page when it is left out). Right-hand (odd) pages put
@@ -263,8 +263,8 @@ body.gen-bare .gen-wrap{padding:8px}
       head += '<th>Round ' + r + '</th>';
       cells += r === 1 ? '<td class="r r1"></td>' : '<td class="r">' + '<div class="bd-add"><span class="c"></span><b>+</b><span class="s"></span><span class="n"></span></div>' + '</td>';
     }
-    return '<table class="bd-run"><thead><tr>' + head + '<th class="w">Winner</th></tr></thead><tbody>' +
-      '<tr class="p1"><th class="l"><div><i class="p1">1</i><span></span></div></th>' + cells + '<td class="w" rowspan="2"></td></tr>' +
+    return '<table class="bd-run"><thead><tr>' + head + '</tr></thead><tbody>' +
+      '<tr class="p1"><th class="l"><div><i class="p1">1</i><span></span></div></th>' + cells + '</tr>' +
       '<tr><th class="l"><div><i>2</i><span></span></div></th>' + cells + '</tr></tbody></table>';
   }
   function renderSheet(sheet, index) {
