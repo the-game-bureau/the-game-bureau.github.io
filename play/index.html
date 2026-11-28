@@ -125,7 +125,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   <section id="mc-pick" hidden>
     <h1>Choose your opponent</h1>
     <p class="dr-lede">Pick who sits across the table. You can switch any time, and nobody holds a grudge. Officially.</p>
-    <div class="dr-actions"><button type="button" class="nb-btn big" id="mc-random">SURPRISE ME</button><button type="button" class="dr-link" id="mc-back" hidden>Back to the game</button></div>
+    <div class="dr-actions"><button type="button" class="nb-btn big" id="mc-random">SURPRISE ME</button></div>
     <div class="mc-grid" id="mc-grid"></div>
   </section>
   <section id="dr-game-wrap" hidden>
@@ -163,7 +163,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       var url = new URL(location.href); url.searchParams.set('code', p.code);
       history.replaceState(null, '', url.pathname + url.search);
       current = { p: p };
-      if (Opponents.saved()) play(); else pick();
+      pick(); // every code starts at the opponent picker (your last pick is highlighted)
     }).catch(function (e) { $('#dr-err').textContent = e.message; });
   }
 
@@ -172,10 +172,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
     $('#dr-title').textContent = p.game.name;
     $('#dr-code').textContent = Director.pretty(p.code);
-    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b><small></small></div><button type="button" class="dr-link" id="mc-change">Change opponent</button>';
+    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b><small></small></div>';
     $('#mc-opp b').textContent = opp.name;
     $('#mc-opp small').textContent = opp.tag || '';
-    $('#mc-change').onclick = pick;
     var board = $('#dr-board'), fresh = board.cloneNode(false);
     board.replaceWith(fresh);
     Director.registered[p.prefix].mount(fresh, p.code, opp);
@@ -192,13 +191,11 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       $('#mc-grid').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) choose(Opponents.byId(b.dataset.id)); };
     }
     Array.prototype.forEach.call($('#mc-grid').children, function (b) { b.setAttribute('aria-pressed', String(!!now && b.dataset.id === now.id)); });
-    $('#mc-back').hidden = !now;
     document.title = 'Choose your opponent | Mission Control';
     show('#mc-pick');
   }
   function choose(o) { Opponents.save(o); play(); }
   $('#mc-random').onclick = function () { var now = Opponents.saved(), o; do { o = Opponents.random(); } while (now && o.id === now.id && Opponents.LIST.length > 1); choose(o); };
-  $('#mc-back').onclick = play;
 
   $('#dr-form').onsubmit = function (e) { e.preventDefault(); start($('#dr-input').value); };
   $('#dr-change').onclick = function () {
