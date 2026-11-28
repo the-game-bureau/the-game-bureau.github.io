@@ -171,20 +171,21 @@
       var li = '';
       for (var c = 1; c <= ROUNDS; c++) {
         var x = rd(c), n = x.done ? secret(c) : (c === r && hider(c) === 'you' && x.hid ? x.hid : '');
-        li += '<li' + (c === r ? ' class="on"' : '') + '><span>Round ' + c + '</span><u>' + n + '</u></li>';
+        li += '<li' + (c === r ? ' class="on"' : '') + '><span><span class="sc-wide">Round </span>' + c + '</span><u>' + n + '</u></li>';
       }
-      return '<section class="dr-strip"><h3>Hidden numbers</h3>' +
-        '<p>The hider\'s number for each round, like the strip on your page.</p><ol>' + li + '</ol></section>';
+      return '<section class="dr-strip"><h3>Hidden numbers</h3><ol>' + li + '</ol></section>';
     }
 
     var pickN = 0; // the number you tapped to hide, before HIDE IT
-    // The opponent's box, to the right of the round: portrait (tap for the bio), name, and what they say now.
+    // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
-    function oppBox(line) {
+    // What to do now (hint) and the button sit in the same box, under the speech bubble.
+    function oppBox(line, hint, acts) {
       return '<aside class="dr-opp" aria-label="Your opponent"><div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
         '<div><span>YOUR OPPONENT</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
-        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p></aside>';
+        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p>' +
+        (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -228,13 +229,11 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = '<div class="dr-stage">' +
+      root.innerHTML = '<div class="dr-stage">' + oppBox(line, hint, acts) +
         '<section class="dr-round"><h2>Round ' + r + '</h2>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
-        towerHtml(r, x, mode, pickN) +
-        (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') +
-        '</section><div class="dr-side">' + oppBox(line) + strip(r) + '</div></div>' + scoreBox(r) +
+        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) +
         '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
     }
 
