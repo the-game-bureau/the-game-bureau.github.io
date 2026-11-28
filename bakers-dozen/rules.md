@@ -9,8 +9,8 @@
 <ol>
   <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write both names at the top. Player 1 hides in round 1, then take turns. Circle 1 or 2 next to HIDER.</li>
   <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it in secret on a scrap of paper, or in the HIDDEN NUMBER box with a hand covering it. Don&rsquo;t change it later.</li>
-  <li><strong>Seek.</strong> The tower is a stack of thirteen doughnuts, 1 at the bottom and 13 on top. The seeker marks the circle beside one space and says its number out loud.</li>
-  <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker marks another space. Keep going until the seeker marks the hidden number.</li>
+  <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
+  <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
   <li><strong>Show it.</strong> The hider shows the hidden number and writes it in the box.</li>
 </ol>
 
