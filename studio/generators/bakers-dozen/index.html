@@ -15,7 +15,8 @@
   (12 blocks under a rounded top). The hider picks one number in secret; the seeker marks spaces
   one at a time until they mark it. The seeker scores the marked numbers, the hider the rest.
   - Each Letter page is one game: eight rounds (two rows of four towers), each with who hid, the
-    hidden number, both players' points and running totals. First to 300 wins. The 13 numbers
+    hidden number, points and running totals. HIDER and SEEKER at the top are
+    the round 1 roles; roles swap every round, and each round's score columns say who is which. First to 300 wins. The 13 numbers
     always add up to 91, so a game is always over by round 7.
   - Pages are numbered Game 1, Game 2, ... (sheets[k].game).
   - THE DIRECTOR (solo play, thegamebureau.com/play): each page prints its own code, a five-letter
@@ -183,8 +184,12 @@ body.gen-bare .gen-wrap{padding:8px}
     return '<svg class="bd-pile" viewBox="0 0 140 208.8" role="img" aria-label="Pile of 13 numbered doughnuts, game ' + game + ' round ' + r + '">' + PILE + '</svg>';
   }
   function round(game, r) {
-    return '<div class="bd-round"><h3>Round ' + r + '<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>' + tower(game, r) +
-      '<div class="bd-score"><span></span><em>P1</em><em>P2</em><span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div>' +
+    // Roles swap every round. The left score column always belongs to the name written under HIDER at
+    // the top (who hides in round 1), so it reads HIDER in odd rounds and SEEKER in even ones, and the
+    // TOTAL row keeps one running score per person.
+    var cols = r % 2 ? '<em>Hider</em><em>Seeker</em>' : '<em>Seeker</em><em>Hider</em>';
+    return '<div class="bd-round"><h3>Round ' + r + '</h3>' + tower(game, r) +
+      '<div class="bd-score"><span></span>' + cols + '<span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div>' +
       '<div class="bd-hidden">Hidden number <u></u></div></div>'; // the hidden number sits at the bottom of the round
   }
   function renderSheet(sheet, index) {
@@ -192,8 +197,8 @@ body.gen-bare .gen-wrap{padding:8px}
     for (var r = 1; r <= ROUNDS; r++) rounds += round(sheet.game, r);
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
-      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins</span></header>' +
-      '<div class="bd-names"><span>Player 1</span><span>Player 2</span><span class="d">Date</span></div>' +
+      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span></header>' +
+      '<div class="bd-names"><span>Hider</span><span>Seeker</span><span class="d">Date</span></div>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
       '<div><div class="bd-end"><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
       '<div class="bd-solo">' + qr(Director.playUrl(solo)) + '<div><b>Playing alone? Call Mission Control</b>' +
