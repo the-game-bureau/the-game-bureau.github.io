@@ -55,15 +55,14 @@
 @page{size:letter;margin:.5in}
 .bs-page{box-sizing:border-box;width:8.5in;height:11in;padding:.5in;background:#fff;box-shadow:0 2px 9px rgba(25,47,39,.14)}
 .bs-page *,.bs-page *::before,.bs-page *::after{box-sizing:border-box}
-.bd-sheet{display:grid;grid-template-rows:auto auto 1fr auto;height:10in;color:#181a18;font:11pt/1.15 Arial,sans-serif;letter-spacing:0}
+.bd-sheet{display:grid;grid-template-rows:auto 1fr auto;height:10in;color:#181a18;font:11pt/1.15 Arial,sans-serif;letter-spacing:0}
 /* Everything outside the rounds is centered, so a left page is the mirror of a right page. */
 .bd-head,.bd-foot{display:flex;align-items:baseline;justify-content:center;gap:.15in;text-align:center}
 .bd-head{flex-direction:column;align-items:center;gap:.03in;padding-bottom:.075in;border-bottom:1pt solid;font-size:9pt;font-weight:700}
 .bd-head strong{font-size:16pt}
-.bd-names{display:flex;gap:.25in;padding:.14in 0 0;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.bd-names{align-self:stretch;display:flex;gap:.5in;padding:.1in 0 .02in;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .bd-names span{flex:1;display:flex;align-items:baseline;gap:.06in}
 .bd-names span::after{content:"";flex:1;border-bottom:.65pt solid}
-.bd-names span.d{flex:.7}
 .bd-rounds{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:.14in .14in;padding:.13in 0 .12in}
 .bd-round{display:grid;grid-template-rows:auto auto 1fr auto;padding:.08in .1in;border:.8pt solid #9a9f9a;border-radius:.08in}
 .bd-round h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
@@ -111,8 +110,11 @@
 .bd-win span::after{content:"";width:1.7in;border-bottom:.65pt solid}
 .bd-win span.t::after{width:.75in}
 .bd-win small{font-size:8pt;font-weight:400;text-transform:none}
-.bd-foot{margin-top:.07in;padding-top:.073in;border-top:.55pt solid #757975;color:#444;font-size:8pt}
-.bd-foot i{font-style:normal}
+.bd-foot{align-items:center;gap:.1in;margin-top:.08in;padding-top:.06in;border-top:.55pt solid #757975;color:#444;font-size:8pt;text-align:left}
+.bd-foot svg{flex:none;width:.46in;height:.46in}
+.bd-foot p{margin:0;line-height:1.35}
+.bd-foot b{color:#181a18;text-transform:uppercase;letter-spacing:.04em}
+.bd-foot code{font:700 10pt/1 "Courier New",Courier,monospace;letter-spacing:.06em;color:#181a18;background:none;padding:0}
 /* MISSION CONTROL: the page's solo code, with a QR code to thegamebureau.com/play/?code=... */
 .bd-end{display:flex;flex-direction:column;align-items:center;gap:.08in}
 .bd-end .bd-run{align-self:stretch}
@@ -264,13 +266,13 @@ body.gen-bare .gen-wrap{padding:8px}
     var rounds = cards.join('');
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page' + (left ? ' bd-left' : '') + '" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
-      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span></header>' +
-      '<div class="bd-names"><span><i class="p1">1</i></span><span class="d">Date</span><span><i>2</i></span></div>' +
+      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span>' +
+      '<div class="bd-names"><span><i class="p1">1</i></span><span><i>2</i></span></div></header>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
-      '<div><div class="bd-end">' + runTable() +
-      '<div class="bd-solo">' + qr(Director.playUrl(solo)) + '<div><b>Playing alone? Call Mission Control</b>' +
-        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + solo + '</code></div></div></div>' +
-      '<footer class="bd-foot"><strong>The Game Bureau</strong><i>&middot;</i><span>Game ' + sheet.game + '</span><i>&middot;</i><span>' + esc(notebook.url) + '</span></footer></div>' +
+      '<div><div class="bd-end">' + runTable() + '</div>' +
+      // The footer: MISSION CONTROL's QR code and code, then the notebook's name, game and address.
+      '<footer class="bd-foot">' + qr(Director.playUrl(solo)) + '<div><p><b>Playing alone? Call Mission Control.</b> Scan, or type <code>' + solo + '</code> at thegamebureau.com/play</p>' +
+        '<p><strong>The Game Bureau</strong> &middot; Game ' + sheet.game + ' &middot; ' + esc(notebook.url) + '</p></div></footer></div>' +
       '</div></section>';
   }
 
