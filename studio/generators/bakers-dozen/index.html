@@ -18,11 +18,10 @@
     hidden number, both players' points and running totals. First to 300 wins. The 13 numbers
     always add up to 91, so a game is always over by round 7.
   - Pages are numbered Game 1, Game 2, ... (sheets[k].game).
-  - THE DIRECTOR (solo play, thegamebureau.com/play): every page has a code (sheets[k].code, like
-    BD7KQ2MX, made by /play/director.js) printed in the footer with a QR code to /play/?code=....
-    The code alone gives The Director its hidden number and seeking order for each round
-    (/play/games/bakers-dozen.js), so nothing secret is stored or printed. Editions saved before
-    codes existed get a code worked out from the edition name and game number (always the same).
+  - THE DIRECTOR (solo play, thegamebureau.com/play): every page prints the same code, BAKER
+    (Director.GAMES.BD.word in /play/director.js), beside the WINNER box with a QR code to
+    /play/?code=BAKER. The Director deals a fresh random game each time (/play/games/bakers-dozen.js),
+    so nothing secret is stored in the edition or printed on the page.
   - GAME picks one of the studio's notebooks (read from GitHub with gh.js). Its title heads every
     page and its web address (game.json "url", else thegamebureau.com/<folder>) sits bottom right.
   - SAVE commits the edition to <notebook folder>/pages/bakers-dozen-<date>-<time>.json on main.
@@ -131,7 +130,7 @@ body.gen-bare .gen-wrap{padding:8px}
 
 <script src="/studio/kit/gh.js"></script>
 <script src="/studio/kit/qrcode.js"></script>
-<script src="/play/director.js?v=1"></script>
+<script src="/play/director.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -155,17 +154,12 @@ body.gen-bare .gen-wrap{padding:8px}
 
   // Page k (from 0) is game k + 1.
   function createSheets(count) {
-    var seen = {};
-    return Array.from({ length: count }, function (_, k) {
-      var code; do { code = Director.makeCode('BD'); } while (seen[code]); seen[code] = 1;
-      return { game: k + 1, code: code };
-    });
+    return Array.from({ length: count }, function (_, k) { return { game: k + 1 }; });
   }
   function validateSheets(sheets) {
     if (!Array.isArray(sheets) || !sheets.length || sheets.length > MAX) throw new Error('An edition needs 1 to ' + MAX + ' pages.');
     sheets.forEach(function (sheet, k) {
       if (!sheet || sheet.game !== k + 1) throw new Error('Page ' + (k + 1) + ' is out of order.');
-      if (sheet.code != null && !Director.parse(sheet.code).ok) throw new Error('Page ' + (k + 1) + ' has a code The Director cannot read.');
     });
   }
 
@@ -173,11 +167,8 @@ body.gen-bare .gen-wrap{padding:8px}
   // A notebook's web address, the same way the printed notebook works it out (print.js).
   var siteUrl = function (folder, g) { return String((g && g.url) || 'thegamebureau.com/' + folder).replace(/^https?:\/\//, '').replace(/\/$/, ''); };
 
-  // Pages saved before The Director existed have no code; give each one that never changes.
-  function addCodes(ed) {
-    ed.sheets.forEach(function (sheet) { if (!sheet.code) sheet.code = Director.makeCode('BD', ed.edition + ':' + sheet.game); });
-    return ed;
-  }
+  var SOLO = Director.GAMES.BD.word; // BAKER, the same on every page
+  var soloQr = null;
   // The page's QR code, an inline SVG (qrcode.js), pointing at The Director with the code filled in.
   function qr(text) {
     var q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -206,8 +197,8 @@ body.gen-bare .gen-wrap{padding:8px}
       '<div class="bd-names"><span>Player 1</span><span>Player 2</span><span class="d">Date</span></div>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
       '<div><div class="bd-end"><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
-      (sheet.code ? '<div class="bd-solo">' + qr(Director.playUrl(sheet.code)) + '<div><b>Playing alone? Play The Director</b>' +
-        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + Director.pretty(sheet.code) + '</code></div></div>' : '') + '</div>' +
+      '<div class="bd-solo">' + (soloQr || (soloQr = qr(Director.playUrl(SOLO)))) + '<div><b>Playing alone? Play The Director</b>' +
+        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + SOLO + '</code></div></div></div>' +
       '<footer class="bd-foot"><strong>The Game Bureau</strong><span>Game ' + sheet.game + '</span><span>' + esc(notebook.url) + '</span></footer></div>' +
       '</div></section>';
   }
@@ -217,7 +208,7 @@ body.gen-bare .gen-wrap{padding:8px}
   function status(text, kind) { var s = $('#gen-status'); s.textContent = text; s.className = 'ad-status' + (kind ? ' ' + kind : ''); }
 
   function show(ed, note) {
-    edition = addCodes(ed);
+    edition = ed;
     if (ed.notebook && ed.notebook.title) setNotebook(ed.notebook);
     ed.notebook = notebook;
     $('#gen-count').value = ed.sheets.length;

@@ -1,9 +1,11 @@
 /* THE DIRECTOR plays Baker's Dozen (see /play/director.js).
    The printed page is one game of up to eight rounds. The Director is Player 1, so it hides in
    rounds 1, 3, 5 and 7 and seeks in rounds 2, 4, 6 and 8 (the rules have Player 1 hide first).
-   - When it hides, its hidden number for round r comes from the page code alone
-     (Director.rng(code + ':hide:' + r)), so the same page always hides the same numbers.
-   - When it seeks, it calls spaces in an order that also comes from the code, leaning towards
+   Every page prints the same code, BAKER, so each game gets a fresh random seed (state.seed),
+   made when the game starts and kept until START A NEW GAME. (A per-page code would be used as
+   the seed instead, so that page always plays the same way.)
+   - When it hides, its hidden number for round r comes from the seed (Director.rng(seed + ':hide:' + r)).
+   - When it seeks, it calls spaces in an order that also comes from the seed, leaning towards
      big numbers the way a greedy seeker would. The player answers NO or FOUND IT.
    The player marks the paper as usual; this page only keeps the secret and the sums.
    Progress is kept in this browser (localStorage, per code) so a reload picks up where you were. */
@@ -30,12 +32,14 @@
   var sum = function (a) { return a.reduce(function (s, n) { return s + n; }, 0); };
   var directorHides = function (r) { return r % 2 === 1; };
 
-  function mount(el, code) {
-    var KEY = 'director:' + code;
-    var state;
-    function fresh() { return { round: 1, rounds: {} }; }
+  function mount(el, pageCode) {
+    var KEY = 'director:' + pageCode;
+    var WORD = Director.parse(pageCode).word;
+    var state, code;
+    function fresh() { return { round: 1, rounds: {}, seed: WORD ? Director.newSeed() : pageCode }; }
     try { state = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { state = fresh(); }
-    if (!state.rounds) state = fresh();
+    if (!state.rounds || !state.seed) state = fresh();
+    code = state.seed;
     function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage is optional */ } }
     function rd(r) { return state.rounds[r] || (state.rounds[r] = { marks: [], done: false, started: false }); }
 
@@ -112,7 +116,8 @@
           (dh ? '<p class="dr-small">The hidden number is ' + hidden(code, r) + '. Write it in the box.</p>' : '') + '</div>';
         if (won === r) {
           var winner = rt.you > rt.director ? 'You win' : rt.you < rt.director ? 'The Director wins' : 'It is a tie';
-          body += '<div class="dr-win"><b>' + winner + ', ' + Math.max(rt.you, rt.director) + ' to ' + Math.min(rt.you, rt.director) + '.</b> Write the winner at the bottom of the page.</div>';
+          body += '<div class="dr-win"><b>' + winner + ', ' + Math.max(rt.you, rt.director) + ' to ' + Math.min(rt.you, rt.director) + '.</b> Write the winner at the bottom of the page.</div>' +
+            '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button></div>';
         } else if (r < ROUNDS) body += '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button></div>';
       }
       var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
@@ -122,7 +127,7 @@
         '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? 'The Director hides, you seek' : 'You hide, The Director seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
         '<div class="dr-foot">' + (canUndo ? '<button type="button" class="dr-link" data-act="undo">Undo last mark</button>' : '<span></span>') +
-        '<button type="button" class="dr-link" data-act="reset">Start this page over</button></div></section>';
+        '<button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div></section>';
     }
 
     root.addEventListener('click', function (e) {
@@ -140,7 +145,8 @@
         case 'yes': x.marks.push(seekOrder(code, r)[x.marks.length]); x.done = true; break;
         case 'next': state.round = r + 1; break;
         case 'undo': x.marks.pop(); x.done = false; if (!directorHides(r) && !x.marks.length) x.started = true; break;
-        case 'reset': if (!confirm('Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); break;
+        case 'reset': if (!confirm(WORD ? 'Start a new game? This game and its scores will be cleared.' : 'Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); code = state.seed; break;
+        case 'new': state = fresh(); code = state.seed; break;
         default: return;
       }
       save(); render();
