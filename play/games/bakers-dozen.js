@@ -33,17 +33,17 @@
   // What the opponent says. They have a little personality. Each line picks one of its versions from
   // the seed, round and mark count, so the same moment always reads the same after a reload.
   var SAY = {
-    hiding: ['I have hidden a number. It is very well hidden. Mark a space on your page, then tap it here.',
-      'Number hidden. Try not to find it too fast, it is my favorite. Mark a space, then tap it here.',
-      'I have tucked a number somewhere in this tower. Mark a space, then tap it here.'],
-    miss: ['Not {n}. Take the points, see if I care.', 'Nope, not {n}. I am enjoying this.', '{n}? Bold. Wrong, but bold.',
-      'Not {n}. Cold. Arctic, really.', 'Not {n}. Keep going, the points are yours, apparently.', 'No. {n} is just a number I was not thinking of.'],
-    first: ['Where will you look first?', 'Go on. Pick one.', 'Take your time. I have nowhere to be.'],
-    found: ['You found it. I hid {n}. I meant to do that.', 'Found it! {n}. I would like a rematch, effective immediately.', 'Yes, {n}. Lucky guess. Clearly.'],
-    yourTurn: ['Your turn to hide. Pick a number from 1 to 13 and write it down. I won\'t look. I don\'t have eyes.',
-      'You hide this time. Pick a number from 1 to 13 and write it down. Then tap READY and I will come find it.'],
-    call: ['I will take {n}. Is that it?', '{n}, please. Is that your number?', 'Let\'s try {n}. Feeling lucky.', 'I mark {n}. Be honest.', 'Hmm. {n}. Is it {n}?'],
-    gotYou: ['Ha! You hid {n}. I knew it. (I did not know it.)', '{n}! Found you. Nice hiding spot, for a while.', 'There it is, {n}. Tell no one how long that took.']
+    hiding: ['I have hidden a number. Please find it fast: every miss is points for you. Mark a space on your page, then tap it here.',
+      'Number hidden. Find it quickly, I beg you. Every wrong guess pays you. Mark a space, then tap it here.',
+      'I have tucked a number somewhere in this pile. The sooner you find it, the happier I am. Mark a space, then tap it here.'],
+    miss: ['Not {n}. That is {n} points for you. Ouch.', 'Nope, not {n}. And you just got paid for it. Hurry up.', '{n}? Wrong, and profitable. For you.',
+      'Not {n}. Every miss is money in your pocket, and I am not enjoying it.', 'Not {n}. Please find it soon. My points are leaking.', 'No. {n} is just a number I now owe you.'],
+    first: ['Where will you look first? Somewhere right, I hope.', 'Go on. Pick the right one.', 'Take your time. Actually, please don\'t.'],
+    found: ['You found it. {n}. Early! Everything you did not mark is mine.', 'Found it! {n}. Lovely and quick. The rest of the pile is mine.', 'Yes, {n}. Thank you for being so efficient.'],
+    yourTurn: ['Your turn to hide. Pick a number from 1 to 13 and write it down. I will take my sweet time finding it. I won\'t look. I don\'t have eyes.',
+      'You hide this time. Pick a number from 1 to 13 and write it down. Then tap READY and I will come find it, slowly and profitably.'],
+    call: ['I will take {n}. Please say no.', '{n}, please. Tell me it is not your number.', 'Let\'s try {n}. Hoping to miss.', 'I mark {n}. Be honest, and be wrong.', 'Hmm. {n}. Not {n}, I hope?'],
+    gotYou: ['You hid {n}. Found it. I was rather enjoying the misses.', '{n}. Found you. A bit soon for my liking.', 'There it is, {n}. I would have looked a while longer, honestly.']
   };
   // The chosen opponent's own lines (opp.lines in /play/opponents.js) win over these; their hiding
   // and yourTurn lines are pure personality, so the how-to part is added after them.
