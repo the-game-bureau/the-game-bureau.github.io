@@ -1441,9 +1441,14 @@
   function coverStyles(p) {
     const box = document.createElement('div');
     box.className = 'ad-cstyles';
+    // The style this notebook's cover came from: named in its top comment ("COVER (Split style, ..."),
+    // or the original starter cover, which is the Classic style.
+    const cm = String(draft.cover || '').match(/COVER \(([^)]*?) style\b/);
+    const cur = (cm && (COVER_STYLES.find(x => x[1].toLowerCase() === cm[1].trim().toLowerCase()) || [])[0]) ||
+      (/COVER\. Design the front/.test(draft.cover || '') ? 'classic' : '');
     box.innerHTML =
-      '<div class="ad-cstyle-row">' + COVER_STYLES.map(([k, l]) => '<figure class="ad-cstyle"><div class="ad-cstyle-pic" role="button" tabindex="0" data-pop="' + k + '" aria-label="Look at the ' + esc(l) + ' cover, back and front"><iframe data-cstyle="' + k + '" title="' + esc(l) + ' cover" tabindex="-1" loading="lazy"></iframe></div>' +
-        '<figcaption>' + esc(l) + '<button type="button" class="nb-btn" data-use="' + k + '">USE THIS</button></figcaption></figure>').join('') + '</div>';
+      '<div class="ad-cstyle-row">' + COVER_STYLES.map(([k, l]) => '<figure class="ad-cstyle' + (k === cur ? ' current' : '') + '"' + (k === cur ? ' aria-current="true"' : '') + '><div class="ad-cstyle-pic" role="button" tabindex="0" data-pop="' + k + '" aria-label="Look at the ' + esc(l) + ' cover, back and front"><iframe data-cstyle="' + k + '" title="' + esc(l) + ' cover" tabindex="-1" loading="lazy"></iframe></div>' +
+        '<figcaption><span>' + esc(l) + (k === cur ? ' <em class="ad-cstyle-now">CURRENT COVER</em>' : '') + '</span><button type="button" class="nb-btn" data-use="' + k + '">USE THIS</button></figcaption></figure>').join('') + '</div>';
     p.querySelector('.ad-lede').after(box);
     COVER_STYLES.forEach(([k, , u]) => {
       const f = box.querySelector('[data-cstyle="' + k + '"]');
