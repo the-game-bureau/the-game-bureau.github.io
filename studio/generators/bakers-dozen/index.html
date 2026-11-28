@@ -18,9 +18,9 @@
     hidden number, both players' points and running totals. First to 300 wins. The 13 numbers
     always add up to 91, so a game is always over by round 7.
   - Pages are numbered Game 1, Game 2, ... (sheets[k].game).
-  - THE DIRECTOR (solo play, thegamebureau.com/play): every page prints the same code, BAKER
-    (Director.GAMES.BD.word in /play/director.js), beside the WINNER box with a QR code to
-    /play/?code=BAKER. MISSION CONTROL (formerly The Director) deals a fresh random game each time (/play/games/bakers-dozen.js),
+  - THE DIRECTOR (solo play, thegamebureau.com/play): each page prints its own code, a five-letter
+    baking word and a digit like FLOUR7 (Director.wordCode in /play/director.js), beside the WINNER box with a QR code to
+    /play/?code=FLOUR7. MISSION CONTROL (formerly The Director) deals a fresh random game each time (/play/games/bakers-dozen.js),
     so nothing secret is stored in the edition or printed on the page.
   - GAME picks one of the studio's notebooks (read from GitHub with gh.js). Its title heads every
     page and its web address (game.json "url", else thegamebureau.com/<folder>) sits bottom right.
@@ -129,7 +129,7 @@ body.gen-bare .gen-wrap{padding:8px}
 
 <script src="/studio/kit/gh.js"></script>
 <script src="/studio/kit/qrcode.js"></script>
-<script src="/play/director.js?v=3"></script>
+<script src="/play/director.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -166,8 +166,8 @@ body.gen-bare .gen-wrap{padding:8px}
   // A notebook's web address, the same way the printed notebook works it out (print.js).
   var siteUrl = function (folder, g) { return String((g && g.url) || 'thegamebureau.com/' + folder).replace(/^https?:\/\//, '').replace(/\/$/, ''); };
 
-  var SOLO = Director.GAMES.BD.word; // BAKER, the same on every page
-  var soloQr = null;
+  // Each page's Mission Control code: a five-letter word and a digit (FLOUR7), the same for that page every time it is shown.
+  function soloCode(sheet) { return Director.wordCode('BD', ((edition && edition.edition) || '') + ':' + sheet.game); }
   // The page's QR code, an inline SVG (qrcode.js), pointing at MISSION CONTROL with the code filled in.
   function qr(text) {
     var q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -189,14 +189,14 @@ body.gen-bare .gen-wrap{padding:8px}
   function renderSheet(sheet, index) {
     var rounds = '';
     for (var r = 1; r <= ROUNDS; r++) rounds += round(sheet.game, r);
-    var title = String(notebook.title).toUpperCase();
+    var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
       '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins</span></header>' +
       '<div class="bd-names"><span>Player 1</span><span>Player 2</span><span class="d">Date</span></div>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
       '<div><div class="bd-end"><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
-      '<div class="bd-solo">' + (soloQr || (soloQr = qr(Director.playUrl(SOLO)))) + '<div><b>Playing alone? Call Mission Control</b>' +
-        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + SOLO + '</code></div></div></div>' +
+      '<div class="bd-solo">' + qr(Director.playUrl(solo)) + '<div><b>Playing alone? Call Mission Control</b>' +
+        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + solo + '</code></div></div></div>' +
       '<footer class="bd-foot"><strong>The Game Bureau</strong><span>Game ' + sheet.game + '</span><span>' + esc(notebook.url) + '</span></footer></div>' +
       '</div></section>';
   }

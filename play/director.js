@@ -3,6 +3,10 @@
    secrets the other player would keep (the hidden number, the hidden ships...) and answers
    the questions the other player would answer.
 
+   Printed pages now carry a word code: a five-letter word from the game's list plus a digit
+   (FLOUR7; see wordCode). The word names the game. Baker's Dozen (solo: 'random') deals a fresh
+   random game for any of its codes. The kinds below still work for pages printed earlier.
+
    A game can use one of two kinds of code:
    - A game word, the same on every page (Baker's Dozen prints BAKER). The Director then deals
      a fresh random game each time you start, and keeps it in this browser until you start over.
@@ -28,8 +32,14 @@
   // Prefix -> game. slug names /play/games/<slug>.js and the notebook folder.
   // word: the one code printed on every page of that game (optional).
   var GAMES = {
-    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'bakers-dozen', word: 'BAKER' }
+    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'bakers-dozen', word: 'BAKER',
+      words: ['BAKER', 'BREAD', 'CREAM', 'FLOUR', 'SUGAR', 'DOUGH', 'CRUMB', 'HONEY', 'SPICE', 'SCONE',
+        'TORTE', 'MAPLE', 'LEMON', 'PEACH', 'BERRY', 'GRAIN', 'WHEAT', 'YEAST', 'OVENS', 'TRAYS',
+        'BAGEL', 'CANDY', 'FUDGE', 'GLAZE', 'ICING', 'JELLY', 'MANGO', 'PECAN', 'TOAST', 'WAFER'],
+      solo: 'random' }
   };
+  // The sample code shown on /play. Typing it opens the first game, so it always works.
+  var SAMPLE = 'TRAIN7';
 
   function checkSymbol(prefix, body) {
     var s = prefix + body, sum = 0;
@@ -61,8 +71,17 @@
     };
   }
 
-  // Build a code. With seedText the code is always the same for that text (used to give codes
-  // to editions saved before codes existed); without it, it is random.
+  // Kevin's code style (2026-11-28): a five-letter English word from the game's list, then one
+  // digit 1 to 9, like FLOUR7. The word says which game it is. With seedText the code is always the
+  // same for that text (a printed page keeps its code); without it, it is random.
+  function wordCode(prefix, seedText) {
+    var g = GAMES[prefix];
+    if (!g) throw new Error('No Director game with prefix ' + prefix);
+    var r = seedText == null ? Math.random : rng('word:' + seedText);
+    return g.words[Math.floor(r() * g.words.length)] + (1 + Math.floor(r() * 9));
+  }
+
+  // The older code style (BD-7KQ-2MX), still read so any page printed with one keeps working.
   function makeCode(prefix, seedText) {
     if (!GAMES[prefix]) throw new Error('No Director game with prefix ' + prefix);
     var r = seedText == null ? function () {
@@ -77,6 +96,7 @@
   // The compact code (BD7KQ2MX) -> how it is printed (BD-7KQ-2MX). Game words stay as they are.
   function pretty(code) {
     var c = normalize(code);
+    if (/^[A-Z]{5}[1-9]$/.test(c)) return c;
     for (var pre in GAMES) if (GAMES[pre].word === c) return c;
     var m = /^([A-Z]+)(.{3})(.{3})$/.exec(c);
     return m ? m[1] + '-' + m[2] + '-' + m[3] : c;
@@ -92,8 +112,14 @@
     var c = normalize(text);
     if (!c) return { ok: false, error: 'Type the code printed on your game page.' };
     for (var pre in GAMES) if (GAMES[pre].word && GAMES[pre].word === c) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: true };
+    var w = /^([A-Z]{5})([1-9])$/.exec(c);
+    if (w) {
+      for (pre in GAMES) if ((GAMES[pre].words || []).indexOf(w[1]) >= 0) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: GAMES[pre].solo === 'random' };
+      if (c === SAMPLE) for (pre in GAMES) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: GAMES[pre].solo === 'random' };
+      return { ok: false, error: 'We do not know that word. Check the code at the bottom of your game page.' };
+    }
     var prefix = c.slice(0, 2), game = GAMES[prefix];
-    if (!game) return { ok: false, error: 'We do not know that code. Check the bottom of your game page.' };
+    if (!game) return { ok: false, error: 'A code is a five-letter word and a number, like ' + SAMPLE + '. Check the bottom of your game page.' };
     var body = c.slice(2, 2 + BODY), check = c.slice(2 + BODY);
     if (body.length !== BODY || check.length !== 1) return { ok: false, error: 'A code has ' + (2 + BODY + 1) + ' letters and numbers, like ' + pretty(prefix + '7KQ2M' + checkSymbol(prefix, '7KQ2M')) + '.' };
     for (var i = 0; i < body.length; i++) if (ALPHABET.indexOf(body[i]) < 0) return { ok: false, error: 'Codes never use 0, 1, I, L or O. Check that letter again.' };
@@ -109,7 +135,7 @@
 
   root.Director = {
     GAMES: GAMES, ALPHABET: ALPHABET,
-    makeCode: makeCode, newSeed: function () { return makeCode('BD').slice(2); }, parse: parse, normalize: normalize, pretty: pretty,
+    SAMPLE: SAMPLE, wordCode: wordCode, makeCode: makeCode, newSeed: function () { return makeCode('BD').slice(2); }, parse: parse, normalize: normalize, pretty: pretty,
     rng: rng, hash: hash, playUrl: playUrl,
     register: register, registered: registered
   };
