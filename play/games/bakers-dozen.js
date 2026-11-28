@@ -156,12 +156,11 @@
             '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button></div>';
         } else if (r < ROUNDS) body += '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button></div>';
       }
-      var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
       root.innerHTML =
         '<div class="dr-score"><div><span>' + OPP + '</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins.</p></div>' +
         '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? OPP + ' hides, you seek' : 'You hide, ' + OPP + ' seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
-        '<div class="dr-foot">' + (canUndo ? '<button type="button" class="dr-link" data-act="undo">Undo last mark</button>' : '<span></span>') +
+        '<div class="dr-foot">' + '<span></span>' +
         '<button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div></section>';
     }
 
@@ -179,7 +178,6 @@
         case 'no': x.marks.push(seekOrder(code, r)[x.marks.length]); if (x.marks.length === 12) { x.marks.push(seekOrder(code, r)[12]); x.done = true; } break; // the last space left must be it
         case 'yes': x.marks.push(seekOrder(code, r)[x.marks.length]); x.done = true; break;
         case 'next': state.round = r + 1; break;
-        case 'undo': x.marks.pop(); x.done = false; if (!directorHides(r) && !x.marks.length) x.started = true; break;
         case 'reset': if (!confirm(WORD ? 'Start a new game? I will forget this one ever happened.' : 'Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); code = state.seed; break;
         case 'new': state = fresh(); code = state.seed; break;
         default: return;
