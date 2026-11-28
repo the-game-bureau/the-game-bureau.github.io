@@ -1,0 +1,37 @@
+<h1>{{title}} rules</h1>
+
+<p class="rule-specs">2 players &middot; About 15 minutes &middot; Ages 7+</p>
+
+<p>You need this notebook and a pencil. One player hides a number in a tower of thirteen spaces, a baker&rsquo;s dozen. The other hunts for it one space at a time. Every space the seeker marks is points for the seeker, and every space left blank is points for the hider. The first player to reach <strong>300 points</strong> wins.</p>
+
+<h2>Playing a round</h2>
+
+<ol>
+  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write both names at the top. Player 1 hides in round 1, then take turns. Circle 1 or 2 next to HIDER.</li>
+  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it in secret on a scrap of paper, or in the HIDDEN NUMBER box with a hand covering it. Don&rsquo;t change it later.</li>
+  <li><strong>Seek.</strong> The tower has blocks 1 to 12 under a rounded top, 13. The seeker marks the circle beside one space and says its number out loud.</li>
+  <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker marks another space. Keep going until the seeker marks the hidden number.</li>
+  <li><strong>Show it.</strong> The hider shows the hidden number and writes it in the box.</li>
+</ol>
+
+<h2>Scoring</h2>
+
+<ol>
+  <li><strong>The seeker</strong> adds up every space they marked, including the hidden number.</li>
+  <li><strong>The hider</strong> adds up every space left unmarked.</li>
+  <li><strong>Write it down.</strong> Write each player&rsquo;s POINTS for the round, then add them to last round&rsquo;s TOTAL.</li>
+</ol>
+
+<aside class="callout"><p><strong>Check your sums.</strong> All thirteen numbers add up to 91, so the two scores in a round always add up to 91. If the seeker made 43, the hider made 48.</p></aside>
+
+<h2>Winning</h2>
+
+<p>The first player whose TOTAL reaches 300 or more wins. Write the name in the WINNER box. Because every round hands out 91 points, a game is always over by round 7. For a longer game, play to 500 and carry the totals onto the next page.</p>
+
+<aside class="callout"><p><strong>Example from the 1905 book.</strong> The hider picks 13. The seeker marks 4, 10, 9, 5, 2 and then 13. The seeker scores 4 + 10 + 9 + 5 + 2 + 13 = 43. The hider scores the seven unmarked numbers, 1 + 3 + 6 + 7 + 8 + 11 + 12 = 48.</p></aside>
+
+<h2>Strategy</h2>
+
+<p>The hider wants to be found early, so hide the number you think the seeker will mark first. The seeker wants to mark lots of big numbers before finding it. But start at the top every time and a clever hider will hide 13.</p>
+
+<p class="rule-source">Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Taking turns as hider is our addition.</p>
