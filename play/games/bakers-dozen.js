@@ -1,8 +1,8 @@
 /* MISSION CONTROL plays Baker's Dozen (see /play/director.js), as the opponent you chose
    (/play/opponents.js; mount gets it as opp, and the game calls them opp.short).
-   The printed page is one game of up to seven rounds. The opponent is the HIDER named at the top
-   of the page, so they hide in rounds 1, 3, 5 and 7 and seek in rounds 2, 4, 6 and 8 (roles swap
-   every round, and the page's left score column is always theirs).
+   The printed page is one game of up to seven rounds. The opponent is player 1 (named at the top
+   of the page), so they hide in rounds 1, 3, 5 and 7 and seek in rounds 2, 4, 6 (roles swap every
+   round; each round's score box says HIDER 1 / SEEKER 2 or HIDER 2 / SEEKER 1).
    Every Baker's Dozen code (BAKER13, or a page's word code like FLOUR7) so each game gets a fresh random seed (state.seed),
    made when the game starts and kept until START A NEW GAME. (A per-page code would be used as
    the seed instead, so that page always plays the same way.)
@@ -143,7 +143,7 @@
       }
       if (x.done) {
         var p = points(r), rt = totals(r);
-        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (' + (dh ? 'Hider' : 'Seeker') + ')</th><th>You (' + (dh ? 'Seeker' : 'Hider') + ')</th></tr></thead><tbody>' +
+        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (' + (dh ? 'Hider' : 'Seeker') + ' 1)</th><th>You (' + (dh ? 'Seeker' : 'Hider') + ' 2)</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
           (dh ? '<p class="dr-small">' + hidden(code, r) + ' was my number. Write it by round ' + r + ' on your SECRET NUMBERS strip.</p>' : '') + '</div>';

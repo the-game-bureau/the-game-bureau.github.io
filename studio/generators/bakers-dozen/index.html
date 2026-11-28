@@ -96,18 +96,23 @@
 .bd-left .bd-secret::after{right:auto;left:0}
 .bd-left .bd-scissors{right:auto;left:-2pt;transform:none}
 .bd-left .bd-secret li span{order:2;justify-self:end}
-.bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:.02in .06in;align-items:end;font-size:6.5pt;font-weight:700;text-transform:uppercase}
-.bd-score em{font-style:normal;text-align:center;letter-spacing:.04em}
-.bd-score u{height:.2in;border-bottom:.65pt solid;text-decoration:none}
-.bd-win{display:flex;align-items:center;justify-content:center;gap:.3in;padding:.07in .12in;border:.8pt solid;font-size:9pt;font-weight:700;text-transform:uppercase}
+.bd-score{display:grid;grid-template-columns:auto auto auto auto;grid-template-rows:auto auto auto;justify-content:center;align-items:center;gap:0 .05in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bd-score i,.bd-names i,.bd-win i{display:inline-flex;align-items:center;justify-content:center;width:.15in;height:.15in;margin-left:.02in;border:.7pt solid;border-radius:50%;font-style:normal;font-size:6.5pt;letter-spacing:0}
+.bd-score span{display:flex;align-items:center;justify-content:flex-end}
+.bd-score u{display:block;width:.4in;height:.24in;border:.8pt solid;border-radius:.03in;text-decoration:none}
+.bd-sh{grid-area:1/1}.bd-bh{grid-area:1/2}.bd-plus{grid-area:2/2;justify-self:center;font-size:9pt;line-height:1.1}
+.bd-ss{grid-area:3/1}.bd-bs{grid-area:3/2}.bd-eq{grid-area:1/3/4/4;font-size:10pt}
+.bd-91{grid-area:1/4/4/5;display:flex;align-items:center;justify-content:center;width:.4in;height:.3in;border:1.2pt solid;border-radius:.03in;font-size:11pt}
+.bd-win{display:flex;align-items:center;justify-content:center;gap:.25in;padding:.07in .12in;border:.8pt solid;font-size:9pt;font-weight:700;text-transform:uppercase}
 .bd-win span{display:inline-flex;align-items:baseline;gap:.06in}
-.bd-win span::after{content:"";width:2in;border-bottom:.65pt solid}
+.bd-win span::after{content:"";width:1.7in;border-bottom:.65pt solid}
+.bd-win span.t::after{width:.75in}
 .bd-win small{font-size:8pt;font-weight:400;text-transform:none}
 .bd-foot{margin-top:.07in;padding-top:.073in;border-top:.55pt solid #757975;color:#444;font-size:8pt}
 .bd-foot i{font-style:normal}
 /* MISSION CONTROL: the page's solo code, with a QR code to thegamebureau.com/play/?code=... */
 .bd-end{display:flex;flex-direction:column;align-items:center;gap:.08in}
-.bd-end .bd-win{align-self:stretch;flex-direction:column;gap:.05in}
+.bd-end .bd-win{align-self:stretch}
 .bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
 .bd-solo svg{flex:none;width:.52in;height:.52in}
 .bd-solo div{display:grid;gap:.025in}
@@ -206,12 +211,14 @@ body.gen-bare .gen-wrap{padding:8px}
     return '<svg class="bd-pile" viewBox="0 0 140 208.8" role="img" aria-label="Pile of 13 numbered doughnuts, game ' + game + ' round ' + r + '">' + PILE + '</svg>';
   }
   function round(game, r) {
-    // Roles swap every round. The left score column always belongs to the name written under HIDER at
-    // the top (who hides in round 1), so it reads HIDER in odd rounds and SEEKER in even ones, and the
-    // TOTAL row keeps one running score per person.
-    var cols = r % 2 ? '<em>Hider</em><em>Seeker</em>' : '<em>Seeker</em><em>Hider</em>';
-    return '<div class="bd-round"><h3>Round ' + r + '</h3>' + tower(game, r) +
-      '<div class="bd-score"><span></span>' + cols + '<span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div></div>';
+    // Roles swap every round: player 1 (named at the top) hides in odd rounds, player 2 in even ones.
+    // The score box is Kevin's sketch: HIDER box + SEEKER box = 91, since every round hands out 91 points.
+    var h = r % 2 ? 1 : 2, k = 3 - h;
+    return '<div class="bd-round"><h3>Round ' + r + '</h3>' + tower(game, r) + score(h, k) + '</div>';
+  }
+  function score(h, k) {
+    return '<div class="bd-score"><span class="bd-sh">Hider <i>' + h + '</i></span><u class="bd-bh"></u><b class="bd-plus">+</b>' +
+      '<span class="bd-ss">Seeker <i>' + k + '</i></span><u class="bd-bs"></u><b class="bd-eq">=</b><strong class="bd-91">' + TOTAL + '</strong></div>';
   }
   // The eighth spot: the hidden numbers for rounds 1 to 7, with boxes in the outer half. The hider
   // cuts the dotted top edge, writes the number and folds the boxes back on the dotted center line.
@@ -234,9 +241,9 @@ body.gen-bare .gen-wrap{padding:8px}
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page' + (left ? ' bd-left' : '') + '" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
       '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span></header>' +
-      '<div class="bd-names"><span>Hider</span><span class="d">Date</span><span>Seeker</span></div>' +
+      '<div class="bd-names"><span><i>1</i></span><span class="d">Date</span><span><i>2</i></span></div>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
-      '<div><div class="bd-end"><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
+      '<div><div class="bd-end"><div class="bd-win"><span class="t"><i>1</i> Total</span><span>Winner</span><span class="t"><i>2</i> Total</span></div>' +
       '<div class="bd-solo">' + qr(Director.playUrl(solo)) + '<div><b>Playing alone? Call Mission Control</b>' +
         '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + solo + '</code></div></div></div>' +
       '<footer class="bd-foot"><strong>The Game Bureau</strong><i>&middot;</i><span>Game ' + sheet.game + '</span><i>&middot;</i><span>' + esc(notebook.url) + '</span></footer></div>' +
