@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#2E6B3A">
-  <meta name="description" content="The Game Bureau makes games. Play PARLAY SQUARES, the football drive game for watch parties, and browse The Completely Unauthorized Games Toolbox.">
-  <title>The Game Bureau</title>
+  <meta name="theme-color" content="#14201A">
+  <meta name="description" content="The Game Bureau game store is coming soon. Games made for the intersection of the real world and the virtual world.">
+  <title>The Game Bureau · Game Store</title>
   <link rel="icon" href="/favicon.ico?v=2" sizes="any">
   <link rel="icon" type="image/png" href="/icon-32.png?v=2" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 
-  <meta property="og:title" content="The Game Bureau">
-  <meta property="og:description" content="Games from The Game Bureau: PARLAY SQUARES and The Completely Unauthorized Games Toolbox.">
+  <meta property="og:title" content="The Game Bureau · Game Store">
+  <meta property="og:description" content="Coming soon. Games made for the intersection of the real world and the virtual world.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://thegamebureau.com/">
 
-  <!-- Same faces as the PARLAY SQUARES booklet, loaded from its folder so the
-       two pages read as one brand: Saira Condensed for heads, Inter for text. -->
+  <!-- Same faces as the notebooks: Saira Condensed for heads, Inter for text. -->
   <style>
     @font-face { font-family: "TGB Head"; src: url("/parlay/fonts/SairaCondensed-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
     @font-face { font-family: "TGB Text"; src: url("/parlay/fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -25,92 +24,167 @@
 
     :root {
       --brand:  #2E6B3A;
-      --brand-dark: #1F4A28;
-      --mint:   #E8F1EA;
-      --ink:    #101510;
+      --glow:   #5BE38A;
+      --paper:  #FBF8F0;
+      --rule:   #C9D7E6;
+      --margin: #E7A3A3;
+      --ink:    #15201A;
       --muted:  #5B6360;
-      --line:   #D3DED5;
-      --paper:  #FFFFFF;
-      --ground: #F6F8F5;
+      --night:  #0F1813;
+      --night2: #16241C;
+      --pixel:  rgba(91, 227, 138, .16);
+      --head: "TGB Head", "Arial Narrow", sans-serif;
     }
 
     html, body { min-height: 100%; }
     body {
       margin: 0;
-      background: var(--ground);
+      background: var(--night);
       color: var(--ink);
       font-family: "TGB Text", Inter, system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
-      display: flex; flex-direction: column; min-height: 100vh;
+      display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
     }
 
+    /* ---------- Top bar ---------- */
     .bar {
-      background: var(--brand);
-      color: #fff;
-      padding: 14px clamp(16px, 5vw, 48px);
+      position: relative; z-index: 2;
       display: flex; align-items: center; gap: 10px;
+      padding: 14px clamp(16px, 5vw, 48px);
+      padding-top: max(14px, env(safe-area-inset-top));
+      color: var(--ink);
     }
-    .mark { width: 22px; height: 22px; display: grid; place-items: center; }
+    .mark { width: 22px; height: 22px; color: var(--brand); }
     .mark svg { display: block; width: 100%; height: 100%; }
-    .wordmark {
-      font: 700 1rem/1 "TGB Head", "Arial Narrow", sans-serif;
-      letter-spacing: 0.14em; text-transform: uppercase;
+    .wordmark { font: 700 1rem/1 var(--head); letter-spacing: .14em; text-transform: uppercase; }
+    .bar .store {
+      margin-left: auto;
+      font: 700 .8rem/1 var(--head); letter-spacing: .16em; text-transform: uppercase;
+      color: var(--glow);
     }
 
-    main {
+    /* ---------- Hero: paper meets screen ---------- */
+    .hero {
+      position: relative;
       flex: 1 1 auto;
-      width: 100%; max-width: 880px; margin: 0 auto;
-      padding: clamp(36px, 8vh, 80px) clamp(16px, 5vw, 48px) 48px;
+      display: grid; place-items: center;
+      padding: clamp(28px, 7vh, 72px) clamp(16px, 5vw, 48px) clamp(40px, 8vh, 88px);
+      margin-top: -50px; padding-top: calc(50px + clamp(28px, 7vh, 72px));
+      overflow: hidden;
+      isolation: isolate;
     }
-    h1 {
-      margin: 0 0 10px;
-      font: 700 clamp(2.8rem, 10vw, 5rem)/0.95 "TGB Head", "Arial Narrow", sans-serif;
-      letter-spacing: 0.01em; text-transform: uppercase;
+    /* Paper side: ruled notebook with a red margin line. */
+    .hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -2;
+      background:
+        linear-gradient(90deg, transparent 52px, var(--margin) 52px, var(--margin) 54px, transparent 54px),
+        repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px),
+        var(--paper);
+    }
+    /* Screen side: a dark pixel grid that cuts in on a diagonal. */
+    .hero::after {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background:
+        radial-gradient(circle at 50% 50%, var(--pixel) 0 1.6px, transparent 2px) 0 0 / 16px 16px,
+        linear-gradient(160deg, var(--night2), var(--night));
+      clip-path: polygon(64% 0, 100% 0, 100% 100%, 36% 100%);
+    }
+
+    .card {
+      position: relative;
+      width: 100%; max-width: 720px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 10px 10px 0 var(--ink), 0 30px 80px rgba(0,0,0,.25);
+      padding: clamp(26px, 6vw, 56px) clamp(20px, 6vw, 56px);
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 9px;
+      font: 700 .8rem/1 var(--head); letter-spacing: .2em; text-transform: uppercase;
+      color: var(--glow); background: var(--night);
+      padding: 9px 14px 8px; border-radius: 999px;
+      margin-bottom: clamp(18px, 3vh, 26px);
+    }
+    .badge .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--glow);
+      box-shadow: 0 0 0 0 rgba(91,227,138,.7);
+      animation: ping 1.8s ease-out infinite;
+    }
+    @keyframes ping {
+      0% { box-shadow: 0 0 0 0 rgba(91,227,138,.7); }
+      80%, 100% { box-shadow: 0 0 0 9px rgba(91,227,138,0); }
+    }
+    .kicker {
+      margin: 0 0 6px;
+      font: 700 clamp(.95rem, 2.6vw, 1.15rem)/1 var(--head); letter-spacing: .28em; text-transform: uppercase;
       color: var(--brand);
     }
-    .lede { margin: 0 0 clamp(28px, 5vh, 44px); font-size: 1.1rem; line-height: 1.5; color: var(--muted); max-width: 46ch; }
+    h1 {
+      margin: 0 0 clamp(14px, 2.5vh, 20px);
+      font: 700 clamp(2.6rem, 11vw, 5.4rem)/.92 var(--head);
+      letter-spacing: .01em; text-transform: uppercase;
+      color: var(--ink);
+    }
+    .tagline {
+      margin: 0 auto;
+      max-width: 30ch;
+      font-size: clamp(1.1rem, 3.6vw, 1.45rem); line-height: 1.4; font-weight: 500;
+      color: var(--ink);
+    }
+    .tagline .real { box-shadow: inset 0 -.42em 0 rgba(46,107,58,.2); }
+    .tagline .virtual { box-shadow: inset 0 -.42em 0 rgba(91,227,138,.45); }
 
-    .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-    .game {
-      display: flex; flex-direction: column;
-      background: var(--paper);
-      border: 2px solid var(--brand);
+
+    /* ---------- Shelf of empty slots ---------- */
+    .shelf {
+      background: var(--night);
+      color: #E9F2EC;
+      padding: clamp(36px, 7vh, 64px) clamp(16px, 5vw, 48px) clamp(36px, 6vh, 56px);
+    }
+    .shelf-inner { max-width: 960px; margin: 0 auto; }
+    .shelf h2 {
+      margin: 0 0 18px;
+      font: 700 .9rem/1 var(--head); letter-spacing: .22em; text-transform: uppercase;
+      color: var(--glow);
+    }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
+    .slot {
+      aspect-ratio: 4 / 3;
+      border: 2px dashed rgba(91,227,138,.35);
       border-radius: 14px;
-      padding: 22px 22px 18px;
-      color: inherit; text-decoration: none;
-      transition: transform .15s ease, box-shadow .15s ease;
+      display: grid; place-items: center; align-content: center; gap: 10px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(91,227,138,.08) 0 1.2px, transparent 1.6px) 0 0 / 14px 14px;
+      color: rgba(233,242,236,.62);
+      font: 700 .85rem/1 var(--head); letter-spacing: .2em; text-transform: uppercase;
     }
-    .game:hover, .game:focus-visible { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(46,107,58,.18); outline: none; }
-    .tag {
-      align-self: flex-start;
-      font: 700 .72rem/1 "TGB Head", "Arial Narrow", sans-serif;
-      letter-spacing: .14em; text-transform: uppercase;
-      color: var(--brand); background: var(--mint);
-      padding: 6px 9px; border-radius: 6px; margin-bottom: 14px;
-    }
-    .game h2 {
-      margin: 0 0 8px;
-      font: 700 1.9rem/1 "TGB Head", "Arial Narrow", sans-serif;
-      text-transform: uppercase; letter-spacing: .02em;
-    }
-    .game p { margin: 0 0 18px; line-height: 1.5; color: var(--muted); }
-    .go {
-      margin-top: auto;
-      font: 700 .95rem/1 "TGB Head", "Arial Narrow", sans-serif;
-      letter-spacing: .1em; text-transform: uppercase; color: var(--brand);
-    }
-    .game:hover .go { color: var(--brand-dark); }
+    .slot svg { width: 34px; height: 34px; color: rgba(91,227,138,.55); }
+    .shelf p { margin: 20px 0 0; color: rgba(233,242,236,.7); line-height: 1.55; max-width: 60ch; }
 
     footer {
-      border-top: 1px solid var(--line);
+      background: var(--night);
+      border-top: 1px solid rgba(233,242,236,.12);
       padding: 18px clamp(16px, 5vw, 48px);
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
       display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline;
-      font-size: .85rem; color: var(--muted);
+      font-size: .85rem; color: rgba(233,242,236,.6);
     }
     footer .spacer { margin-left: auto; }
-    footer a { color: var(--brand); text-decoration: none; border-bottom: 1px solid var(--line); }
-    footer a:hover { border-bottom-color: var(--brand); }
-    @media (max-width: 560px) { footer .spacer { margin-left: 0; flex-basis: 100%; } }
+    footer a { color: var(--glow); text-decoration: none; border-bottom: 1px solid rgba(91,227,138,.3); }
+    footer a:hover { border-bottom-color: var(--glow); }
+
+    @media (max-width: 640px) {
+      .hero::after { clip-path: polygon(100% 0, 100% 0, 100% 100%, 0 100%, 0 78%); }
+      .card { box-shadow: 6px 6px 0 var(--ink), 0 20px 50px rgba(0,0,0,.25); }
+      .slots { gap: 10px; }
+      .slot { aspect-ratio: 3 / 4; font-size: .68rem; letter-spacing: .14em; border-radius: 10px; }
+      .slot svg { width: 26px; height: 26px; }
+      footer .spacer { margin-left: 0; flex-basis: 100%; }
+      .bar .store { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .badge .dot { animation: none; } }
   </style>
 </head>
 <body>
@@ -124,27 +198,29 @@
       </svg>
     </span>
     <span class="wordmark">The Game Bureau</span>
+    <span class="store">Game Store</span>
   </header>
 
-  <main>
-    <h1>The Game Bureau</h1>
-    <p class="lede">Games to play with friends, at the table, at the stadium, and out in the world.</p>
+  <section class="hero">
+    <div class="card">
+      <span class="badge"><span class="dot" aria-hidden="true"></span>Coming soon</span>
+      <p class="kicker">The Game Bureau</p>
+      <h1>Game Store</h1>
+      <p class="tagline">Games made for the intersection of the <span class="real">real world</span> and the <span class="virtual">virtual world</span>.</p>
+    </div>
+  </section>
 
-    <section class="games" aria-label="Games">
-      <a class="game" href="/parlay/">
-        <span class="tag">Football</span>
-        <h2>Parlay Squares</h2>
-        <p>Guess how every drive ends. Twelve squares, up to twelve prognosticators, and a winner every drive. Print the notebook and bring it to the game.</p>
-        <span class="go">Open the booklet &rarr;</span>
-      </a>
-      <a class="game" href="https://thecompletelyunauthorizedgamestoolbox.com/">
-        <span class="tag">Toolbox</span>
-        <h2>The Completely Unauthorized Games Toolbox</h2>
-        <p>Handy tools and helpers for popular online games.</p>
-        <span class="go">Visit the toolbox &rarr;</span>
-      </a>
-    </section>
-  </main>
+  <section class="shelf" aria-label="Store shelf">
+    <div class="shelf-inner">
+      <h2>On the shelf</h2>
+      <ul class="slots">
+        <li class="slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 12h6"/></svg>Coming soon</li>
+        <li class="slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Coming soon</li>
+        <li class="slot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>Coming soon</li>
+      </ul>
+      <p>Pencil-and-paper notebooks, games you play on your phone, and games that send you out the door. The shelves are being stocked now.</p>
+    </div>
+  </section>
 
   <footer>
     <span>&copy; The Game Bureau</span>
