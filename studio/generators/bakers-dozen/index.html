@@ -74,13 +74,20 @@
 .bd-pile{display:block;align-self:center;justify-self:center;width:1.5in;height:auto;aspect-ratio:140/208.8;margin:.04in 0}
 .bd-pile text{font:700 13px Arial,sans-serif;fill:#181a18;text-anchor:middle}
 .bd-round>.bd-score{align-self:end} /* scores sit at the bottom of the round card */
-.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt dashed #181a18}
+.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0}
+/* top edge: left half solid, right half a dotted cut line ending at the scissors */
+.bd-secret::before,.bd-secret::after{content:"";position:absolute;top:0;width:50%}
+.bd-secret::before{left:0;border-top:1.3pt solid #181a18}
+.bd-secret::after{right:0;border-top:1.3pt dotted #181a18}
+/* fold line down the center: the right half (the boxes) folds back */
+.bd-fold{position:absolute;top:0;bottom:0;left:50%;border-left:1.3pt dotted #181a18}
 .bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
+.bd-secret h3,.bd-secret p{margin-right:calc(50% + 4pt)}
 .bd-secret ol{list-style:none;margin:0;padding:0;display:grid;align-content:space-evenly}
-.bd-secret li{display:flex;align-items:center;justify-content:space-between;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.bd-secret li u{width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
-.bd-scissors{position:absolute;top:-.1in;left:.12in;padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
+.bd-secret li{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bd-secret li u{justify-self:center;width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
+.bd-scissors{position:absolute;top:-.1in;right:-2pt;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
 .bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:.02in .06in;align-items:end;font-size:6.5pt;font-weight:700;text-transform:uppercase}
 .bd-score em{font-style:normal;text-align:center;letter-spacing:.04em}
 .bd-score u{height:.2in;border-bottom:.65pt solid;text-decoration:none}
@@ -197,13 +204,13 @@ body.gen-bare .gen-wrap{padding:8px}
     return '<div class="bd-round"><h3>Round ' + r + '</h3>' + tower(game, r) +
       '<div class="bd-score"><span></span>' + cols + '<span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div></div>';
   }
-  // The eighth spot: the hidden numbers for rounds 1 to 7, inside a dashed cut/fold line. The hider
-  // writes the round's number here and folds the strip back so the seeker can't see it.
+  // The eighth spot: the hidden numbers for rounds 1 to 7, with boxes in the right half. The hider
+  // cuts the dotted top edge, writes the number and folds the right half back on the dotted center line.
   function secret() {
     var rows = '';
     for (var r = 1; r <= ROUNDS; r++) rows += '<li><span>Round ' + r + '</span><u></u></li>';
-    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
-      '<p>Hider: write your number, then fold this strip back on the dashed line.</p><ol>' + rows + '</ol></div>';
+    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><i class="bd-fold" aria-hidden="true"></i><h3>Secret numbers</h3>' +
+      '<p>Hider: cut the dotted top, write your number, fold the right half back.</p><ol>' + rows + '</ol></div>';
   }
   function renderSheet(sheet, index) {
     var rounds = '';

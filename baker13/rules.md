@@ -16,7 +16,7 @@
 
 <ol>
   <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write the names at the top: the HIDER hides in round 1 and the SEEKER seeks. Swap roles every round. Each round&rsquo;s score columns say which of you is hiding, so the left column is always the first hider.</li>
-  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the strip back along the dashed line so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
+  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the right half of the strip back along the dotted center line (cut the dotted top edge first) so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
   <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
   <li><strong>Show it.</strong> The hider unfolds the strip and shows the hidden number.</li>
