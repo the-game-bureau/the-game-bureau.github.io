@@ -18,9 +18,11 @@
     hidden number, both players' points and running totals. First to 300 wins. The 13 numbers
     always add up to 91, so a game is always over by round 7.
   - Pages are numbered Game 1, Game 2, ... (sheets[k].game).
-  - THE DIRECTOR (not built yet): a solo mode would add a hidden number for each round to the
-    edition, e.g. sheets[k].hidden = [8 numbers], kept off the printed page. Each round already has
-    its own place (game n, round r), so that can slot in without changing the page.
+  - THE DIRECTOR (solo play, thegamebureau.com/play): every page has a code (sheets[k].code, like
+    BD7KQ2MX, made by /play/director.js) printed in the footer with a QR code to /play/?code=....
+    The code alone gives The Director its hidden number and seeking order for each round
+    (/play/games/bakers-dozen.js), so nothing secret is stored or printed. Editions saved before
+    codes existed get a code worked out from the edition name and game number (always the same).
   - GAME picks one of the studio's notebooks (read from GitHub with gh.js). Its title heads every
     page and its web address (game.json "url", else thegamebureau.com/<folder>) sits bottom right.
   - SAVE commits the edition to <notebook folder>/pages/bakers-dozen-<date>-<time>.json on main.
@@ -61,19 +63,19 @@
 .bd-names span{flex:1;display:flex;align-items:baseline;gap:.06in}
 .bd-names span::after{content:"";flex:1;border-bottom:.65pt solid}
 .bd-names span.d{flex:.55}
-.bd-rounds{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:.16in .14in;padding:.16in 0 .14in}
+.bd-rounds{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:.14in .14in;padding:.13in 0 .12in}
 .bd-round{display:grid;grid-template-rows:auto auto 1fr auto;padding:.08in .1in;border:.8pt solid #9a9f9a;border-radius:.08in}
 .bd-round h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-who{display:flex;align-items:center;gap:.05in;font-size:6.5pt;letter-spacing:.04em}
 .bd-who i{display:inline-flex;align-items:center;justify-content:center;width:.17in;height:.17in;border:.7pt solid;border-radius:50%;font-style:normal;font-size:7pt}
 /* The tower: 12 numbered blocks under a rounded top (13), with a circle beside each for the seeker's mark. */
-.bd-tower{align-self:center;justify-self:center;display:flex;flex-direction:column;margin:.06in 0}
+.bd-tower{align-self:center;justify-self:center;display:flex;flex-direction:column;margin:.03in 0}
 .bd-tower b{display:grid;grid-template-columns:.2in .66in;align-items:center;height:.2in;font:700 9pt/1 Arial,sans-serif}
 .bd-tower b::before{content:"";width:.12in;height:.12in;border:.6pt solid #777;border-radius:50%}
 .bd-tower b span{display:flex;align-items:center;justify-content:center;height:100%;border:1.2pt solid #181a18;border-top-width:0}
 .bd-tower b.top{height:.36in}
 .bd-tower b.top span{border-top-width:1.2pt;border-radius:.33in .33in 0 0;padding-top:.08in}
-.bd-hidden{display:flex;align-items:center;justify-content:space-between;gap:.05in;margin-bottom:.06in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bd-hidden{display:flex;align-items:center;justify-content:space-between;gap:.05in;margin-bottom:.04in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-hidden u{width:.34in;height:.22in;border:.7pt solid;border-radius:.04in}
 .bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:.02in .06in;align-items:end;font-size:6.5pt;font-weight:700;text-transform:uppercase}
 .bd-score em{font-style:normal;text-align:center;letter-spacing:.04em}
@@ -82,7 +84,15 @@
 .bd-win span{display:inline-flex;align-items:baseline;gap:.06in}
 .bd-win span::after{content:"";width:2in;border-bottom:.65pt solid}
 .bd-win small{font-size:8pt;font-weight:400;text-transform:none}
-.bd-foot{margin-top:.11in;padding-top:.073in;border-top:.55pt solid #757975;color:#444;font-size:8pt}
+.bd-foot{margin-top:.07in;padding-top:.073in;border-top:.55pt solid #757975;color:#444;font-size:8pt}
+/* The Director: the page's solo code, with a QR code to thegamebureau.com/play/?code=... */
+.bd-end{display:flex;align-items:stretch;gap:.14in}
+.bd-end .bd-win{flex:1;flex-direction:column;align-items:stretch;justify-content:center;gap:.05in}
+.bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
+.bd-solo svg{flex:none;width:.52in;height:.52in}
+.bd-solo div{display:grid;gap:.025in}
+.bd-solo b{font-size:8pt;letter-spacing:.04em;text-transform:uppercase}
+.bd-solo code{font:700 12pt/1 "Courier New",Courier,monospace;letter-spacing:.06em;background:none;padding:0}
 
 @media screen{.gen-sheets{zoom:var(--z,1)}}
 body.gen-bare .ad-top,body.gen-bare .gen-controls{display:none}
@@ -120,6 +130,8 @@ body.gen-bare .gen-wrap{padding:8px}
 </div>
 
 <script src="/studio/kit/gh.js"></script>
+<script src="/studio/kit/qrcode.js"></script>
+<script src="/play/director.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -143,18 +155,36 @@ body.gen-bare .gen-wrap{padding:8px}
 
   // Page k (from 0) is game k + 1.
   function createSheets(count) {
-    return Array.from({ length: count }, function (_, k) { return { game: k + 1 }; });
+    var seen = {};
+    return Array.from({ length: count }, function (_, k) {
+      var code; do { code = Director.makeCode('BD'); } while (seen[code]); seen[code] = 1;
+      return { game: k + 1, code: code };
+    });
   }
   function validateSheets(sheets) {
     if (!Array.isArray(sheets) || !sheets.length || sheets.length > MAX) throw new Error('An edition needs 1 to ' + MAX + ' pages.');
     sheets.forEach(function (sheet, k) {
       if (!sheet || sheet.game !== k + 1) throw new Error('Page ' + (k + 1) + ' is out of order.');
+      if (sheet.code != null && !Director.parse(sheet.code).ok) throw new Error('Page ' + (k + 1) + ' has a code The Director cannot read.');
     });
   }
 
   var titleCase = function (t) { return String(t).toLowerCase().replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); };
   // A notebook's web address, the same way the printed notebook works it out (print.js).
   var siteUrl = function (folder, g) { return String((g && g.url) || 'thegamebureau.com/' + folder).replace(/^https?:\/\//, '').replace(/\/$/, ''); };
+
+  // Pages saved before The Director existed have no code; give each one that never changes.
+  function addCodes(ed) {
+    ed.sheets.forEach(function (sheet) { if (!sheet.code) sheet.code = Director.makeCode('BD', ed.edition + ':' + sheet.game); });
+    return ed;
+  }
+  // The page's QR code, an inline SVG (qrcode.js), pointing at The Director with the code filled in.
+  function qr(text) {
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="QR code for ' + esc(text) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#181a18"/></svg>';
+  }
 
   // The tower from the 1905 book: 12 blocks numbered 1 (bottom) to 12, under a rounded top, 13.
   function tower(game, r) {
@@ -175,7 +205,9 @@ body.gen-bare .gen-wrap{padding:8px}
       '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins</span></header>' +
       '<div class="bd-names"><span>Player 1</span><span>Player 2</span><span class="d">Date</span></div>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
-      '<div><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
+      '<div><div class="bd-end"><div class="bd-win"><span>Winner</span><small>Points in a round always add up to ' + TOTAL + '.</small></div>' +
+      (sheet.code ? '<div class="bd-solo">' + qr(Director.playUrl(sheet.code)) + '<div><b>Playing alone? Play The Director</b>' +
+        '<span>Scan, or type this code at thegamebureau.com/play</span><code>' + Director.pretty(sheet.code) + '</code></div></div>' : '') + '</div>' +
       '<footer class="bd-foot"><strong>The Game Bureau</strong><span>Game ' + sheet.game + '</span><span>' + esc(notebook.url) + '</span></footer></div>' +
       '</div></section>';
   }
@@ -185,7 +217,7 @@ body.gen-bare .gen-wrap{padding:8px}
   function status(text, kind) { var s = $('#gen-status'); s.textContent = text; s.className = 'ad-status' + (kind ? ' ' + kind : ''); }
 
   function show(ed, note) {
-    edition = ed;
+    edition = addCodes(ed);
     if (ed.notebook && ed.notebook.title) setNotebook(ed.notebook);
     ed.notebook = notebook;
     $('#gen-count').value = ed.sheets.length;
