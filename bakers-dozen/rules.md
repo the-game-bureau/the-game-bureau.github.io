@@ -32,7 +32,7 @@
 
 <h2>Playing alone</h2>
 
-<p>No one to play with? The Director takes the other seat. Scan the QR code at the bottom of a game page, or go to <strong>thegamebureau.com/play</strong> and type the code <strong>BAKER</strong>. Every game it deals is different. The Director is Player 1, so it hides first: mark a space on paper, tap the same space on your phone, and it tells you &ldquo;no&rdquo; or &ldquo;found it.&rdquo; In the next round you hide and it seeks. It adds up the points for you, too.</p>
+<p>No one to play with? Call MISSION CONTROL and choose your opponent. Scan the QR code at the bottom of a game page, or go to <strong>thegamebureau.com/play</strong> and type the code <strong>BAKER</strong>. Every game it deals is different. Your opponent is Player 1, so they hide first: mark a space on paper, tap the same space on your phone, and they tell you &ldquo;no&rdquo; or &ldquo;found it.&rdquo; In the next round you hide and they seek. Mission Control adds up the points for you, too.</p>
 
 <h2>Strategy</h2>
 

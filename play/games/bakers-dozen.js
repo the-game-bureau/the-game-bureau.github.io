@@ -1,5 +1,6 @@
-/* THE DIRECTOR plays Baker's Dozen (see /play/director.js).
-   The printed page is one game of up to eight rounds. The Director is Player 1, so it hides in
+/* MISSION CONTROL plays Baker's Dozen (see /play/director.js), as the opponent you chose
+   (/play/opponents.js; mount gets it as opp, and the game calls them opp.short).
+   The printed page is one game of up to eight rounds. The opponent is Player 1, so they hide in
    rounds 1, 3, 5 and 7 and seeks in rounds 2, 4, 6 and 8 (the rules have Player 1 hide first).
    Every page prints the same code, BAKER, so each game gets a fresh random seed (state.seed),
    made when the game starts and kept until START A NEW GAME. (A per-page code would be used as
@@ -14,10 +15,10 @@
   var ROUNDS = 8, TOTAL = 91, WIN = 300;
   var BRAND = { brand: '#7A3E1D', accent: '#F2B84B', paper: '#FBF6EC', ink: '#2A1D15' };
 
-  // The Director's hidden number in round r (1 to 13).
+  // The opponent's hidden number in round r (1 to 13).
   function hidden(code, r) { return 1 + Math.floor(Director.rng(code + ':hide:' + r)() * 13); }
 
-  // The order The Director calls spaces when it seeks in round r: a shuffle weighted to big numbers.
+  // The order the opponent calls spaces when it seeks in round r: a shuffle weighted to big numbers.
   function seekOrder(code, r) {
     var next = Director.rng(code + ':seek:' + r), left = [], order = [];
     for (var n = 1; n <= 13; n++) left.push(n);
@@ -29,7 +30,7 @@
     return order;
   }
 
-  // What The Director says. It has a little personality. Each line picks one of its versions from
+  // What the opponent says. They have a little personality. Each line picks one of its versions from
   // the seed, round and mark count, so the same moment always reads the same after a reload.
   var SAY = {
     hiding: ['I have hidden a number. It is very well hidden. Mark a space on your page, then tap it here.',
@@ -52,7 +53,8 @@
   var sum = function (a) { return a.reduce(function (s, n) { return s + n; }, 0); };
   var directorHides = function (r) { return r % 2 === 1; };
 
-  function mount(el, pageCode) {
+  function mount(el, pageCode, opp) {
+    var OPP = String((opp && opp.short) || 'Mission Control').replace(/[&<>"]/g, '');
     var KEY = 'director:' + pageCode;
     var WORD = Director.parse(pageCode).word;
     var state, code;
@@ -133,14 +135,14 @@
       }
       if (x.done) {
         var p = points(r), rt = totals(r);
-        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>The Director (P1)</th><th>You (P2)</th></tr></thead><tbody>' +
+        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (P1)</th><th>You (P2)</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
           (dh ? '<p class="dr-small">And ' + hidden(code, r) + ' goes in the HIDDEN NUMBER box.</p>' : '') + '</div>';
         if (won === r) {
           var hi = Math.max(rt.you, rt.director), lo = Math.min(rt.you, rt.director);
           var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> Write it down before I ask for a recount.'
-            : rt.you < rt.director ? '<b>The Director wins, ' + hi + ' to ' + lo + '.</b> Write it down while I take a small bow.'
+            : rt.you < rt.director ? '<b>' + OPP + ' wins, ' + hi + ' to ' + lo + '.</b> Write it down while I take a small bow.'
             : '<b>A tie, ' + hi + ' each.</b> Let\'s call it character building.';
           body += '<div class="dr-win">' + winner + '</div>' +
             '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button></div>';
@@ -148,9 +150,9 @@
       }
       var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
       root.innerHTML =
-        '<div class="dr-score"><div><span>The Director</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I am Player 1, you are Player 2. Seniority.</p></div>' +
+        '<div class="dr-score"><div><span>' + OPP + '</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I am Player 1, you are Player 2. Seniority.</p></div>' +
         '<nav class="dr-tabs" aria-label="Rounds"><span>ROUND</span>' + tabs + '</nav>' +
-        '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? 'The Director hides, you seek' : 'You hide, The Director seeks') + '</small></h2>' +
+        '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? OPP + ' hides, you seek' : 'You hide, ' + OPP + ' seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
         '<div class="dr-foot">' + (canUndo ? '<button type="button" class="dr-link" data-act="undo">Undo last mark</button>' : '<span></span>') +
         '<button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div></section>';
