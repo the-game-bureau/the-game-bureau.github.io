@@ -2172,7 +2172,7 @@
       about: 'Letter-size pages of traditional Tic Tac Toe: nine numbered boards of nine squares on every page, with a win tally.',
       match: /^tic-tac-toe-/ },
     { path: 'bakers-dozen', title: "Baker's Dozen pages",
-      about: "Letter-size pages of Baker's Dozen: one game per page, eight rounds, each a tower of 13 numbered spaces with room for the hidden number and scores.",
+      about: "Letter-size pages of Baker's Dozen: one game per page, seven rounds, each a tower of 13 numbered doughnuts with room for scores, plus a fold-back strip for the secret numbers.",
       match: /^bakers-dozen-/ }
   ];
 

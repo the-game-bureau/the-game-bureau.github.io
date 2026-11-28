@@ -1,6 +1,6 @@
 /* MISSION CONTROL plays Baker's Dozen (see /play/director.js), as the opponent you chose
    (/play/opponents.js; mount gets it as opp, and the game calls them opp.short).
-   The printed page is one game of up to eight rounds. The opponent is the HIDER named at the top
+   The printed page is one game of up to seven rounds. The opponent is the HIDER named at the top
    of the page, so they hide in rounds 1, 3, 5 and 7 and seek in rounds 2, 4, 6 and 8 (roles swap
    every round, and the page's left score column is always theirs).
    Every Baker's Dozen code (BAKER13, or a page's word code like FLOUR7) so each game gets a fresh random seed (state.seed),
@@ -13,7 +13,7 @@
    Progress is kept in this browser (localStorage, per code) so a reload picks up where you were. */
 (function () {
   'use strict';
-  var ROUNDS = 8, TOTAL = 91, WIN = 300;
+  var ROUNDS = 7, TOTAL = 91, WIN = 300; // a game is always over by round 7
   var BRAND = { brand: '#7A3E1D', accent: '#F2B84B', paper: '#FBF6EC', ink: '#2A1D15' };
 
   // The opponent's hidden number in round r (1 to 13).
@@ -146,7 +146,7 @@
         body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (' + (dh ? 'Hider' : 'Seeker') + ')</th><th>You (' + (dh ? 'Seeker' : 'Hider') + ')</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
-          (dh ? '<p class="dr-small">And ' + hidden(code, r) + ' goes in the HIDDEN NUMBER box.</p>' : '') + '</div>';
+          (dh ? '<p class="dr-small">' + hidden(code, r) + ' was my number. Write it by round ' + r + ' on your SECRET NUMBERS strip.</p>' : '') + '</div>';
         if (won === r) {
           var hi = Math.max(rt.you, rt.director), lo = Math.min(rt.you, rt.director);
           var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> ' + (LINES && LINES.lose ? esc(LINES.lose) : 'Write it down before I ask for a recount.')
