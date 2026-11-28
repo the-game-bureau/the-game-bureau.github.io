@@ -166,7 +166,7 @@
           '<tbody><tr><th class="l"><div>' + badge(w) + '<span>' + nm(w) + '</span></div></th>' + cells + '</tr></tbody></table>';
       });
       return '<div class="dr-score">' + now + '<div class="sc-scroll">' + run + '</div>' +
-        '<p>First to ' + WIN + ' wins.</p></div>';
+        '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
     }
 
     // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
