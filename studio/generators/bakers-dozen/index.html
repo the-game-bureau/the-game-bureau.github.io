@@ -67,13 +67,14 @@
 .bd-round h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-who{display:flex;align-items:center;gap:.05in;font-size:6.5pt;letter-spacing:.04em}
 .bd-who i{display:inline-flex;align-items:center;justify-content:center;width:.17in;height:.17in;border:.7pt solid;border-radius:50%;font-style:normal;font-size:7pt}
-/* The tower: 12 numbered blocks under a rounded top (13), with a circle beside each for the seeker's mark. */
+/* The tower: a stack of 13 doughnuts (a baker's dozen), 1 at the bottom, 13 on top with sprinkles,
+   with a circle beside each for the seeker's mark. Icing and sprinkles are light so numbers stay clear. */
 .bd-tower{align-self:center;justify-self:center;display:flex;flex-direction:column;margin:.03in 0}
 .bd-tower b{display:grid;grid-template-columns:.2in .66in;align-items:center;height:.2in;font:700 9pt/1 Arial,sans-serif}
 .bd-tower b::before{content:"";width:.12in;height:.12in;border:.6pt solid #777;border-radius:50%}
-.bd-tower b span{display:flex;align-items:center;justify-content:center;height:100%;border:1.2pt solid #181a18;border-top-width:0}
-.bd-tower b.top{height:.36in}
-.bd-tower b.top span{border-top-width:1.2pt;border-radius:.33in .33in 0 0;padding-top:.08in}
+.bd-tower b span{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;height:100%;border:1.1pt solid #181a18;border-radius:50%;background:#fff;margin-top:-.01in;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bd-tower b span::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#dedede;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V17C97 17 96 25 93 25C90 25 90 17 86 17C82 17 81 30 77 30C73 30 73 17 68 17C64 17 63 23 60 23C57 23 57 17 52 17C48 17 47 32 43 32C39 32 39 17 34 17C30 17 29 24 26 24C23 24 23 17 19 17C15 17 14 28 10 28C6 28 6 17 0 17Z'/%3E%3C/svg%3E") top/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V17C97 17 96 25 93 25C90 25 90 17 86 17C82 17 81 30 77 30C73 30 73 17 68 17C64 17 63 23 60 23C57 23 57 17 52 17C48 17 47 32 43 32C39 32 39 17 34 17C30 17 29 24 26 24C23 24 23 17 19 17C15 17 14 28 10 28C6 28 6 17 0 17Z'/%3E%3C/svg%3E") top/100% 100% no-repeat}
+.bd-tower b span::after{content:"";position:absolute;left:6%;right:6%;top:8%;height:34%;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Crect x='8' y='6' width='5' height='2' rx='1' fill='%23888' transform='rotate%2830 10 7%29'/%3E%3Crect x='15' y='13' width='5' height='2' rx='1' fill='%23aaa' transform='rotate%28-40 17 14%29'/%3E%3Crect x='22' y='5' width='5' height='2' rx='1' fill='%23888' transform='rotate%2870 24 6%29'/%3E%3Crect x='27' y='14' width='5' height='2' rx='1' fill='%23888' transform='rotate%2810 29 15%29'/%3E%3Crect x='73' y='6' width='5' height='2' rx='1' fill='%23aaa' transform='rotate%28-20 75 7%29'/%3E%3Crect x='79' y='14' width='5' height='2' rx='1' fill='%23888' transform='rotate%2845 81 15%29'/%3E%3Crect x='86' y='5' width='5' height='2' rx='1' fill='%23888' transform='rotate%28-60 88 6%29'/%3E%3Crect x='92' y='12' width='5' height='2' rx='1' fill='%23aaa' transform='rotate%2820 94 13%29'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .bd-hidden{display:flex;align-items:center;justify-content:space-between;gap:.05in;margin-bottom:.04in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-hidden u{width:.34in;height:.22in;border:.7pt solid;border-radius:.04in}
 .bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:.02in .06in;align-items:end;font-size:6.5pt;font-weight:700;text-transform:uppercase}
@@ -177,11 +178,11 @@ body.gen-bare .gen-wrap{padding:8px}
     return '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="QR code for ' + esc(text) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#181a18"/></svg>';
   }
 
-  // The tower from the 1905 book: 12 blocks numbered 1 (bottom) to 12, under a rounded top, 13.
+  // The tower: 13 stacked doughnuts, 1 (bottom) to 13 (top, with sprinkles). The 1905 book drew blocks.
   function tower(game, r) {
     var s = '<b class="top"><span>13</span></b>';
     for (var n = 12; n >= 1; n--) s += '<b><span>' + n + '</span></b>';
-    return '<div class="bd-tower" role="img" aria-label="Tower of 13 numbered spaces, game ' + game + ' round ' + r + '">' + s + '</div>';
+    return '<div class="bd-tower" role="img" aria-label="Tower of 13 numbered doughnuts, game ' + game + ' round ' + r + '">' + s + '</div>';
   }
   function round(game, r) {
     return '<div class="bd-round"><h3>Round ' + r + '<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>' + tower(game, r) +
