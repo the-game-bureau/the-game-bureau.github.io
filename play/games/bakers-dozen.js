@@ -13,8 +13,9 @@
      opponent's guesses come from the seed (seekOrder, leaning towards big numbers the way a greedy
      seeker would) and never look at it. Each guess is checked against your number after it is made.
    - All the scoring sits in the box at the top, laid out like the printed page: this round's
-     HIDER + SEEKER = 91 box, then the running totals (ROUND n / TOTAL cells, zig-zagging like the
-     paper, Player 1's row shaded) and the hidden numbers. Then "First to 300 wins."
+     HIDER + SEEKER = 91 box, then a running-total box per player (ROUND n / TOTAL cells, zig-zagging
+     with + and =, Player 1 shaded). Then "First to 300 wins." The hidden numbers are kept apart, in a
+     HIDDEN NUMBERS strip under the round like the page's fold-back strip (Kevin, 2026-11-28).
    - The opponent says one thing at a time, beside the doughnuts (above them on a phone).
    Progress is kept in this browser (localStorage, per code) so a reload picks up where you were. */
 (function () {
@@ -149,25 +150,34 @@
       var now = '<div class="sc-now" aria-label="Round ' + r + ' score">' +
         '<span class="sc-role sc-h">Hider ' + badge(h) + ' <em>' + nm(h) + '</em></span><u class="sc-hb' + (num(h) === 1 ? ' p1' : '') + '">' + (p ? p.hider : '') + '</u><b class="sc-plus">+</b>' +
         '<span class="sc-role sc-s">Seeker ' + badge(s) + ' <em>' + nm(s) + '</em></span><u class="sc-sb' + (num(s) === 1 ? ' p1' : '') + '">' + (p ? p.seeker : '') + '</u><b class="sc-eq">=</b><strong>' + TOTAL + '</strong></div>';
-      var order = state.first === 'you' ? ['you', 'opp'] : ['opp', 'you'];
-      var head = '<th class="l">Players</th>', rows = '';
-      for (var c = 1; c <= ROUNDS; c++) head += '<th' + (c === r ? ' class="on"' : '') + '>' + c + '</th>';
-      order.forEach(function (w) {
-        var cells = '', run = 0;
+      // Running totals: one box per player, like the page (the round headings sit on Player 1's box).
+      var order = state.first === 'you' ? ['you', 'opp'] : ['opp', 'you'], run = '';
+      order.forEach(function (w, at) {
+        var head = '<th class="l">Players</th>', cells = '', sumW = 0;
         for (var c = 1; c <= ROUNDS; c++) {
+          head += '<th' + (c === r ? ' class="on"' : '') + '><span class="sc-wide">Round </span>' + c + '</th>';
           var pc = points(c), v = pc ? pc[w] : null;
-          if (pc) run += v;
-          var sc = '<span data-w="ROUND ' + c + '" data-s="R' + c + '">' + (pc ? v : '') + '</span>', sb = c > 1 ? '<span data-w="TOTAL" data-s="TOT">' + (pc ? run : '') + '</span>' : '', sw = c > 1 && c % 2;
+          if (pc) sumW += v;
+          // Rounds 3, 5 and 7 flip the cells (TOTAL on top), so the boxes zig-zag along the row.
+          var sc = '<span data-w="ROUND ' + c + '" data-s="R' + c + '">' + (pc ? v : '') + '</span>', sb = c > 1 ? '<span data-w="TOTAL" data-s="TOT">' + (pc ? sumW : '') + '</span>' : '', sw = c > 1 && c % 2;
           cells += '<td class="r' + (sw ? ' sw' : '') + (c === r ? ' on' : '') + '"><div class="sc-sp">' + (sw ? sb + sc : sc + sb) + '</div></td>';
         }
-        rows += '<tr class="' + (num(w) === 1 ? 'p1' : '') + '"><th class="l"><div>' + badge(w) + '<b>' + t[w] + '</b><span>' + nm(w) + '</span></div></th>' + cells + '</tr>';
+        run += '<table class="sc-run' + (num(w) === 1 ? ' p1' : '') + '">' + (at === 0 ? '<thead><tr>' + head + '</tr></thead>' : '') +
+          '<tbody><tr><th class="l"><div>' + badge(w) + '<span>' + nm(w) + '</span></div></th>' + cells + '</tr></tbody></table>';
       });
-      var hid = '<tr class="sc-hid"><th class="l">Hidden</th>';
-      for (var c2 = 1; c2 <= ROUNDS; c2++) hid += '<td>' + (rd(c2).done ? secret(c2) : '') + '</td>';
-      hid += '</tr>';
-      return '<div class="dr-score">' + now +
-        '<div class="sc-scroll"><table class="sc-run"><thead><tr>' + head + '</tr></thead><tbody>' + rows + hid + '</tbody></table></div>' +
+      return '<div class="dr-score">' + now + '<div class="sc-scroll">' + run + '</div>' +
         '<p>First to ' + WIN + ' wins.</p></div>';
+    }
+
+    // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
+    function strip(r) {
+      var li = '';
+      for (var c = 1; c <= ROUNDS; c++) {
+        var x = rd(c), n = x.done ? secret(c) : (c === r && hider(c) === 'you' && x.hid ? x.hid : '');
+        li += '<li' + (c === r ? ' class="on"' : '') + '><span>Round ' + c + '</span><u>' + n + '</u></li>';
+      }
+      return '<div class="dr-strip"><i class="dr-scissors" aria-hidden="true">&#9986;</i><h3>Hidden numbers</h3>' +
+        '<p>Your page has this strip too: the hider writes the number there and folds it behind the page.</p><ol>' + li + '</ol></div>';
     }
 
     var pickN = 0; // the number you tapped to hide, before HIDE IT
@@ -183,7 +193,7 @@
           hint = 'Mark a doughnut on your page, then tap the same one here.';
         } else {
           line = say('found', code + r, secret(r));
-          hint = 'My number was ' + secret(r) + '. Write it on your HIDDEN NUMBERS strip and copy the scores from the box at the top.';
+          hint = 'My number was ' + secret(r) + '. Copy the scores from the box at the top, and my number onto your HIDDEN NUMBERS strip.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
@@ -218,7 +228,8 @@
         '<div class="dr-play">' + towerHtml(r, x, mode, pickN) +
         '<div class="dr-talk"><p class="dr-say"><span class="dr-who">' + OPP + '</span>' + line + '</p>' +
         (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div></div>' +
-        '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div></section>';
+        '</section>' + strip(r) +
+        '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
