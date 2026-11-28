@@ -32,7 +32,7 @@
   // Prefix -> game. slug names /play/games/<slug>.js and the notebook folder.
   // word: the one code printed on every page of that game (optional).
   var GAMES = {
-    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'bakers-dozen', word: 'BAKER13', oldWords: ['BAKER'],
+    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'baker13', word: 'BAKER13', oldWords: ['BAKER'],
       words: ['BAKER', 'BREAD', 'CREAM', 'FLOUR', 'SUGAR', 'DOUGH', 'CRUMB', 'HONEY', 'SPICE', 'SCONE',
         'TORTE', 'MAPLE', 'LEMON', 'PEACH', 'BERRY', 'GRAIN', 'WHEAT', 'YEAST', 'OVENS', 'TRAYS',
         'BAGEL', 'CANDY', 'FUDGE', 'GLAZE', 'ICING', 'JELLY', 'MANGO', 'PECAN', 'TOAST', 'WAFER'],

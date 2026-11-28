@@ -142,7 +142,13 @@ async function build(browser, base, folder) {
   if (src.source === 'link') gamePdf = await linkPdf(browser, base, src.link, W, H);
   if (src.source === 'generator') {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(src.generator) || !fs.existsSync(path.join(ROOT, 'studio/generators', src.generator, 'index.html'))) throw new Error('Game pages: there is no generator "' + src.generator + '"');
-    const ed = String(src.edition).replace(/^\/+/, '');
+    let ed = String(src.edition).replace(/^\/+/, '');
+    // After the notebook moved to a new address, an edition saved under its old folder lives in this one.
+    const here = folder + '/pages/' + path.basename(ed);
+    if (ed && !fs.existsSync(path.join(ROOT, ed)) && /^[\w.-]+\.json$/.test(path.basename(ed)) && fs.existsSync(path.join(ROOT, here))) {
+      console.log('  ' + ed + ' is not on the site; using ' + here + ' (the notebook has moved).');
+      ed = here;
+    }
     // A new notebook can only save an edition once it is published, so until one is picked
     // the notebook prints its own HTML game sheet instead of failing the build.
     if (!ed) console.log('  No saved edition picked yet for the ' + src.generator + ' generator, so the HTML game sheet is used for now.');
