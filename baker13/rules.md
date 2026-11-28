@@ -16,10 +16,10 @@
 
 <ol>
   <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write the names at the top: the HIDER hides in round 1 and the SEEKER seeks. Swap roles every round. Each round&rsquo;s score columns say which of you is hiding, so the left column is always the first hider.</li>
-  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it in secret on a scrap of paper, or in the HIDDEN NUMBER box with a hand covering it. Don&rsquo;t change it later.</li>
+  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the strip back along the dashed line so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
   <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
-  <li><strong>Show it.</strong> The hider shows the hidden number and writes it in the box.</li>
+  <li><strong>Show it.</strong> The hider unfolds the strip and shows the hidden number.</li>
 </ol>
 
 <h2>Scoring</h2>
@@ -40,7 +40,7 @@
 
 <h2>Bot opponent</h2>
 
-<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. Scan the QR code on your notebook&rsquo;s game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (a word and a number, like <strong>FLOUR7</strong>).</p>
+<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. Scan the QR code on your notebook&rsquo;s game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (<strong>BAKER13</strong>).</p>
 
 <h2>Strategy</h2>
 

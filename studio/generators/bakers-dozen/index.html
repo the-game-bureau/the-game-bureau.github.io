@@ -14,14 +14,14 @@
   The game is from May C. Hofmann, Games for Everybody (1905): a tower of 13 numbered spaces
   (12 blocks under a rounded top). The hider picks one number in secret; the seeker marks spaces
   one at a time until they mark it. The seeker scores the marked numbers, the hider the rest.
-  - Each Letter page is one game: eight rounds (two rows of four towers), each with who hid, the
-    hidden number, points and running totals. HIDER and SEEKER at the top are
+  - Each Letter page is one game: seven rounds (two rows of four, the game is always over by
+    round 7), each with points and running totals, and in the eighth spot a SECRET NUMBERS strip
+    with a dashed cut/fold line: the hider writes that round's number there and folds it back. HIDER and SEEKER at the top are
     the round 1 roles; roles swap every round, and each round's score columns say who is which. First to 300 wins. The 13 numbers
     always add up to 91, so a game is always over by round 7.
   - Pages are numbered Game 1, Game 2, ... (sheets[k].game).
-  - THE DIRECTOR (solo play, thegamebureau.com/play): each page prints its own code, a five-letter
-    baking word and a digit like FLOUR7 (Director.wordCode in /play/director.js), beside the WINNER box with a QR code to
-    /play/?code=FLOUR7. MISSION CONTROL (formerly The Director) deals a fresh random game each time (/play/games/bakers-dozen.js),
+  - THE DIRECTOR (solo play, thegamebureau.com/play): every page prints the game's code, BAKER13,
+    beside the WINNER box with a QR code to /play/?code=BAKER13 (older pages printed word codes like FLOUR7, which still work). MISSION CONTROL (formerly The Director) deals a fresh random game each time (/play/games/bakers-dozen.js),
     so nothing secret is stored in the edition or printed on the page.
   - GAME picks one of the studio's notebooks (read from GitHub with gh.js). Its title heads every
     page and its web address (game.json "url", else thegamebureau.com/<folder>) sits bottom right.
@@ -73,9 +73,14 @@
    One doughnut is drawn once (#bd-dn) and reused. Icing and sprinkles are light so numbers stay clear. */
 .bd-pile{display:block;align-self:center;justify-self:center;width:1.5in;height:auto;aspect-ratio:140/208.8;margin:.04in 0}
 .bd-pile text{font:700 13px Arial,sans-serif;fill:#181a18;text-anchor:middle}
-.bd-hidden{display:flex;align-items:center;justify-content:space-between;gap:.05in;margin-top:.06in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.bd-hidden u{width:.34in;height:.22in;border:.7pt solid;border-radius:.04in}
 .bd-round>.bd-score{align-self:start}
+.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt dashed #181a18}
+.bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
+.bd-secret ol{list-style:none;margin:0;padding:0;display:grid;align-content:space-evenly}
+.bd-secret li{display:flex;align-items:center;justify-content:space-between;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bd-secret li u{width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
+.bd-scissors{position:absolute;top:-.1in;left:.12in;padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
 .bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:.02in .06in;align-items:end;font-size:6.5pt;font-weight:700;text-transform:uppercase}
 .bd-score em{font-style:normal;text-align:center;letter-spacing:.04em}
 .bd-score u{height:.2in;border-bottom:.65pt solid;text-decoration:none}
@@ -115,7 +120,7 @@ body.gen-bare .gen-wrap{padding:8px}
   <section class="ad-panel gen-controls">
     <a class="gen-back" id="gen-back" href="/studio/">&larr; BACK TO THE STUDIO</a>
     <h2>Baker's Dozen pages</h2>
-    <p class="ad-lede">Each page is one game of Baker's Dozen: eight rounds, each a tower of 13 numbered spaces, with room for who hid, the hidden number, points and running totals. First to 300 wins. Games are numbered from Game 1 on. SAVE keeps the edition on the website, and LOAD opens a saved one again.</p>
+    <p class="ad-lede">Each page is one game of Baker's Dozen: seven rounds, each a tower of 13 numbered doughnuts with room for points and running totals, plus a SECRET NUMBERS strip the hider folds back. First to 300 wins. Games are numbered from Game 1 on. SAVE keeps the edition on the website, and LOAD opens a saved one again.</p>
     <div class="gen-row">
       <label>Game <select id="gen-game"><option value="">Loading notebooks…</option></select></label>
       <label>Pages <input id="gen-count" type="number" min="1" max="200" value="50"></label>
@@ -135,7 +140,7 @@ body.gen-bare .gen-wrap{padding:8px}
 <script>
 (function () {
   'use strict';
-  var ROUNDS = 8; // rounds (towers) per page; each page is one game
+  var ROUNDS = 7; // rounds (towers) per page; each page is one game, always over by round 7
   var TOTAL = 91; // 1 + 2 + ... + 13: every round's points add up to this
   var MAX = 200; // pages per edition
   var PREFIX = 'bakers-dozen-'; // saved editions: <folder>/pages/bakers-dozen-<date>-<time>.json
@@ -168,8 +173,9 @@ body.gen-bare .gen-wrap{padding:8px}
   // A notebook's web address, the same way the printed notebook works it out (print.js).
   var siteUrl = function (folder, g) { return String((g && g.url) || 'thegamebureau.com/' + folder).replace(/^https?:\/\//, '').replace(/\/$/, ''); };
 
-  // Each page's Mission Control code: a five-letter word and a digit (FLOUR7), the same for that page every time it is shown.
-  function soloCode(sheet) { return Director.wordCode('BD', ((edition && edition.edition) || '') + ':' + sheet.game); }
+  // Every page prints the game's one Mission Control code, BAKER13 (Director.GAMES.BD.word); Kevin's ask.
+  // Mission Control deals a fresh game each time, and older per-page codes like FLOUR7 still work on /play.
+  function soloCode() { return Director.GAMES.BD.word; }
   // The page's QR code, an inline SVG (qrcode.js), pointing at MISSION CONTROL with the code filled in.
   function qr(text) {
     var q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -189,12 +195,20 @@ body.gen-bare .gen-wrap{padding:8px}
     // TOTAL row keeps one running score per person.
     var cols = r % 2 ? '<em>Hider</em><em>Seeker</em>' : '<em>Seeker</em><em>Hider</em>';
     return '<div class="bd-round"><h3>Round ' + r + '</h3>' + tower(game, r) +
-      '<div class="bd-score"><span></span>' + cols + '<span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div>' +
-      '<div class="bd-hidden">Hidden number <u></u></div></div>'; // the hidden number sits at the bottom of the round
+      '<div class="bd-score"><span></span>' + cols + '<span>Points</span><u></u><u></u><span>Total</span><u></u><u></u></div></div>';
+  }
+  // The eighth spot: the hidden numbers for rounds 1 to 7, inside a dashed cut/fold line. The hider
+  // writes the round's number here and folds the strip back so the seeker can't see it.
+  function secret() {
+    var rows = '';
+    for (var r = 1; r <= ROUNDS; r++) rows += '<li><span>Round ' + r + '</span><u></u></li>';
+    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
+      '<p>Hider: write your number, then fold this strip back on the dashed line.</p><ol>' + rows + '</ol></div>';
   }
   function renderSheet(sheet, index) {
     var rounds = '';
     for (var r = 1; r <= ROUNDS; r++) rounds += round(sheet.game, r);
+    rounds += secret();
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
       '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span></header>' +
