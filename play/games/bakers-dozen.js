@@ -89,16 +89,19 @@
     for (var k in BRAND) root.style.setProperty('--' + k, BRAND[k]);
     var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
+    // Where each doughnut sits in the pile (from the printed page's generator), as % of the pile.
+    var SPOTS = [[0.4,78.3],[34,78.3],[67.6,78.3],[17.2,58.8],[50.8,58.8],[0.4,39.3],[34,39.3],[67.6,39.3],[17.2,19.8],[50.8,19.8],[0.4,0.3],[34,0.3],[67.6,0.3]];
     function towerHtml(r, x, clickable) {
       var found = x.done ? x.marks[x.marks.length - 1] : 0, s = '';
-      for (var n = 13; n >= 1; n--) {
-        var marked = x.marks.indexOf(n) >= 0, cls = 'dt-b' + (n === 13 ? ' top' : '') + (marked ? (n === found ? ' found' : ' miss') : '');
+      for (var n = 1; n <= 13; n++) {
+        var marked = x.marks.indexOf(n) >= 0, cls = 'dt-b' + (marked ? (n === found ? ' found' : ' miss') : '');
         var label = n + (marked ? (n === found ? ', found' : ', marked, not it') : '');
+        var at = ' style="left:' + SPOTS[n - 1][0] + '%;top:' + SPOTS[n - 1][1] + '%"';
         s += clickable && !marked && !x.done
-          ? '<button type="button" class="' + cls + '" data-n="' + n + '" aria-label="Mark ' + n + '"><span>' + n + '</span></button>'
-          : '<div class="' + cls + '" aria-label="' + label + '"><span>' + n + '</span>' + (marked ? '<i aria-hidden="true">' + (n === found ? '\u2713' : '\u2715') + '</i>' : '') + '</div>';
+          ? '<button type="button" class="' + cls + '"' + at + ' data-n="' + n + '" aria-label="Mark ' + n + '"><span>' + n + '</span></button>'
+          : '<div class="' + cls + '"' + at + ' aria-label="' + label + '"><span>' + n + '</span>' + (marked && n !== found ? '<i aria-hidden="true">\u2715</i>' : '') + '</div>';
       }
-      return '<div class="dt-tower" role="group" aria-label="Tower for round ' + r + '">' + s + '</div>';
+      return '<div class="dt-pile" role="group" aria-label="Doughnuts for round ' + r + '">' + s + '</div>';
     }
 
     function render() {
@@ -173,7 +176,7 @@
         default: return;
       }
       save(); render();
-      var focus = root.querySelector('.dr-actions .nb-btn.solid, .dt-tower button');
+      var focus = root.querySelector('.dr-actions .nb-btn.solid, .dt-pile button');
       if (focus && (b.dataset.act || b.dataset.n)) focus.focus({ preventScroll: true });
     });
     render();
