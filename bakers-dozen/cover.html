@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Cover</title>
-<link rel="stylesheet" href="/studio/kit/print.css">
-<script src="/studio/kit/kit.js"></script>
-<script src="/studio/kit/print.js"></script>
+<link rel="stylesheet" href="/studio/kit/print.css?v=a8711df11b">
+<script src="/studio/kit/kit.js?v=a8711df11b"></script>
+<script src="/studio/kit/print.js?v=a8711df11b"></script>
 <!--
-  COVER (Classic style, from the studio's cover styles). Design the front and the back here; print.js places them:
+  COVER (Split style, from the studio's cover styles). Design the front and the back here; print.js places them:
     ?layout=spread  back | spine | front, with bleed (the printer's cover PDF)
     ?layout=front   front alone at trim size (first page of the print-at-home and sampler PDFs; the sampler adds its stamp on top)
     ?layout=back    back alone at trim size (last page of those PDFs)
@@ -23,19 +23,20 @@
   Type on every style: kicker 10pt Text caps, title in Display caps, subtitle 24pt Display caps, web address 9pt.
 -->
 <style>
-/* Front: the main colour, kicker, title and subtitle at the top, the photo filling the rest. */
+/* Front: the photo across the top 58% to the bleed, an accent rule, then the words on the main colour below. */
 .cover-front .kick{font:800 10pt/1.2 "NB Text",sans-serif;letter-spacing:.3em;text-transform:uppercase}
 .cover-front h1{line-height:.9;text-transform:uppercase;text-wrap:balance;overflow-wrap:break-word}
 .cover-front .sub{font:400 24pt/1.05 "NB Display",Impact,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-wrap:balance}
 .cover-front .kick:empty,.cover-front .sub:empty{display:none}
 .cover-front .pk-url{font:700 9pt/1.2 "NB Text",sans-serif;letter-spacing:.06em;margin-top:auto;padding-top:12pt;opacity:.85}
-.cover-front{background:var(--brand);color:var(--on-brand)}
+.cover-front{background:var(--brand);color:var(--on-brand);justify-content:flex-end;overflow:hidden}
+.cover-front .pic{position:absolute;left:0;right:0;top:0;height:58%;overflow:hidden;border-bottom:10pt solid var(--accent);display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 80%,#000)}
+.cover-front .pic .pk-image{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;border-radius:0;object-fit:cover}
+.cover-front>:not(.pic){position:relative}
 .cover-front .kick{color:var(--accent)}
-.cover-front h1{font-size:92pt;margin-top:10pt;max-width:7in}
-.cover-front .sub{color:var(--accent);margin-top:12pt}
-.cover-front .pk-image{flex:1 1 0;min-height:2in;max-height:none;margin:.35in 0 0;border-radius:6pt}
-.cover-front .pk-art{flex:1;align-content:center;justify-content:center;margin-top:.35in}
-.cover-front .pk-url{flex:none}
+.cover-front h1{font-size:88pt;margin-top:10pt;max-width:7.5in}
+.cover-front .sub{margin-top:12pt}
+.cover-front .pk-url{margin-top:0;padding-top:.3in}
 
 /* BACK: "Poster". The main colour to the bleed, photo 1 echoed faintly behind so the wrap
    reads as one piece, then, sitting at the bottom just above the footer, the kicker, the title, the hook in the accent
@@ -63,10 +64,10 @@
 <body data-page="cover">
 
 <div class="cover-front">
+  <div class="pic">{{image}}</div>
   <div class="kick">{{kicker}}</div>
   <h1>{{title}}</h1>
   <div class="sub">{{subtitle}}</div>
-  {{image}}
 </div>
 
 <div class="cover-spine">{{title}}</div>
