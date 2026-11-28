@@ -20,6 +20,10 @@
     return S.STARTS.concat(r.games.filter(x => isGame(x.folder)).sort((a, b) => a.folder.localeCompare(b.folder))
       .map(x => [x.folder, 'Copy of ' + (x.game.title || x.folder), '/' + x.folder + '/: its colours, rules, cover and inside pages.']));
   };
+  // Ready-made cover designs: [key, name, file]. Each is a whole cover.html, filled in from the game's
+  // details and colours. The Covers tab offers them; Make a notebook with an AI (import.js) picks one.
+  S.COVER_STYLES = [['classic', 'Classic', '/' + S.STARTER + '/cover.html'], ['photo', 'Big photo', '/studio/kit/covers/photo.html'], ['bold', 'Bold title', '/studio/kit/covers/bold.html'], ['notebook', 'Notebook', '/studio/kit/covers/notebook.html'],
+    ['split', 'Split', '/studio/kit/covers/split.html'], ['framed', 'Framed', '/studio/kit/covers/framed.html'], ['badge', 'Badge', '/studio/kit/covers/badge.html'], ['duotone', 'Duotone', '/studio/kit/covers/duotone.html']];
   S.slugify = s => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
   // ---------- Connect tab: the one-time GitHub setup ----------
@@ -111,6 +115,8 @@
     el.innerHTML = '<h2>Notebooks</h2><p class="ad-lede">Start a new notebook or edit an existing notebook to continue.</p>' +
       '<div class="nb-row"><a class="nb-btn solid" href="/studio/?new#content">+ NEW NOTEBOOK</a></div><div class="st-games-box"><p class="ad-help">Loading…</p></div>';
     const box = el.querySelector('.st-games-box');
+    // Make a whole notebook with an AI: copy a prompt, upload the zip it makes (import.js).
+    if (window.NBImport) window.NBImport.box(el);
     try {
       const [r, drafts] = await Promise.all([GH.listGames(), GH.token() ? GH.listDrafts().catch(() => []) : []]);
       const saved = {}; drafts.forEach(d => { saved[d.key] = d; });

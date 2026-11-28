@@ -1434,8 +1434,7 @@
   };
   // Ready-made cover designs. Each is a whole cover.html, filled in from this game's details
   // and colours. USE THIS swaps it in (DISCARD in the title bar undoes unsaved changes).
-  const COVER_STYLES = [['classic', 'Classic', '/' + ST.STARTER + '/cover.html'], ['photo', 'Big photo', '/studio/kit/covers/photo.html'], ['bold', 'Bold title', '/studio/kit/covers/bold.html'], ['notebook', 'Notebook', '/studio/kit/covers/notebook.html'],
-    ['split', 'Split', '/studio/kit/covers/split.html'], ['framed', 'Framed', '/studio/kit/covers/framed.html'], ['badge', 'Badge', '/studio/kit/covers/badge.html'], ['duotone', 'Duotone', '/studio/kit/covers/duotone.html']];
+  const COVER_STYLES = ST.COVER_STYLES; // in studio.js, shared with Make a notebook with an AI (import.js)
   const coverSrc = {};
   const getCover = u => coverSrc[u] || (coverSrc[u] = fetch(u + '?v=' + KITV, { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject(new Error('could not load ' + u))));
   function coverStyles(p) {
@@ -2351,7 +2350,11 @@
         box.innerHTML = '<p><a class="nb-btn solid" href="' + esc(url) + '" target="_blank" rel="noopener">PLAY ' + esc(code) + ' ↗</a></p><p class="ad-help">' + esc(url) + '</p>';
       } else {
         box.innerHTML = '<p><span class="nb-btn" aria-disabled="true" style="opacity:.45;pointer-events:none">PLAY</span></p><p class="ad-help">' +
-          (D ? 'This notebook doesn\'t have a Mission Control game code yet.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>';
+          (D ? 'This notebook doesn\'t have a Mission Control game code yet.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>' +
+          // A game word suggested with the notebook (game.json missionControl, from Make a notebook with an AI).
+          (draft.game.missionControl && draft.game.missionControl.word ? '<p class="ad-help">Suggested game word: <b>' + esc(draft.game.missionControl.word) + '</b>' +
+            (draft.game.missionControl.words && draft.game.missionControl.words.length ? ', with page words ' + esc(draft.game.missionControl.words.slice(0, 12).join(', ')) + (draft.game.missionControl.words.length > 12 ? ' and more' : '') : '') +
+            '. It plays once a Mission Control game is built for this notebook.</p>' : '');
       }
     };
     if (window.Director) return draw();
