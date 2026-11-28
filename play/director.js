@@ -8,7 +8,7 @@
    random game for any of its codes. The kinds below still work for pages printed earlier.
 
    A game can use one of two kinds of code:
-   - A game word, the same on every page (Baker's Dozen prints BAKER). The Director then deals
+   - A game word, the same on every page (Baker's Dozen: BAKER13; plain BAKER, printed on early pages, still works). The Director then deals
      a fresh random game each time you start, and keeps it in this browser until you start over.
    - A page code, different on every page, like BD-7KQ-2MX. Everything The Director does on that
      page comes from the code alone, so the same page always plays the same way, on any phone,
@@ -32,7 +32,7 @@
   // Prefix -> game. slug names /play/games/<slug>.js and the notebook folder.
   // word: the one code printed on every page of that game (optional).
   var GAMES = {
-    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'bakers-dozen', word: 'BAKER',
+    BD: { slug: 'bakers-dozen', name: "Baker's Dozen", folder: 'bakers-dozen', word: 'BAKER13', oldWords: ['BAKER'],
       words: ['BAKER', 'BREAD', 'CREAM', 'FLOUR', 'SUGAR', 'DOUGH', 'CRUMB', 'HONEY', 'SPICE', 'SCONE',
         'TORTE', 'MAPLE', 'LEMON', 'PEACH', 'BERRY', 'GRAIN', 'WHEAT', 'YEAST', 'OVENS', 'TRAYS',
         'BAGEL', 'CANDY', 'FUDGE', 'GLAZE', 'ICING', 'JELLY', 'MANGO', 'PECAN', 'TOAST', 'WAFER'],
@@ -97,7 +97,7 @@
   function pretty(code) {
     var c = normalize(code);
     if (/^[A-Z]{5}[1-9]$/.test(c)) return c;
-    for (var pre in GAMES) if (GAMES[pre].word === c) return c;
+    for (var pre in GAMES) if (GAMES[pre].word === c || (GAMES[pre].oldWords || []).indexOf(c) >= 0) return c;
     var m = /^([A-Z]+)(.{3})(.{3})$/.exec(c);
     return m ? m[1] + '-' + m[2] + '-' + m[3] : c;
   }
@@ -111,7 +111,7 @@
   function parse(text) {
     var c = normalize(text);
     if (!c) return { ok: false, error: 'Type the code printed on your game page.' };
-    for (var pre in GAMES) if (GAMES[pre].word && GAMES[pre].word === c) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: true };
+    for (var pre in GAMES) if (GAMES[pre].word && (GAMES[pre].word === c || (GAMES[pre].oldWords || []).indexOf(c) >= 0)) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: true };
     var w = /^([A-Z]{5})([1-9])$/.exec(c);
     if (w) {
       for (pre in GAMES) if ((GAMES[pre].words || []).indexOf(w[1]) >= 0) return { ok: true, code: c, prefix: pre, game: GAMES[pre], word: GAMES[pre].solo === 'random' };

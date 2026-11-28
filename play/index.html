@@ -134,7 +134,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     <div id="dr-board"></div>
   </section>
 </main>
-<script src="/play/director.js?v=4"></script>
+<script src="/play/director.js?v=5"></script>
 <script src="/play/opponents.js?v=3"></script>
 <script>
 (function () {
@@ -156,7 +156,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 
   function start(text, fromUrl) {
     var p = Director.parse(text);
-    if (!p.ok) { $('#dr-err').textContent = p.error; if (fromUrl) $('#dr-input').value = text; return; }
+    if (!p.ok) { $('#dr-err').textContent = p.error; if (fromUrl) $('#dr-input').value = String(text).toUpperCase(); return; }
     $('#dr-err').textContent = '';
     var go = Director.registered[p.prefix] ? Promise.resolve() : load(p.game.slug);
     go.then(function () {
@@ -197,6 +197,8 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   function choose(o) { Opponents.save(o); play(); }
   $('#mc-random').onclick = function () { var now = Opponents.saved(), o; do { o = Opponents.random(); } while (now && o.id === now.id && Opponents.LIST.length > 1); choose(o); };
 
+  // Codes are always upper case: what you type is shown that way as you type it.
+  $('#dr-input').oninput = function () { var i = this, s = i.selectionStart, e = i.selectionEnd; i.value = i.value.toUpperCase(); try { i.setSelectionRange(s, e); } catch (x) { /* some inputs refuse */ } };
   $('#dr-form').onsubmit = function (e) { e.preventDefault(); start($('#dr-input').value); };
   $('#dr-change').onclick = function () {
     history.replaceState(null, '', location.pathname);
