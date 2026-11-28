@@ -232,7 +232,9 @@
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
       root.innerHTML = scoreBox(r) + '<div class="dr-stage">' +
-        '<section class="dr-round"><h2>Round ' + r + ' <small>Hider ' + badge(h) + ' ' + nm(h) + ' &middot; Seeker ' + badge(other(h)) + ' ' + nm(other(h)) + '</small></h2>' +
+        '<section class="dr-round"><h2>Round ' + r + '</h2>' +
+        '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
+        '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
         towerHtml(r, x, mode, pickN) +
         (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') +
         '</section><div class="dr-side">' + oppBox(line) + strip(r) + '</div></div>' +
