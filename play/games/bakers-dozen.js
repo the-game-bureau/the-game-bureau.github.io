@@ -116,11 +116,6 @@
 
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), t = totals(ROUNDS), dh = directorHides(r);
-      var tabs = '';
-      for (var i = 1; i <= ROUNDS; i++) {
-        var open = i === 1 || rd(i - 1).done;
-        tabs += '<button type="button" class="dr-tab' + (i === r ? ' on' : '') + (rd(i).done ? ' done' : '') + '" data-round="' + i + '"' + (open && (!won || i <= won) ? '' : ' disabled') + ' aria-current="' + (i === r) + '">' + i + '</button>';
-      }
       var body = '';
       if (dh) {
         if (!x.done) {
@@ -159,7 +154,6 @@
       var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
       root.innerHTML =
         '<div class="dr-score"><div><span>' + OPP + '</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I am Player 1, you are Player 2.</p></div>' +
-        '<nav class="dr-tabs" aria-label="Rounds"><span>ROUND</span>' + tabs + '</nav>' +
         '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? OPP + ' hides, you seek' : 'You hide, ' + OPP + ' seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
         '<div class="dr-foot">' + (canUndo ? '<button type="button" class="dr-link" data-act="undo">Undo last mark</button>' : '<span></span>') +
