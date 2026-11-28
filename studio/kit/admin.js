@@ -747,6 +747,13 @@
   }
   const forwardPage = (to, title) => '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>' + esc(title) + ' has moved</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="' + esc(to) + '">\n' +
     '<meta http-equiv="refresh" content="0;url=' + esc(to) + '">\n<script>location.replace(' + JSON.stringify(to) + ' + location.search + location.hash)</script>\n</head>\n<body><p>' + esc(title) + ' has moved to <a href="' + esc(to) + '">' + esc(to) + '</a>.</p></body>\n</html>\n';
+  // Every string in game.json that is a path into the old folder, moved to the new one.
+  function movePaths(v, from, to) {
+    if (typeof v === 'string') return v.startsWith(from + '/') ? to + v.slice(from.length) : v.startsWith('/' + from + '/') ? '/' + to + v.slice(from.length + 1) : v;
+    if (Array.isArray(v)) return v.map(x => movePaths(x, from, to));
+    if (v && typeof v === 'object') { Object.keys(v).forEach(k => { v[k] = movePaths(v[k], from, to); }); return v; }
+    return v;
+  }
   async function moveTo(to) {
     if (!GH.token()) { updateBar('Moving needs the one-time setup first. Open <a href="#connect">Connect</a>.', 'bad'); return; }
     if (changed() || serverKey) { updateBar('Publish (or DISCARD) your changes first, then change the address.', 'bad'); return; }
@@ -756,17 +763,41 @@
     try {
       const all = await GH.listFiles(), from = FOLDER + '/';
       const mine = all.filter(f => f.path.startsWith(from));
-      const g = clone(saved.game); delete g.slugTouched;
+      // Paths inside game.json that name the old folder (a generator edition "<folder>/pages/x.json",
+      // a link "/<folder>/...") follow the game, or the PDF build can't find them after the move.
+      const g = movePaths(clone(saved.game), FOLDER, to); delete g.slugTouched;
       g.slug = to; g.formerAddresses = [FOLDER].concat(g.formerAddresses || []).filter((x, i, a) => x !== to && a.indexOf(x) === i);
       const shells = GH.shells(to, g), out = [];
-      mine.forEach(f => {
+      for (const f of mine) {
         const rel = f.path.slice(from.length);
-        if (rel !== 'game.json' && !shells[rel]) out.push({ path: to + '/' + rel, sha: f.sha });
+        if (rel !== 'game.json' && !shells[rel]) {
+          if (/^pages\/[^/]+\.json$/.test(rel)) {
+            // A generator's saved edition names its notebook's folder and web address: point them here.
+            const t = await GH.readBlobText(f.sha);
+            let ed = null; try { ed = JSON.parse(t); } catch (e) { /* not an edition: copy as it is */ }
+            const nb = ed && ed.notebook;
+            if (nb && nb.folder === FOLDER) {
+              nb.folder = to;
+              if (String(nb.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') === GH.SITE + '/' + FOLDER) nb.url = GH.SITE + '/' + to;
+              out.push({ path: to + '/' + rel, text: JSON.stringify(ed, null, 2) + '\n' });
+            } else out.push({ path: to + '/' + rel, sha: f.sha });
+          } else {
+            // The PDFs are named after the folder (<folder>.pdf, <folder>-sampler.pdf ...): rename them so
+            // the game page's links work until the rebuild writes new ones.
+            const nrel = rel.replace(new RegExp('^pdf/' + FOLDER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(-[a-z]+)?\\.pdf$)'), 'pdf/' + to);
+            out.push({ path: to + '/' + nrel, sha: f.sha });
+          }
+        }
         if (rel !== 'index.html' && rel !== 'rules.html') out.push({ path: f.path, delete: true });
-      });
+      }
       out.push({ path: to + '/game.json', text: gameText(g) });
       Object.entries(shells).forEach(([f, t]) => out.push({ path: to + '/' + f, text: t }));
-      out.push({ path: from + 'index.html', text: forwardPage('/' + to + '/', g.title) }, { path: from + 'rules.html', text: forwardPage('/' + to + '/rules.html', g.title) });
+      // The old address, and every address before it, forward straight to the new one (no chains).
+      g.formerAddresses.forEach(old => {
+        const own = all.filter(f => f.path.startsWith(old + '/'));
+        if (old !== FOLDER && (!own.length || own.some(f => !/^(index|rules)\.html$/.test(f.path.slice(old.length + 1))))) return; // reused by something else
+        out.push({ path: old + '/index.html', text: forwardPage('/' + to + '/', g.title) }, { path: old + '/rules.html', text: forwardPage('/' + to + '/rules.html', g.title) });
+      });
       const commit = await GH.commit(out, 'Move ' + g.title + ' from /' + FOLDER + '/ to /' + to + '/', m => updateBar(esc(m)), null, { newFolder: to });
       clearDraft(); leaving = true;
       try { sessionStorage.setItem(PDFWATCH, JSON.stringify({ sha: commit.sha, folder: to, t0: Date.now() })); } catch (e) { /* blocked */ }

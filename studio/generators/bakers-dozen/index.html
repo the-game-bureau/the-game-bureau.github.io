@@ -129,7 +129,7 @@ body.gen-bare .gen-wrap{padding:8px}
 
 <script src="/studio/kit/gh.js"></script>
 <script src="/studio/kit/qrcode.js"></script>
-<script src="/play/director.js?v=5"></script>
+<script src="/play/director.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -357,7 +357,8 @@ body.gen-bare .gen-wrap{padding:8px}
     fetch('/' + Q.get('edition').replace(/^\/+/, ''), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (ed) {
         validateSheets(ed.sheets); ed.saved = true;
-        var f = ed.notebook && ed.notebook.folder;
+        // The edition's own folder (<folder>/pages/x.json) is the notebook, even if it has moved since.
+        var f = (Q.get('edition').replace(/^\/+/, '').match(/^(.+)\/pages\/[^/]+$/) || [])[1] || (ed.notebook && ed.notebook.folder);
         if (!PDF || !f) return ed;
         return fetch('/' + f + '/game.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
           .then(function (g) { if (g) ed.notebook = { folder: f, title: g.title || ed.notebook.title, url: siteUrl(f, g) }; return ed; }, function () { return ed; });
