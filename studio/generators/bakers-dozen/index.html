@@ -133,6 +133,7 @@
 .bd-sp span::after{content:attr(data-w);color:rgba(0,0,0,.2);font-size:6pt;letter-spacing:.06em}
 .bd-run tr.p1 td.r{background:#e2e2e2}
 .bd-run td.r:not(:nth-child(2))::before{content:"+";position:absolute;left:-.05in;top:25%;transform:translateY(-50%);padding:0 .01in;background:#fff;font-size:7pt;line-height:1}
+.bd-run td.r.sw::before{top:75%}
 .bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
 .bd-solo svg{flex:none;width:.52in;height:.52in}
 .bd-solo div{display:grid;gap:.025in}
@@ -264,7 +265,9 @@ body.gen-bare .gen-wrap{padding:8px}
     var head = '<th class="l">Players</th>', cells = '';
     for (var r = 1; r <= ROUNDS; r++) {
       head += '<th>Round ' + r + '</th>';
-      cells += '<td class="r"><div class="bd-sp"><span data-w="RND' + r + ' SCR"></span>' + (r > 1 ? '<span data-w="SBTTL"></span>' : '') + '</div></td>';
+      // Rounds 3, 5 and 7 flip the cells (SBTTL on top), so the boxes zig-zag along the row.
+      var sc = '<span data-w="RND' + r + ' SCR"></span>', sb = r > 1 ? '<span data-w="SBTTL"></span>' : '', sw = r > 1 && r % 2;
+      cells += '<td class="r' + (sw ? ' sw' : '') + '"><div class="bd-sp">' + (sw ? sb + sc : sc + sb) + '</div></td>';
     }
     return '<table class="bd-run"><thead><tr>' + head + '</tr></thead><tbody>' +
       '<tr class="p1"><th class="l"><div><i class="p1">1</i><span></span></div></th>' + cells + '</tr>' +
