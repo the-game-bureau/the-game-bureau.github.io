@@ -11,7 +11,8 @@ studio/
     kit.js kit.css       public page + rules page, built from game.json
     print.js print.css   lays out cover.html and contents.html for print
     admin.js admin.css   the editor: setup steps, editors with live preview, save, PDFs
-    studio.js            the studio's Connect and Notebooks tabs, and the start-from list
+    studio.js            the studio's Connect and Notebooks tabs, the start-from list and the cover styles
+    import.js            Make a notebook with an AI (Notebooks tab): the prompt, and reading the zip it makes
     gh.js                GitHub calls from the browser (commit files, saved drafts, start builds)
     build-pdfs.js        renders the PDFs in Chrome (run by the GitHub workflow)
     new-game.js          copies the blank starter into a new game folder
@@ -63,6 +64,15 @@ until a notebook is chosen in Notebooks (New notebook, or EDIT on an existing on
 2. **A new notebook**: NEW NOTEBOOK under Notebooks (`/studio/?new`) opens the editor on a new
    notebook. In Content, start from the blank starter or a copy of any notebook on the site, and
    give it a title and web address. Shape anything else with the live preview.
+   - **Make a notebook with an AI** (Notebooks tab), like *Add a color palette*: describe the game,
+     COPY PROMPT into any AI, and upload the zip it makes (or paste its answer, for an AI that can't make
+     files). The prompt explains every file and game.json field, the cover styles, colour roles, sampler
+     parts and the Mission Control word, with Baker's Dozen as the example. The zip holds `game.json`,
+     `rules.md`, `contents.html`, optional `sampler.html` and `images/`; the cover is the style named in
+     `coverStyle`. The studio checks it (clear errors for anything missing or broken), cleans it (no
+     scripts, outside links or other active content survive; images must be real pictures), and keeps it
+     as a saved, unpublished notebook, then opens it ready to PUBLISH. If the address is taken it offers
+     another one, or, only after a tick-box, loads it into that notebook as saved changes.
 3. **An existing notebook**: EDIT under Notebooks, or `/studio/?game=<address>`. Work down the
    Checklist.
 4. **SAVE and PUBLISH (title bar).** Edits are kept in the browser as you go. **SAVE** stores the whole notebook
