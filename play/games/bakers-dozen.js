@@ -143,13 +143,9 @@
 
     function badge(w) { return '<i class="sc-p' + (num(w) === 1 ? ' p1' : '') + '">' + num(w) + '</i>'; }
 
-    // The scoring box, like the printed page: this round's HIDER + SEEKER = 91, the running totals
-    // (ROUND n / TOTAL, zig-zagging, Player 1 shaded) and the hidden numbers.
+    // The scoring box, like the printed page: the running totals (ROUND n / TOTAL, zig-zagging,
+    // Player 1 shaded).
     function scoreBox(r) {
-      var h = hider(r), s = other(h), p = points(r), t = totals(ROUNDS);
-      var now = '<div class="sc-now" aria-label="Round ' + r + ' score">' +
-        '<span class="sc-role sc-h">Hider ' + badge(h) + ' <em>' + nm(h) + '</em></span><u class="sc-hb' + (num(h) === 1 ? ' p1' : '') + '">' + (p ? p.hider : '') + '</u><b class="sc-plus">+</b>' +
-        '<span class="sc-role sc-s">Seeker ' + badge(s) + ' <em>' + nm(s) + '</em></span><u class="sc-sb' + (num(s) === 1 ? ' p1' : '') + '">' + (p ? p.seeker : '') + '</u><b class="sc-eq">=</b><strong>' + TOTAL + '</strong></div>';
       // Running totals: one box per player, like the page (the round headings sit on Player 1's box).
       var order = state.first === 'you' ? ['you', 'opp'] : ['opp', 'you'], run = '';
       order.forEach(function (w, at) {
@@ -165,7 +161,7 @@
         run += '<table class="sc-run' + (num(w) === 1 ? ' p1' : '') + '">' + (at === 0 ? '<thead><tr>' + head + '</tr></thead>' : '') +
           '<tbody><tr><th class="l"><div>' + badge(w) + '<span>' + nm(w) + '</span></div></th>' + cells + '</tr></tbody></table>';
       });
-      return '<div class="dr-score">' + now + '<div class="sc-scroll">' + run + '</div>' +
+      return '<div class="dr-score"><div class="sc-scroll">' + run + '</div>' +
         '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
     }
 
