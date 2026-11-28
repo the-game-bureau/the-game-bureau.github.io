@@ -15,8 +15,8 @@
 <h2>Playing a round</h2>
 
 <ol>
-  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write the names at the top: the HIDER hides in round 1 and the SEEKER seeks. Swap roles every round. Each round&rsquo;s score columns say which of you is hiding, so the left column is always the first hider.</li>
-  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the right half of the strip back along the dotted center line (cut the dotted top edge first) so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
+  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write your names at the top next to &#9312; and &#9313;. Player &#9312; hides in round 1 and player &#9313; seeks. Swap roles every round: each round&rsquo;s score box shows who is the HIDER and who is the SEEKER.</li>
+  <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it next to this round on the SECRET NUMBERS strip, then folds the half with the boxes back along the dotted center line (cut the dotted top edge first) so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
   <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
   <li><strong>Show it.</strong> The hider unfolds the strip and shows the hidden number.</li>
@@ -27,7 +27,7 @@
 <ol>
   <li><strong>The seeker</strong> adds up every space they marked, including the hidden number.</li>
   <li><strong>The hider</strong> adds up every space left unmarked.</li>
-  <li><strong>Write it down.</strong> Write each player&rsquo;s POINTS for the round, then add them to last round&rsquo;s TOTAL.</li>
+  <li><strong>Write it down.</strong> Write the HIDER&rsquo;s and the SEEKER&rsquo;s points in the round&rsquo;s score box. They always add up to 91. Keep each player&rsquo;s running TOTAL at the bottom of the page.</li>
 </ol>
 
 <aside class="callout"><p><strong>Check your sums.</strong> All thirteen numbers add up to 91, so the two scores in a round always add up to 91. If the seeker made 43, the hider made 48.</p></aside>
