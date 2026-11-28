@@ -45,16 +45,24 @@
     call: ['I will take {n}. Is that it?', '{n}, please. Is that your number?', 'Let\'s try {n}. Feeling lucky.', 'I mark {n}. Be honest.', 'Hmm. {n}. Is it {n}?'],
     gotYou: ['Ha! You hid {n}. I knew it. (I did not know it.)', '{n}! Found you. Nice hiding spot, for a while.', 'There it is, {n}. Tell no one how long that took.']
   };
+  // The chosen opponent's own lines (opp.lines in /play/opponents.js) win over these; their hiding
+  // and yourTurn lines are pure personality, so the how-to part is added after them.
+  var HOW = { hiding: ' Mark a space on your page, then tap it here.',
+    yourTurn: ' Pick a number from 1 to 13 and write it down, then tap READY.' };
+  var LINES = null;
   function say(key, seed, n) {
-    var list = SAY[key], line = list[Director.hash(seed + ':' + key) % list.length];
-    return line.replace(/\{n\}/g, n);
+    var own = LINES && LINES[key], list = own ? [].concat(own) : SAY[key];
+    var line = list[Director.hash(seed + ':' + key) % list.length];
+    return String(line).replace(/\{n\}/g, n) + (own && HOW[key] ? HOW[key] : '');
   }
+  function esc(t) { return String(t).replace(/[&<>"]/g, ''); }
 
   var sum = function (a) { return a.reduce(function (s, n) { return s + n; }, 0); };
   var directorHides = function (r) { return r % 2 === 1; };
 
   function mount(el, pageCode, opp) {
     var OPP = String((opp && opp.short) || 'Mission Control').replace(/[&<>"]/g, '');
+    LINES = (opp && opp.lines) || null;
     var KEY = 'director:' + pageCode;
     var WORD = Director.parse(pageCode).word;
     var state, code;
@@ -141,8 +149,8 @@
           (dh ? '<p class="dr-small">And ' + hidden(code, r) + ' goes in the HIDDEN NUMBER box.</p>' : '') + '</div>';
         if (won === r) {
           var hi = Math.max(rt.you, rt.director), lo = Math.min(rt.you, rt.director);
-          var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> Write it down before I ask for a recount.'
-            : rt.you < rt.director ? '<b>' + OPP + ' wins, ' + hi + ' to ' + lo + '.</b> Write it down while I take a small bow.'
+          var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> ' + (LINES && LINES.lose ? esc(LINES.lose) : 'Write it down before I ask for a recount.')
+            : rt.you < rt.director ? '<b>' + OPP + ' wins, ' + hi + ' to ' + lo + '.</b> ' + (LINES && LINES.win ? esc(LINES.win) : 'Write it down while I take a small bow.')
             : '<b>A tie, ' + hi + ' each.</b> Let\'s call it character building.';
           body += '<div class="dr-win">' + winner + '</div>' +
             '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button></div>';
