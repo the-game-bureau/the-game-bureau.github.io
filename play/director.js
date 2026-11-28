@@ -1,4 +1,4 @@
-/* THE DIRECTOR: the solo-play companion at thegamebureau.com/play.
+/* MISSION CONTROL (it started out as THE DIRECTOR, hence the names here): the solo-play companion at thegamebureau.com/play.
    It takes the second seat in a notebook game, so one person can play alone. It keeps the
    secrets the other player would keep (the hidden number, the hidden ships...) and answers
    the questions the other player would answer.

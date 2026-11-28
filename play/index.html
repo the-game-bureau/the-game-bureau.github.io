@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Director | The Game Bureau</title>
-<meta name="description" content="The Director takes the other seat so you can play a Game Bureau notebook game on your own. Type the code from your game page.">
+<title>Mission Control | The Game Bureau</title>
+<meta name="description" content="Mission Control finds you an opponent so you can play a Game Bureau notebook game on your own. Type the code from your game page.">
 <link rel="canonical" href="https://thegamebureau.com/play">
-<meta property="og:title" content="The Director: play a notebook game solo">
-<meta property="og:description" content="Type the code from your game page and The Director plays the other side.">
+<meta property="og:title" content="Mission Control: play a notebook game solo">
+<meta property="og:description" content="Type the code from your game page, choose your opponent, and play.">
 <meta property="og:url" content="https://thegamebureau.com/play">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/studio/kit/kit.css">
 <!--
-  THE DIRECTOR (/play). A notebook game page carries a code (like BD-7KQ-2MX) and a QR code to
+  MISSION CONTROL (/play; it was called The Director). A notebook game page carries a code (like BD-7KQ-2MX) and a QR code to
   /play?code=BD7KQ2MX. This page checks the code (play/director.js), loads that game's module
-  (play/games/<slug>.js) and lets it play the other seat. Nothing goes to a server.
+  (play/games/<slug>.js) and lets it play the other seat as the opponent you choose
+  (play/opponents.js, portraits in /mc/assets/guides). Nothing goes to a server.
 -->
 <style>
 :root{--brand:#24323F;--accent:#E0A526;--paper:#FBF8F1;--ink:#1C2024}
@@ -35,6 +36,19 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-how{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted)}
 .dr-how h2{font-size:24px;color:var(--ink);margin-bottom:6px}
 .dr-how ul{margin:6px 0 0;padding-left:20px}
+
+/* choose your opponent (play/opponents.js) */
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:8px}
+.mc-card{display:grid;gap:6px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 13px/1.25 "NB Text",system-ui,sans-serif;text-align:center;cursor:pointer}
+.mc-card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:6px}
+.mc-card:hover,.mc-card:focus-visible{border-color:var(--brand);outline:none}
+.mc-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.mc-opp{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.mc-opp img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--brand)}
+.mc-opp div{display:grid;flex:1}
+.mc-opp span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.mc-opp b{font-size:18px}
+#mc-pick .dr-actions{align-items:center;gap:16px}
 
 /* the game, drawn by play/games/<slug>.js */
 .dr-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
@@ -88,11 +102,11 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 </style>
 </head>
 <body>
-<header class="dr-bar"><div class="nb-wrap"><a class="dr-home" href="/">THE GAME BUREAU</a><span class="dr-game" id="dr-game">THE DIRECTOR</span></div></header>
+<header class="dr-bar"><div class="nb-wrap"><a class="dr-home" href="/">THE GAME BUREAU</a><span class="dr-game" id="dr-game">MISSION CONTROL</span></div></header>
 <main id="dr-main">
   <section id="dr-enter">
-    <h1><span aria-hidden="true">&#x1F575;&#xFE0F;</span> The Director</h1>
-    <p class="dr-lede">No one to play with? The Director will sit in. It is a gracious winner and a terrible loser. Type the code at the bottom of your game page, or scan the page's QR code.</p>
+    <h1><span aria-hidden="true">&#x1F575;&#xFE0F;</span> Mission Control</h1>
+    <p class="dr-lede">No one to play with? Mission Control has a whole roster of opponents standing by. Some are gracious winners. Most are terrible losers. Type the code at the bottom of your game page, or scan the page's QR code.</p>
     <form class="dr-code" id="dr-form" autocomplete="off">
       <label>Code from your page <input id="dr-input" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="BD-7KQ-2MX" maxlength="16"></label>
       <button class="nb-btn solid big" type="submit">PLAY</button>
@@ -100,29 +114,40 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     <p class="dr-err" id="dr-err" role="alert"></p>
     <div class="dr-how">
       <h2>How it works</h2>
-      <p>Play on paper as usual, with your notebook and a pencil. The Director keeps the secrets, answers the questions and does the adding up, which frankly is the best part. Every game it deals is different.</p>
+      <p>Play on paper as usual, with your notebook and a pencil. Your opponent keeps the secrets and answers the questions, and Mission Control does the adding up, which frankly is the best part. Every game is different.</p>
     </div>
+  </section>
+  <section id="mc-pick" hidden>
+    <h1>Choose your opponent</h1>
+    <p class="dr-lede">Pick who sits across the table. You can switch any time, and nobody holds a grudge. Officially.</p>
+    <div class="dr-actions"><button type="button" class="nb-btn big" id="mc-random">SURPRISE ME</button><button type="button" class="dr-link" id="mc-back" hidden>Back to the game</button></div>
+    <div class="mc-grid" id="mc-grid"></div>
   </section>
   <section id="dr-game-wrap" hidden>
     <div class="dr-head"><h1 id="dr-title"></h1><p>CODE <span id="dr-code"></span> &middot; <button type="button" class="dr-link" id="dr-change">Change code</button></p></div>
+    <div class="mc-opp" id="mc-opp"></div>
     <div id="dr-board"></div>
   </section>
 </main>
 <script src="/play/director.js?v=3"></script>
+<script src="/play/opponents.js?v=1"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '5';
+  var VERSION = '6';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
       var s = document.createElement('script');
       s.src = '/play/games/' + slug + '.js?v=' + VERSION;
-      s.onload = ok; s.onerror = function () { bad(new Error('Could not load The Director for this game. Check your connection and try again.')); };
+      s.onload = ok; s.onerror = function () { bad(new Error('Could not reach Mission Control for this game. Check your connection and try again.')); };
       document.head.appendChild(s);
     });
   }
+
+  var current = null; // { p } the game being played
+  function show(id) { ['#dr-enter', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); scrollTo(0, 0); }
 
   function start(text, fromUrl) {
     var p = Director.parse(text);
@@ -132,23 +157,48 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     go.then(function () {
       var url = new URL(location.href); url.searchParams.set('code', p.code);
       history.replaceState(null, '', url.pathname + url.search);
-      document.title = p.game.name + ' with The Director | The Game Bureau';
-      $('#dr-title').textContent = p.game.name;
-      $('#dr-code').textContent = Director.pretty(p.code);
-      $('#dr-game').textContent = 'THE DIRECTOR';
-      $('#dr-enter').hidden = true; $('#dr-game-wrap').hidden = false;
-      var board = $('#dr-board'), fresh = board.cloneNode(false);
-      board.replaceWith(fresh);
-      Director.registered[p.prefix].mount(fresh, p.code);
-      scrollTo(0, 0);
+      current = { p: p };
+      if (Opponents.saved()) play(); else pick();
     }).catch(function (e) { $('#dr-err').textContent = e.message; });
   }
+
+  function play() {
+    var p = current.p, opp = Opponents.saved() || Opponents.random();
+    document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
+    $('#dr-title').textContent = p.game.name;
+    $('#dr-code').textContent = Director.pretty(p.code);
+    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b></div><button type="button" class="dr-link" id="mc-change">Change opponent</button>';
+    $('#mc-opp b').textContent = opp.name;
+    $('#mc-change').onclick = pick;
+    var board = $('#dr-board'), fresh = board.cloneNode(false);
+    board.replaceWith(fresh);
+    Director.registered[p.prefix].mount(fresh, p.code, opp);
+    show('#dr-game-wrap');
+  }
+
+  function pick() {
+    var now = Opponents.saved();
+    if (!$('#mc-grid').children.length) {
+      $('#mc-grid').innerHTML = Opponents.LIST.map(function (o) {
+        return '<button type="button" class="mc-card" data-id="' + o.id + '"><img src="' + o.img + '" alt="" loading="lazy" width="300" height="300"><span></span></button>';
+      }).join('');
+      Opponents.LIST.forEach(function (o, i) { $('#mc-grid').children[i].querySelector('span').textContent = o.name; });
+      $('#mc-grid').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) choose(Opponents.byId(b.dataset.id)); };
+    }
+    Array.prototype.forEach.call($('#mc-grid').children, function (b) { b.setAttribute('aria-pressed', String(!!now && b.dataset.id === now.id)); });
+    $('#mc-back').hidden = !now;
+    document.title = 'Choose your opponent | Mission Control';
+    show('#mc-pick');
+  }
+  function choose(o) { Opponents.save(o); play(); }
+  $('#mc-random').onclick = function () { var now = Opponents.saved(), o; do { o = Opponents.random(); } while (now && o.id === now.id && Opponents.LIST.length > 1); choose(o); };
+  $('#mc-back').onclick = play;
 
   $('#dr-form').onsubmit = function (e) { e.preventDefault(); start($('#dr-input').value); };
   $('#dr-change').onclick = function () {
     history.replaceState(null, '', location.pathname);
-    document.title = 'The Director | The Game Bureau';
-    $('#dr-game-wrap').hidden = true; $('#dr-enter').hidden = false;
+    document.title = 'Mission Control | The Game Bureau';
+    current = null; show('#dr-enter');
     $('#dr-input').value = ''; $('#dr-input').focus();
   };
   var q = new URLSearchParams(location.search).get('code');
