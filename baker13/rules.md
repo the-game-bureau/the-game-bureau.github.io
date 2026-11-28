@@ -27,7 +27,7 @@
 <ol>
   <li><strong>The seeker</strong> adds up every space they marked, including the hidden number.</li>
   <li><strong>The hider</strong> adds up every space left unmarked.</li>
-  <li><strong>Write it down.</strong> Write the HIDER&rsquo;s and the SEEKER&rsquo;s points in the round&rsquo;s score box. They always add up to 91. Then carry them along the RUNNING TOTAL rows at the bottom of the page, like a Yahtzee card: write this round&rsquo;s points in the top cell (RND SCR) and the new total in the bottom cell (SBTTL), which is the last round&rsquo;s SBTTL plus this round&rsquo;s points. In round 1, SBTTL is just the round 1 score. Player &#9312;&rsquo;s circle is filled and their boxes and row are shaded, so you can follow them as roles swap.</li>
+  <li><strong>Write it down.</strong> Write the HIDER&rsquo;s and the SEEKER&rsquo;s points in the round&rsquo;s score box. They always add up to 91. Then carry them along the RUNNING TOTAL rows at the bottom of the page, like a Yahtzee card: write this round&rsquo;s points in the top cell (RND SCR) and the new total in the bottom cell (SBTTL), which is the last round&rsquo;s SBTTL plus this round&rsquo;s points. Round 1 has just its score, which is also its subtotal. Player &#9312;&rsquo;s circle is filled, so you can follow them as roles swap. The HIDER&rsquo;s score box is always the shaded one.</li>
 </ol>
 
 <aside class="callout"><p><strong>Check your sums.</strong> All thirteen numbers add up to 91, so the two scores in a round always add up to 91. If the seeker made 43, the hider made 48.</p></aside>
