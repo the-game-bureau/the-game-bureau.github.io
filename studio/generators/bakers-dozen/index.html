@@ -96,6 +96,7 @@
 .bd-left .bd-secret::after{right:auto;left:0}
 .bd-left .bd-scissors{right:auto;left:-2pt;transform:none}
 .bd-left .bd-secret li span{order:2;justify-self:end}
+.bd-secret li.bd-g b{justify-self:center;font-size:8pt;letter-spacing:.06em}
 .bd-score{display:grid;grid-template-columns:auto auto auto auto;grid-template-rows:auto auto auto;justify-content:center;align-items:center;gap:0 .05in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-score i,.bd-names i,.bd-win i{display:inline-flex;align-items:center;justify-content:center;width:.15in;height:.15in;margin-left:.02in;border:.7pt solid;border-radius:50%;font-style:normal;font-size:6.5pt;letter-spacing:0}
 .bd-score span{display:flex;align-items:center;justify-content:flex-end}
@@ -222,8 +223,9 @@ body.gen-bare .gen-wrap{padding:8px}
   }
   // The eighth spot: the hidden numbers for rounds 1 to 7, with boxes in the outer half. The hider
   // cuts the dotted top edge, writes the number and folds the boxes back on the dotted center line.
-  function secret() {
-    var rows = '';
+  function secret(game) {
+    // The game number sits in the box half only (it folds back with the boxes).
+    var rows = '<li class="bd-g"><span></span><b>Game ' + game + '</b></li>';
     for (var r = 1; r <= ROUNDS; r++) rows += '<li><span>Round ' + r + '</span><u></u></li>';
     return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
       '<p>Hider: cut the dotted top, write your number, fold the boxes back.</p><ol>' + rows + '</ol></div>';
@@ -236,7 +238,7 @@ body.gen-bare .gen-wrap{padding:8px}
   function renderSheet(sheet, index) {
     var left = leftPage(index), cards = [];
     for (var r = 1; r <= ROUNDS; r++) cards.push(round(sheet.game, r));
-    cards.splice(left ? 4 : 7, 0, secret());
+    cards.splice(left ? 4 : 7, 0, secret(sheet.game));
     var rounds = cards.join('');
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page' + (left ? ' bd-left' : '') + '" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
