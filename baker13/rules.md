@@ -30,9 +30,9 @@
 
 <aside class="callout"><p><strong>Example from the 1905 book.</strong> The hider picks 13. The seeker marks 4, 10, 9, 5, 2 and then 13. The seeker scores 4 + 10 + 9 + 5 + 2 + 13 = 43. The hider scores the seven unmarked numbers, 1 + 3 + 6 + 7 + 8 + 11 + 12 = 48.</p></aside>
 
-<h2>Playing alone</h2>
+<h2>Bot opponent</h2>
 
-<p>No one to play with? Call MISSION CONTROL and choose your opponent. Scan the QR code at the bottom of a game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (a word and a number, like <strong>FLOUR7</strong>). Every game it deals is different. Write your opponent in as HIDER at the top of the page, because they hide first: mark a space on paper, tap the same space on your phone, and they tell you &ldquo;no&rdquo; or &ldquo;found it.&rdquo; In the next round you hide and they seek. Mission Control adds up the points for you, too.</p>
+<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. Scan the QR code on your notebook&rsquo;s game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (a word and a number, like <strong>FLOUR7</strong>).</p>
 
 <h2>Strategy</h2>
 
