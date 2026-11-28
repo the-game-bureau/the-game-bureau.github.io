@@ -2,7 +2,7 @@
    (/play/opponents.js; mount gets it as opp, and the game calls them opp.short).
    The printed page is one game of up to eight rounds. The opponent is Player 1, so they hide in
    rounds 1, 3, 5 and 7 and seeks in rounds 2, 4, 6 and 8 (the rules have Player 1 hide first).
-   Every page prints the same code, BAKER, so each game gets a fresh random seed (state.seed),
+   Every Baker's Dozen code (BAKER13, or a page's word code like FLOUR7) so each game gets a fresh random seed (state.seed),
    made when the game starts and kept until START A NEW GAME. (A per-page code would be used as
    the seed instead, so that page always plays the same way.)
    - When it hides, its hidden number for round r comes from the seed (Director.rng(seed + ':hide:' + r)).
