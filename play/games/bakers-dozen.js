@@ -96,7 +96,7 @@
         var label = n + (marked ? (n === found ? ', found' : ', marked, not it') : '');
         s += clickable && !marked && !x.done
           ? '<button type="button" class="' + cls + '" data-n="' + n + '" aria-label="Mark ' + n + '"><span>' + n + '</span></button>'
-          : '<div class="' + cls + '" aria-label="' + label + '"><span>' + n + '</span></div>';
+          : '<div class="' + cls + '" aria-label="' + label + '"><span>' + n + '</span>' + (marked ? '<i aria-hidden="true">' + (n === found ? '\u2713' : '\u2715') + '</i>' : '') + '</div>';
       }
       return '<div class="dt-tower" role="group" aria-label="Tower for round ' + r + '">' + s + '</div>';
     }

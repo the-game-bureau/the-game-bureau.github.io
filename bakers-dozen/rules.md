@@ -2,14 +2,14 @@
 
 <p class="rule-specs">2 players &middot; About 15 minutes &middot; Ages 7+</p>
 
-<p>You need this notebook and a pencil. One player hides a number in a tower of thirteen spaces, a baker&rsquo;s dozen. The other hunts for it one space at a time. Every space the seeker marks is points for the seeker, and every space left blank is points for the hider. The first player to reach <strong>300 points</strong> wins.</p>
+<p>You need this notebook and a pencil. One player hides a number in a tower of thirteen doughnuts, a baker&rsquo;s dozen. The other hunts for it one space at a time. Every space the seeker marks is points for the seeker, and every space left blank is points for the hider. The first player to reach <strong>300 points</strong> wins.</p>
 
 <h2>Playing a round</h2>
 
 <ol>
   <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write both names at the top. Player 1 hides in round 1, then take turns. Circle 1 or 2 next to HIDER.</li>
   <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it in secret on a scrap of paper, or in the HIDDEN NUMBER box with a hand covering it. Don&rsquo;t change it later.</li>
-  <li><strong>Seek.</strong> The tower has blocks 1 to 12 under a rounded top, 13. The seeker marks the circle beside one space and says its number out loud.</li>
+  <li><strong>Seek.</strong> The tower is a stack of thirteen doughnuts, 1 at the bottom and 13 on top. The seeker marks the circle beside one space and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker marks another space. Keep going until the seeker marks the hidden number.</li>
   <li><strong>Show it.</strong> The hider shows the hidden number and writes it in the box.</li>
 </ol>
