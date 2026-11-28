@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Director | The Game Bureau</title>
+<meta name="description" content="The Director takes the other seat so you can play a Game Bureau notebook game on your own. Type the code from your game page.">
+<link rel="canonical" href="https://thegamebureau.com/play">
+<meta property="og:title" content="The Director: play a notebook game solo">
+<meta property="og:description" content="Type the code from your game page and The Director plays the other side.">
+<meta property="og:url" content="https://thegamebureau.com/play">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/studio/kit/kit.css">
+<!--
+  THE DIRECTOR (/play). A notebook game page carries a code (like BD-7KQ-2MX) and a QR code to
+  /play?code=BD7KQ2MX. This page checks the code (play/director.js), loads that game's module
+  (play/games/<slug>.js) and lets it play the other seat. Nothing goes to a server.
+-->
+<style>
+:root{--brand:#24323F;--accent:#E0A526;--paper:#FBF8F1;--ink:#1C2024}
+body{min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:24px 16px 40px}
+.dr-bar{background:var(--brand);color:var(--paper)}
+.dr-bar .nb-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.dr-bar a{color:var(--paper);text-decoration:none}
+.dr-home{font-family:"NB Display",Impact,sans-serif;font-size:20px;letter-spacing:.04em;white-space:nowrap}
+.dr-bar .dr-game{font-weight:700;font-size:13px;letter-spacing:.06em;text-align:right}
+h1{font-size:clamp(40px,10vw,64px);color:var(--brand);margin:8px 0 10px}
+.dr-lede{font-size:18px;max-width:34em;margin:0 0 22px}
+form.dr-code{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+form.dr-code label{display:grid;gap:6px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;flex:1 1 220px}
+form.dr-code input{min-height:52px;padding:8px 14px;border:2px solid var(--brand);border-radius:4px;background:#fff;color:var(--ink);font:700 24px/1 "NB Text",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;width:100%}
+form.dr-code .nb-btn{min-height:52px}
+.dr-err{color:#A1261B;font-weight:700;min-height:1.5em;margin:10px 0 0}
+.dr-how{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted)}
+.dr-how h2{font-size:24px;color:var(--ink);margin-bottom:6px}
+.dr-how ul{margin:6px 0 0;padding-left:20px}
+
+/* the game, drawn by play/games/<slug>.js */
+.dr-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+.dr-head h1{margin:0}
+.dr-head p{margin:0;font-weight:700;letter-spacing:.06em}
+.dr-head .dr-link{font-size:14px}
+.dr-score{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.dr-score div{border:2px solid var(--brand);border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:baseline;background:#fff}
+.dr-score span{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.dr-score b{font:400 34px/1 "NB Display",Impact,sans-serif;color:var(--brand)}
+.dr-score p{grid-column:1/-1;margin:0;font-size:14px;color:var(--muted)}
+.dr-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px}
+.dr-tabs>span{font-size:12px;font-weight:800;letter-spacing:.08em;margin-right:4px}
+.dr-tab{width:40px;height:40px;border:2px solid var(--brand);border-radius:50%;background:var(--paper);color:var(--brand);font:800 15px "NB Text",system-ui,sans-serif;cursor:pointer}
+.dr-tab.done{background:color-mix(in srgb,var(--brand) 14%,var(--paper))}
+.dr-tab.on{background:var(--brand);color:var(--paper)}
+.dr-tab:disabled{opacity:.35;cursor:default}
+.dr-round{border:2px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+.dr-round h2{font-size:30px;color:var(--brand);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
+.dr-round h2 small{font:700 13px "NB Text",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dr-play{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+@media (max-width:520px){.dr-play{grid-template-columns:1fr;gap:12px}.dr-talk{order:-1}.dt-tower{justify-self:center}.dt-b{height:30px}.dt-b.top{height:50px}}
+.dr-say{font-size:18px;margin:0 0 12px}
+.dr-say b{display:block;font-size:22px;margin-bottom:4px}
+.dr-reply{font-weight:700;margin:0 0 12px;color:var(--muted)}
+.dr-reply.no{color:#A1261B}
+.dr-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.dr-actions .nb-btn{min-width:130px}
+.dr-points{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.dr-points p{margin:0 0 6px;font-weight:700}
+.dr-points table{border-collapse:collapse;font-size:15px}
+.dr-points th,.dr-points td{padding:5px 12px 5px 0;text-align:left}
+.dr-points td{font:400 24px/1 "NB Display",Impact,sans-serif;color:var(--brand)}
+.dr-points thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dr-small{font-size:14px;color:var(--muted);font-weight:400!important;margin-top:8px!important}
+.dr-win{margin:12px 0;padding:12px 14px;border-radius:6px;background:var(--accent);color:var(--ink);font-size:17px}
+.dr-foot{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line)}
+.dr-link{background:none;border:0;padding:6px 0;color:var(--brand);font:700 14px "NB Text",system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+
+/* Baker's Dozen tower, like the printed one: 12 blocks under a rounded top */
+.dt-tower{display:flex;flex-direction:column;width:150px}
+.dt-b{display:flex;align-items:center;justify-content:center;height:36px;border:2px solid var(--ink);border-top-width:0;background:#fff;color:var(--ink);font:800 18px "NB Text",system-ui,sans-serif;padding:0;position:relative}
+.dt-b.top{height:58px;border-top-width:2px;border-radius:72px 72px 0 0;padding-top:12px}
+button.dt-b{cursor:pointer}
+button.dt-b:hover,button.dt-b:focus-visible{background:color-mix(in srgb,var(--accent) 35%,#fff);outline:none}
+.dt-b.miss{background:color-mix(in srgb,var(--ink) 10%,#fff);color:color-mix(in srgb,var(--ink) 45%,#fff)}
+.dt-b.miss::after{content:"\2715";position:absolute;right:10px;font-size:14px;color:#A1261B}
+.dt-b.found{background:var(--accent)}
+.dt-b.found::after{content:"\2713";position:absolute;right:10px;font-size:16px}
+</style>
+</head>
+<body>
+<header class="dr-bar"><div class="nb-wrap"><a class="dr-home" href="/">THE GAME BUREAU</a><span class="dr-game" id="dr-game">THE DIRECTOR</span></div></header>
+<main id="dr-main">
+  <section id="dr-enter">
+    <h1>The Director</h1>
+    <p class="dr-lede">No one to play with? The Director takes the other seat. Type the code printed at the bottom of your game page, or scan the page's QR code.</p>
+    <form class="dr-code" id="dr-form" autocomplete="off">
+      <label>Code from your page <input id="dr-input" name="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="BD-7KQ-2MX" maxlength="16"></label>
+      <button class="nb-btn solid big" type="submit">PLAY</button>
+    </form>
+    <p class="dr-err" id="dr-err" role="alert"></p>
+    <div class="dr-how">
+      <h2>How it works</h2>
+      <p>Play on paper as usual, with your notebook and a pencil. The Director keeps the secrets your opponent would keep and answers when you ask. Each page has its own code, so every game is different.</p>
+      <ul><li><b>Baker's Dozen:</b> The Director hides a number in the tower and tells you when you find it, then seeks your number in the next round.</li></ul>
+    </div>
+  </section>
+  <section id="dr-game-wrap" hidden>
+    <div class="dr-head"><h1 id="dr-title"></h1><p>CODE <span id="dr-code"></span> &middot; <button type="button" class="dr-link" id="dr-change">Change code</button></p></div>
+    <div id="dr-board"></div>
+  </section>
+</main>
+<script src="/play/director.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var VERSION = '1';
+
+  function load(slug) {
+    return new Promise(function (ok, bad) {
+      var s = document.createElement('script');
+      s.src = '/play/games/' + slug + '.js?v=' + VERSION;
+      s.onload = ok; s.onerror = function () { bad(new Error('Could not load The Director for this game. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function start(text, fromUrl) {
+    var p = Director.parse(text);
+    if (!p.ok) { $('#dr-err').textContent = p.error; if (fromUrl) $('#dr-input').value = text; return; }
+    $('#dr-err').textContent = '';
+    var go = Director.registered[p.prefix] ? Promise.resolve() : load(p.game.slug);
+    go.then(function () {
+      var url = new URL(location.href); url.searchParams.set('code', p.code);
+      history.replaceState(null, '', url.pathname + url.search);
+      document.title = p.game.name + ' with The Director | The Game Bureau';
+      $('#dr-title').textContent = p.game.name;
+      $('#dr-code').textContent = Director.pretty(p.code);
+      $('#dr-game').textContent = 'THE DIRECTOR';
+      $('#dr-enter').hidden = true; $('#dr-game-wrap').hidden = false;
+      var board = $('#dr-board'), fresh = board.cloneNode(false);
+      board.replaceWith(fresh);
+      Director.registered[p.prefix].mount(fresh, p.code);
+      scrollTo(0, 0);
+    }).catch(function (e) { $('#dr-err').textContent = e.message; });
+  }
+
+  $('#dr-form').onsubmit = function (e) { e.preventDefault(); start($('#dr-input').value); };
+  $('#dr-change').onclick = function () {
+    history.replaceState(null, '', location.pathname);
+    document.title = 'The Director | The Game Bureau';
+    $('#dr-game-wrap').hidden = true; $('#dr-enter').hidden = false;
+    $('#dr-input').value = ''; $('#dr-input').focus();
+  };
+  var q = new URLSearchParams(location.search).get('code');
+  if (q) start(q, true);
+})();
+</script>
+</body>
+</html>
