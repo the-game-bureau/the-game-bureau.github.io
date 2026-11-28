@@ -38,4 +38,6 @@
 
 <p>The hider wants to be found early, so hide the number you think the seeker will mark first. The seeker wants to mark lots of big numbers before finding it. But start at the top every time and a clever hider will hide 13.</p>
 
-<p class="rule-source">Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Taking turns as hider is our addition.</p>
+<h2>About</h2>
+
+<p>Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Taking turns as hider and the doughnut motif is our addition.</p>
