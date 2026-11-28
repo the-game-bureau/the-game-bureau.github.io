@@ -242,6 +242,12 @@
     return t == null ? [] : JSON.parse(t);
   };
   GH.writePalettes = (list, message) => toDrafts([{ path: 'palettes.json', text: JSON.stringify(list, null, 2) + '\n' }], message);
+  // Names of archived colour schemes (hidden from the Colors tab presets) live in palettes-archived.json.
+  GH.readArchivedPalettes = async function () {
+    const t = await GH.readTextAt('palettes-archived.json', GH.DRAFTS);
+    return t == null ? [] : JSON.parse(t);
+  };
+  GH.writeArchivedPalettes = (list, message) => toDrafts([{ path: 'palettes-archived.json', text: JSON.stringify(list, null, 2) + '\n' }], message);
   // Commits [{path, text}] or [{path, delete: true}] to the studio-drafts branch, starting the branch if needed.
   async function toDrafts(tree, message, onStep) {
     try { await GH.api('/git/ref/heads/' + GH.DRAFTS); } catch (e) {

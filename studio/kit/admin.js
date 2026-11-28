@@ -1027,11 +1027,16 @@
   let colorsAtStart = null; // the scheme when the Colors tab was first opened in this visit, for NEVER MIND
   // Palettes added with "Add a color palette" (palettes.json on studio-drafts, shared by every connected browser).
   // null until read. Each is {name, color, accent, paper, ink, at, by}.
-  let myPalettes = null, palDesc = '';
+  // archivedPals: names of schemes (built-in or added) put away with the × button, in palettes-archived.json there.
+  let myPalettes = null, archivedPals = null, palDesc = '', showArchived = false;
   const fetchPalettes = () => GH.token() ? GH.readPalettes().catch(() => []) : Promise.resolve([]);
-  // Every palette in the gallery, A to Z: [name, main, accent, paper, ink, added?].
-  const gallery = () => PRESETS.map(x => x.slice(0, 5)).concat((myPalettes || []).map(x => [x.name, x.color, x.accent, x.paper, x.ink, true]))
+  const fetchArchived = () => GH.token() ? GH.readArchivedPalettes().catch(() => []) : Promise.resolve([]);
+  // Every palette, archived or not, A to Z: [name, main, accent, paper, ink, added?].
+  const allPalettes = () => PRESETS.map(x => x.slice(0, 5)).concat((myPalettes || []).map(x => [x.name, x.color, x.accent, x.paper, x.ink, true]))
     .sort((x, y) => x[0].localeCompare(y[0], undefined, { sensitivity: 'base', numeric: true }));
+  const isArchived = name => (archivedPals || []).includes(name);
+  // The presets shown in the gallery: everything not archived.
+  const gallery = () => allPalettes().filter(x => !isArchived(x[0]));
   // The prompt to paste into any chat AI. It asks for one JSON object the paste box below can read.
   function palettePrompt(desc) {
     return 'Please design a 4-color palette for a printed paper notebook game and its web page.\n\n' +
@@ -1070,7 +1075,7 @@
       if (!/^#[0-9a-f]{6}$/i.test(v)) return { error: 'The ' + label + ' color "' + String(low[key]) + '" isn\'t a color code. It should look like #1F3A5F.' };
       pal[k] = v.toUpperCase();
     }
-    const taken = gallery().find(x => x[0].toLowerCase() === name.toLowerCase());
+    const taken = allPalettes().find(x => x[0].toLowerCase() === name.toLowerCase());
     if (taken) return { error: 'There is already a palette called "' + taken[0] + '". Change the name in the pasted text and click ADD PALETTE again.' };
     return { palette: pal };
   }
@@ -1081,6 +1086,8 @@
     p.innerHTML = '<div class="ad-colors-head"><h2>Colors</h2><div class="nb-row ad-nevermind"><button type="button" class="nb-btn" id="ad-nevermind" title="Put back the colours from when you opened this tab" hidden>NEVER MIND</button></div></div><p class="ad-lede">The four colors used for the game notebook website and the game notebook itself.</p>' +
       '<div class="ad-colors">' + one('color', 'Main', 'Top bar, headings, buttons, cover') + one('accent', 'Accent', 'Highlights, numbers, order button') + one('paper', 'Paper', 'Web page background and the cover. Notebook pages always print on white regardless of this Paper color setting.') + one('ink', 'Ink', 'Text and lines') + '</div>' +
       '<h3>Presets</h3><div class="ad-presets" id="ad-presets"></div>' +
+      '<p class="ad-arch-link"><button type="button" class="ad-link" id="ad-arch-toggle" aria-expanded="false" aria-controls="ad-arch">Archived color schemes</button></p>' +
+      '<div class="ad-arch" id="ad-arch" hidden><p class="ad-arch-lede">Archived schemes are hidden from the presets above. Notebooks already using one keep its colors. Click RESTORE to bring one back.</p><div class="ad-presets" id="ad-arch-list"></div></div>' +
       '<h3>Add a color palette</h3><div class="ad-help-box ad-ai ad-addpal">' +
       '<ol><li><label for="ad-pal-desc"><b>Describe the palette you want.</b></label><textarea id="ad-pal-desc" rows="2" placeholder="For example: a cozy autumn cabin, warm rust and mustard with a deep brown">' + esc(palDesc) + '</textarea></li>' +
       '<li>Click <button type="button" class="nb-btn" id="ad-pal-copy">COPY PROMPT</button> and paste it into your AI of choice (Claude, ChatGPT and so on).<span class="ad-pal-note" id="ad-pal-copied"></span></li>' +
@@ -1088,12 +1095,21 @@
       '<div class="ad-pal-btns"><button type="button" class="nb-btn solid" id="ad-pal-add">ADD PALETTE</button></div><p class="ad-pal-msg" id="ad-pal-msg" role="status"></p></li></ol></div>';
     const same = (x, y) => ['color', 'accent', 'paper', 'ink'].every(k => (x[k] || '').toUpperCase() === (y[k] || '').toUpperCase());
     const asBrand = x => ({ color: x[1], accent: x[2], paper: x[3], ink: x[4] });
+    const tile = x => '<button type="button" data-preset="' + esc(x[0]) + '" aria-pressed="' + same(b, asBrand(x)) + '"><span style="background:' + x[1] + '"></span><span style="background:' + x[2] + '"></span><span style="background:' + x[3] + '"></span><span style="background:' + x[4] + '"></span><b>' + esc(x[0]) + '</b></button>';
     const drawPresets = () => {
       const box = $('#ad-presets'); if (!box) return;
-      box.innerHTML = gallery().map(x => '<div class="ad-preset"><button type="button" data-preset="' + esc(x[0]) + '" aria-pressed="' + same(b, asBrand(x)) + '"><span style="background:' + x[1] + '"></span><span style="background:' + x[2] + '"></span><span style="background:' + x[3] + '"></span><span style="background:' + x[4] + '"></span><b>' + esc(x[0]) + '</b></button>' +
-        (x[5] ? '<button type="button" class="ad-pal-del" data-pal-del="' + esc(x[0]) + '" title="Remove ' + esc(x[0]) + ' from the presets" aria-label="Remove ' + esc(x[0]) + '">&times;</button>' : '') + '</div>').join('');
+      box.innerHTML = gallery().map(x => '<div class="ad-preset">' + tile(x) +
+        '<button type="button" class="ad-pal-del" data-pal-arch="' + esc(x[0]) + '" title="Archive ' + esc(x[0]) + '" aria-label="Archive ' + esc(x[0]) + '">&times;</button></div>').join('');
+      const arch = allPalettes().filter(x => isArchived(x[0]));
+      const tog = $('#ad-arch-toggle');
+      tog.textContent = (showArchived ? 'Hide' : 'Show') + ' archived color schemes (' + arch.length + ')';
+      tog.setAttribute('aria-expanded', showArchived);
+      $('#ad-arch').hidden = !showArchived;
+      $('#ad-arch-list').innerHTML = arch.length ? arch.map(x => '<div class="ad-preset ad-preset-arch">' + tile(x) +
+        '<button type="button" class="nb-btn ad-pal-restore" data-pal-restore="' + esc(x[0]) + '">RESTORE</button></div>').join('')
+        : '<p class="ad-arch-none">No archived color schemes.</p>';
     };
-    const mark = () => p.querySelectorAll('[data-preset]').forEach(el => { const x = gallery().find(g => g[0] === el.dataset.preset); el.setAttribute('aria-pressed', !!x && same(b, asBrand(x))); });
+    const mark = () => p.querySelectorAll('[data-preset]').forEach(el => { const x = allPalettes().find(g => g[0] === el.dataset.preset); el.setAttribute('aria-pressed', !!x && same(b, asBrand(x))); });
     const setColor = (k, v) => { if (!/^#[0-9a-f]{6}$/i.test(v)) return; b[k] = v.toUpperCase(); p.querySelector('[data-color="' + k + '"]').value = v; p.querySelector('[data-hex="' + k + '"]').value = b[k]; persist(); };
     const setAll = x => ['color', 'accent', 'paper', 'ink'].forEach(k => setColor(k, x[k]));
     p.querySelectorAll('[data-color]').forEach(el => { el.oninput = () => setColor(el.dataset.color, el.value); });
@@ -1101,17 +1117,23 @@
     const nm = $('#ad-nevermind');
     // Colour changes are kept with the rest of the notebook by SAVE in the title bar (Kevin removed SAVE COLORS).
     const sync = () => { nm.hidden = same(b, colorsAtStart); mark(); };
-    $('#ad-presets').addEventListener('click', e => {
-      const del = e.target.closest('[data-pal-del]');
-      if (del) { removePalette(del.dataset.palDel); return; }
+    const pick = e => {
+      const arch = e.target.closest('[data-pal-arch]');
+      if (arch) { setArchived(arch.dataset.palArch, true); return; }
+      const res = e.target.closest('[data-pal-restore]');
+      if (res) { setArchived(res.dataset.palRestore, false); return; }
       const el = e.target.closest('[data-preset]'); if (!el) return;
-      const x = gallery().find(g => g[0] === el.dataset.preset); if (x) setAll(asBrand(x));
+      const x = allPalettes().find(g => g[0] === el.dataset.preset); if (x) setAll(asBrand(x));
       sync();
-    });
+    };
+    $('#ad-presets').addEventListener('click', pick);
+    $('#ad-arch-list').addEventListener('click', pick);
+    $('#ad-arch-toggle').onclick = () => { showArchived = !showArchived; drawPresets(); sync(); };
     p.querySelector('.ad-colors').addEventListener('input', sync);
     nm.onclick = () => { setAll(colorsAtStart); sync(); flash('Colours put back.', 'ok'); };
     drawPresets(); sync();
-    if (!myPalettes) fetchPalettes().then(l => { myPalettes = l; if (tab === 'colors') { drawPresets(); sync(); } });
+    if (!myPalettes || !archivedPals) Promise.all([myPalettes || fetchPalettes(), archivedPals || fetchArchived()])
+      .then(([l, a]) => { myPalettes = l; archivedPals = a; if (tab === 'colors') { drawPresets(); sync(); } });
 
     // Add a color palette: describe it, copy a prompt for any AI, paste its answer back.
     const msg = $('#ad-pal-msg'), say = (t, kind) => { msg.textContent = t; msg.className = 'ad-pal-msg' + (kind ? ' ' + kind : ''); };
@@ -1147,14 +1169,16 @@
       } catch (e) { say('This notebook now uses ' + x.name + ', but it could not join the presets: ' + e.message, 'bad'); }
       finally { const bb = $('#ad-pal-add'); if (bb) bb.disabled = false; }
     };
-    async function removePalette(name) {
-      if (!confirm('Remove the palette "' + name + '" from the presets? Notebooks already using its colours keep them.')) return;
+    // Archive (hide from the presets) or restore any scheme, built-in or added. Shared by every connected browser.
+    async function setArchived(name, on) {
+      if (!GH.token()) { updateBar('Connect to GitHub in the Connect tab to archive or restore color schemes.', 'bad'); return; }
       try {
-        const next = (await GH.readPalettes()).filter(y => y.name !== name);
-        await GH.writePalettes(next, 'Remove colour palette: ' + name);
-        myPalettes = next; if (tab === 'colors') { drawPresets(); sync(); }
-        flash('Removed ' + name + '.', 'ok');
-      } catch (e) { updateBar('Could not remove the palette: ' + esc(e.message), 'bad'); }
+        const fresh = await GH.readArchivedPalettes(); // re-read so two browsers don't lose each other's changes
+        const next = on ? fresh.filter(n => n !== name).concat([name]) : fresh.filter(n => n !== name);
+        await GH.writeArchivedPalettes(next, (on ? 'Archive' : 'Restore') + ' colour palette: ' + name);
+        archivedPals = next; if (tab === 'colors') { drawPresets(); sync(); }
+        flash((on ? 'Archived ' : 'Restored ') + name + '.', 'ok');
+      } catch (e) { updateBar('Could not ' + (on ? 'archive' : 'restore') + ' the color scheme: ' + esc(e.message), 'bad'); }
     }
   }
 

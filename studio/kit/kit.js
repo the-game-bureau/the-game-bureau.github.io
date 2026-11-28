@@ -57,6 +57,7 @@
     ['Grape', '#3F1D5A', '#FF9F1C', '#FCF8FF', '#170D21'],
     ['Olive', '#4B5320', '#E76F51', '#FBFAF2', '#191B0C'],
     ['Word Fleet', '#2A6130', '#FF9F40', '#F1F3EE', '#1B231F'],
+    ['Doughnuts', '#4A2416', '#F2689F', '#FFF5E8', '#22130C'],
     // NHL team colours.
     ['Bruins', '#111111', '#FFB81C', '#FFFBF0', '#111111'],
     ['Canadiens', '#192168', '#E03A3E', '#FFFFFF', '#10142E'],
