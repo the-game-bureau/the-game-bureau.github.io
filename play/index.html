@@ -167,6 +167,13 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   var current = null; // { p } the game being played
   function show(id) { ['#dr-enter', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); scrollTo(0, 0); }
 
+  // Which game this browser tab is on (sessionStorage lasts for the tab, so a reload keeps it).
+  function tabGame(code) {
+    try { if (code == null) return sessionStorage.getItem('mc:tab'); sessionStorage.setItem('mc:tab', code); } catch (e) { return null; }
+  }
+  function reloaded() {
+    try { var n = performance.getEntriesByType('navigation')[0]; return !!n && (n.type === 'reload' || n.type === 'back_forward'); } catch (e) { return false; }
+  }
   function start(text, fromUrl) {
     var p = Director.parse(text);
     if (!p.ok) { $('#dr-err').textContent = p.error; if (fromUrl) $('#dr-input').value = String(text).toUpperCase(); return; }
@@ -176,11 +183,14 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       var url = new URL(location.href); url.searchParams.set('code', p.code);
       history.replaceState(null, '', url.pathname + url.search);
       current = { p: p };
-      pick(); // every code starts at the opponent picker (your last pick is highlighted)
+      // Every code starts at the opponent picker (your last pick is highlighted), except a reload
+      // of a game this tab was already playing, which stays on the game.
+      if (fromUrl && reloaded() && Opponents.saved() && tabGame() === p.code) play(); else pick();
     }).catch(function (e) { $('#dr-err').textContent = e.message; });
   }
 
   function play() {
+    tabGame(current.p.code);
     var p = current.p, opp = Opponents.saved() || Opponents.random();
     document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
     $('#dr-title').textContent = p.game.name;
@@ -204,6 +214,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   }
 
   function pick() {
+    tabGame('');
     var now = Opponents.saved();
     $('#mc-game').textContent = current && current.p ? current.p.game.name : 'the game';
     $('#mc-game').href = current && current.p ? '/' + current.p.game.folder + '/' : '/';
