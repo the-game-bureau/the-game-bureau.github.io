@@ -53,6 +53,7 @@ form.dr-code .nb-btn{min-height:52px}
 .mc-opp div{display:grid;flex:1}
 .mc-opp span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
 .mc-opp b{font-size:18px}
+.mc-opp small,.mc-card small{font-size:12px;font-weight:600;color:var(--muted)}
 #mc-pick .dr-actions{align-items:center;gap:16px}
 
 /* the game, drawn by play/games/<slug>.js */
@@ -134,12 +135,12 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   </section>
 </main>
 <script src="/play/director.js?v=3"></script>
-<script src="/play/opponents.js?v=1"></script>
+<script src="/play/opponents.js?v=2"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '6';
+  var VERSION = '7';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -171,8 +172,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
     $('#dr-title').textContent = p.game.name;
     $('#dr-code').textContent = Director.pretty(p.code);
-    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b></div><button type="button" class="dr-link" id="mc-change">Change opponent</button>';
+    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b><small></small></div><button type="button" class="dr-link" id="mc-change">Change opponent</button>';
     $('#mc-opp b').textContent = opp.name;
+    $('#mc-opp small').textContent = opp.tag || '';
     $('#mc-change').onclick = pick;
     var board = $('#dr-board'), fresh = board.cloneNode(false);
     board.replaceWith(fresh);
@@ -184,9 +186,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     var now = Opponents.saved();
     if (!$('#mc-grid').children.length) {
       $('#mc-grid').innerHTML = Opponents.LIST.map(function (o) {
-        return '<button type="button" class="mc-card" data-id="' + o.id + '"><img src="' + o.img + '" alt="" loading="lazy" width="300" height="300"><span></span></button>';
+        return '<button type="button" class="mc-card" data-id="' + o.id + '"><img src="' + o.img + '" alt="" loading="lazy" width="300" height="300"><span></span><small></small></button>';
       }).join('');
-      Opponents.LIST.forEach(function (o, i) { $('#mc-grid').children[i].querySelector('span').textContent = o.name; });
+      Opponents.LIST.forEach(function (o, i) { var c = $('#mc-grid').children[i]; c.querySelector('span').textContent = o.name; c.querySelector('small').textContent = o.tag || ''; });
       $('#mc-grid').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) choose(Opponents.byId(b.dataset.id)); };
     }
     Array.prototype.forEach.call($('#mc-grid').children, function (b) { b.setAttribute('aria-pressed', String(!!now && b.dataset.id === now.id)); });
