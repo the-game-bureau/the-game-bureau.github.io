@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sampler</title>
+<link rel="stylesheet" href="/studio/kit/print.css">
+<script src="/studio/kit/kit.js"></script>
+<script src="/studio/kit/print.js"></script>
+<!--
+  SAMPLER: the free sampler's own pages, in order. The free sampler PDF is always: the chosen
+  front cover with the SAMPLER stamp, the rules, the scoring pages from contents.html, then these
+  pages. Nothing else. So the rules and scoring pages are not repeated here. Separate from contents.html.
+  - Each <section class="page"> is one fixed page; its padding keeps content in the safe area.
+  - <template data-repeat="N" data-per="2"> repeats its pages N times. Inside it, {{n}} numbers
+    the copies (1, 2, 3...) and {{i}} {{i+1}} number the items on each copy (1-2, 3-4...).
+    {{sheets}} is print.sheets in game.json (set on the admin page).
+  - Filled from game.json: {{title}} {{subtitle}} {{tagline}} {{url}} {{price}} {{sheets}}.
+-->
+<style>
+.page h2{font-size:28pt;color:var(--brand)}
+.page .lede{margin:4pt 0 12pt;font-size:10pt}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.grid th,.grid td{border:1pt solid var(--ink);height:.3in;font-size:9pt;text-align:center}
+.grid thead th{background:var(--brand);color:var(--on-brand,#fff);font:400 11pt "NB Display",Impact,sans-serif;letter-spacing:.04em;height:.42in}
+.grid th.r{width:.7in;background:color-mix(in srgb,var(--accent) 25%,#fff);color:var(--ink);font:400 11pt "NB Display",Impact,sans-serif}
+
+/* The game sheet: one game of eight rounds, each a tower of 13 numbered spaces (as in the generator). */
+.sheet{display:flex;flex-direction:column;gap:8pt}
+.sheet-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2pt solid var(--ink);padding-bottom:4pt}
+.sheet-head span{font:800 8pt "NB Text",sans-serif;letter-spacing:.1em}
+.bd-names{display:flex;gap:16pt;font:800 8pt "NB Text",sans-serif;letter-spacing:.1em}
+.bd-names span{flex:1;display:flex;gap:4pt}.bd-names span::after{content:"";flex:1;border-bottom:1pt solid var(--ink)}
+.bd-names span.d{flex:.55}
+.bd-rounds{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:9pt}
+.bd-round{display:grid;grid-template-rows:auto 1fr auto;padding:6pt 7pt;border:1pt solid color-mix(in srgb,var(--ink) 45%,#fff);border-radius:5pt}
+.bd-round h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:400 11pt "NB Display",Impact,sans-serif;letter-spacing:.04em;color:var(--brand-ink,var(--brand))}
+.bd-who{display:flex;align-items:center;gap:3pt;font:800 6pt "NB Text",sans-serif;letter-spacing:.06em;color:var(--ink)}
+.bd-who i{display:inline-flex;align-items:center;justify-content:center;width:12pt;height:12pt;border:.7pt solid;border-radius:50%;font-style:normal;font-size:6.5pt}
+.bd-tower{align-self:center;justify-self:center;display:flex;flex-direction:column;margin:4pt 0}
+.bd-tower b{display:grid;grid-template-columns:14pt 46pt;align-items:center;height:14pt;font:700 8.5pt/1 "NB Text",sans-serif}
+.bd-tower b::before{content:"";width:8.5pt;height:8.5pt;border:.6pt solid color-mix(in srgb,var(--ink) 55%,#fff);border-radius:50%}
+.bd-tower b span{display:flex;align-items:center;justify-content:center;height:100%;border:1.2pt solid var(--ink);border-top-width:0;background:color-mix(in srgb,var(--accent) 14%,#fff)}
+.bd-tower b.top{height:25pt}
+.bd-tower b.top span{border-top-width:1.2pt;border-radius:23pt 23pt 0 0;padding-top:6pt}
+.bd-hidden{display:flex;align-items:center;justify-content:space-between;margin-bottom:4pt;font:800 6pt "NB Text",sans-serif;letter-spacing:.06em}
+.bd-hidden u{width:24pt;height:16pt;border:.7pt solid var(--ink);border-radius:3pt}
+.bd-score{display:grid;grid-template-columns:auto 1fr 1fr;gap:1pt 4pt;align-items:end;font:800 6pt "NB Text",sans-serif;letter-spacing:.06em}
+.bd-score em{font-style:normal;text-align:center}
+.bd-score u{height:14pt;border-bottom:.65pt solid var(--ink);text-decoration:none}
+.bd-win{display:flex;align-items:center;justify-content:space-between;padding:5pt 9pt;border:1.5pt solid var(--ink);border-radius:4pt;font:800 8pt "NB Text",sans-serif;letter-spacing:.1em}
+.bd-win span{display:inline-flex;gap:4pt}.bd-win span::after{content:"";width:2in;border-bottom:1pt solid var(--ink)}
+.bd-win small{font:400 8pt "NB Text",sans-serif;letter-spacing:0}
+</style>
+</head>
+<body data-page="contents">
+<template data-repeat="1">
+  <section class="page sheet">
+    <div class="sheet-head"><h2>{{title}} · GAME {{n}}</h2><span>FIRST TO 300 WINS</span></div>
+    <div class="bd-names"><span>PLAYER 1</span><span>PLAYER 2</span><span class="d">DATE</span></div>
+    <div class="bd-rounds">
+      <div class="bd-round"><h3>ROUND 1<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 2<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 3<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 4<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 5<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 6<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 7<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+      <div class="bd-round"><h3>ROUND 8<span class="bd-who">HIDER <i>1</i><i>2</i></span></h3>
+        <div class="bd-tower"><b class="top"><span>13</span></b><b><span>12</span></b><b><span>11</span></b><b><span>10</span></b><b><span>9</span></b><b><span>8</span></b><b><span>7</span></b><b><span>6</span></b><b><span>5</span></b><b><span>4</span></b><b><span>3</span></b><b><span>2</span></b><b><span>1</span></b></div>
+        <div><div class="bd-hidden">HIDDEN NUMBER <u></u></div><div class="bd-score"><span></span><em>P1</em><em>P2</em><span>POINTS</span><u></u><u></u><span>TOTAL</span><u></u><u></u></div></div></div>
+    </div>
+    <div class="bd-win"><span>WINNER</span><small>Points in a round always add up to 91.</small></div>
+  </section>
+</template>
+</body>
+</html>
