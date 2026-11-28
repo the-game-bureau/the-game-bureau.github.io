@@ -114,7 +114,7 @@
         var at = ' style="left:' + SPOTS[n - 1][0] + '%;top:' + SPOTS[n - 1][1] + '%"';
         s += clickable && !marked && !x.done
           ? '<button type="button" class="' + cls + '"' + at + ' data-n="' + n + '" aria-label="Mark ' + n + '"><span>' + n + '</span></button>'
-          : '<div class="' + cls + '"' + at + ' aria-label="' + label + '"><span>' + n + '</span>' + (marked && n !== found ? '<i aria-hidden="true">\u2715</i>' : '') + '</div>';
+          : '<div class="' + cls + '"' + at + ' aria-label="' + label + '"><span>' + n + '</span></div>';
       }
       return '<div class="dt-pile" role="group" aria-label="Doughnuts for round ' + r + '">' + s + '</div>';
     }
