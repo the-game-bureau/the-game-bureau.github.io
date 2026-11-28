@@ -3,6 +3,7 @@
  * Everything about one notebook in one place:
  *   Checklist    the steps from idea to a live notebook, ticked off as you go
  *   Website     words on the public page, specs, how it works, price and order link
+ *   Play        link to the notebook's game on Mission Control (/play?code=<game word>)
  *   Colors       the colour scheme, with presets
  *   Rules        rules.md (shown on the rules page and printed in the notebook)
  *   Cover        cover.html: front, back and spine
@@ -69,7 +70,7 @@
   const PRESETS = NB.PRESETS; // in kit.js, shared with the studio
   // The tabs under the Pages header in the nav.
   const PAGES = ['rules', 'scoring', 'game'];
-  const TABS = [['welcome', 'Welcome'], ['connect', 'Connect'], ['games', 'Notebooks'], ['colors', 'Colors'], ['media', 'Media'], ['content', 'Website'], ['cover', 'Covers'], ['rules', 'Rules'], ['scoring', 'Scoring'], ['game', 'Game'], ['sampler', 'Sampler'], ['pdfs', 'Bundle'], ['checklist', 'Checklist'], ['history', 'History'], ['ideas', 'Ideas']];
+  const TABS = [['welcome', 'Welcome'], ['connect', 'Connect'], ['games', 'Notebooks'], ['colors', 'Colors'], ['media', 'Media'], ['content', 'Website'], ['play', 'Play'], ['cover', 'Covers'], ['rules', 'Rules'], ['scoring', 'Scoring'], ['game', 'Game'], ['sampler', 'Sampler'], ['pdfs', 'Bundle'], ['checklist', 'Checklist'], ['history', 'History'], ['ideas', 'Ideas']];
   const ALIAS = { contents: 'scoring', pages: 'scoring', setup: 'checklist', new: 'content', games: 'games', elements: 'content', website: 'content', generators: 'game' }; // generators open from the Game tab now (Kevin, 2026-11-27)
   const tabFromHash = () => { const h = location.hash.slice(1); const t = ALIAS[h] || h; return TABS.some(x => x[0] === t) ? t : ''; };
 
@@ -264,7 +265,7 @@
     if (tabFromHash() !== t) history.replaceState(null, '', location.pathname + location.search + '#' + t);
     const panel = $('#ad-panel');
     panel.innerHTML = '';
-    ({ welcome: tabWelcome, connect: p => ST.connect(p, () => { updateBar(); keyWarn(); }), games: p => ST.games(p, IS_NEW ? '' : FOLDER), ideas: tabIdeas, checklist: tabSetup, content: tabContent, colors: tabColors, rules: tabRules, cover: tabCover, scoring: p => pagesTab(p, 'scoring'), game: tabGame, sampler: tabSampler, media: tabMedia, pdfs: tabPdfs, history: tabHistory })[t](panel);
+    ({ welcome: tabWelcome, connect: p => ST.connect(p, () => { updateBar(); keyWarn(); }), games: p => ST.games(p, IS_NEW ? '' : FOLDER), ideas: tabIdeas, checklist: tabSetup, content: tabContent, colors: tabColors, rules: tabRules, cover: tabCover, play: tabPlay, scoring: p => pagesTab(p, 'scoring'), game: tabGame, sampler: tabSampler, media: tabMedia, pdfs: tabPdfs, history: tabHistory })[t](panel);
     previewFor(t);
     if (!keepBar) updateBar();
   }
@@ -275,7 +276,7 @@
   function previewFor(t) {
     const pv = $('#ad-preview');
     const opts = {
-      welcome: null, connect: null, checklist: null, games: null, ideas: null, pdfs: null, content: null, history: null,
+      welcome: null, connect: null, checklist: null, games: null, ideas: null, pdfs: null, content: null, history: null, play: null,
       media: [['page', 'Game page']],
       colors: [['duo', 'Web and notebook']],
       rules: null, // the Rules tab has a button to the rules page instead of a preview
@@ -2330,6 +2331,31 @@
   }
 
   // ---------- tab: history ----------
+  // ---------- tab: play ----------
+  // A link to this notebook's game on Mission Control (thegamebureau.com/play), opened with its game code.
+  // The codes live in /play/director.js (Director.GAMES), so it is loaded here the first time.
+  function tabPlay(p) {
+    p.innerHTML = '<h2>Play</h2><p class="ad-lede">Play this notebook on Mission Control, where one person plays alone against a chosen opponent.</p><div id="ad-play"><p class="ad-help">Loading…</p></div>';
+    const draw = () => {
+      const box = $('#ad-play'); if (!box || tab !== 'play') return;
+      const D = window.Director, places = IS_NEW ? [] : [FOLDER].concat(saved.game.formerAddresses || []);
+      const g = D && Object.values(D.GAMES).find(x => places.includes(x.folder));
+      const code = g && g.word;
+      if (code) {
+        const url = 'https://thegamebureau.com/play?code=' + encodeURIComponent(code);
+        box.innerHTML = '<p><a class="nb-btn solid" href="' + esc(url) + '" target="_blank" rel="noopener">PLAY ' + esc(code) + ' ↗</a></p><p class="ad-help">' + esc(url) + '</p>';
+      } else {
+        box.innerHTML = '<p><span class="nb-btn" aria-disabled="true" style="opacity:.45;pointer-events:none">PLAY</span></p><p class="ad-help">' +
+          (D ? 'This notebook doesn\'t have a Mission Control game code yet.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>';
+      }
+    };
+    if (window.Director) return draw();
+    const sc = document.createElement('script');
+    sc.src = '/play/director.js?v=' + KITV;
+    sc.onload = sc.onerror = draw;
+    document.head.appendChild(sc);
+  }
+
   function tabHistory(p) {
     if (IS_NEW) { p.innerHTML = '<h2>History</h2><p class="ad-lede">Every published version of the notebook shows here once it is published.</p>'; return; }
     p.innerHTML = '<h2>History</h2><p class="ad-lede">Every published version, newest first. LOAD puts that version back in the editor: words, colours, rules, cover, inside pages and photos. The site does not change until you save and publish it.</p><div id="ad-hist"><p class="ad-help">Loading…</p></div>';
