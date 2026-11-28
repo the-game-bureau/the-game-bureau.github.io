@@ -568,9 +568,10 @@
       header(g, 'rules') +
       '<main class="nb-wrap nb-rules-page">' +
       '<div class="nb-rules-top"><a href="./">&larr; ' + esc(g.title) + '</a>' + (link
-        // A page inside a frame can't be printed from here. For a Google Doc, Sheet or Slides the
-        // print button opens it as a PDF, ready to print; any other link opens in its own tab.
-        ? '<a class="nb-btn" href="' + esc(NB.rulesPrint(link)) + '" target="_blank" rel="noopener">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</a>'
+        // A page inside a frame can't be printed from here, so the print button prints the notebook's
+        // own rules.md in black and white (kit.css @media print). Without a rules.md it opens the link:
+        // a Google Doc, Sheet or Slides as a PDF, ready to print; any other link in its own tab.
+        ? '<a class="nb-btn" id="nb-rules-print" href="' + esc(NB.rulesPrint(link)) + '" target="_blank" rel="noopener">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</a>'
         : '<button class="nb-btn" type="button" onclick="print()">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</button>') + '</div>' +
       '<article class="nb-card nb-rules" id="nb-rules"><p>Loading the rules&hellip;</p></article>' +
       '<div class="nb-card nb-rules-cta"><div><h2>Play it on paper</h2><p>The rules are printed inside the notebook, with everything else you need.</p></div><div class="nb-row"><a class="nb-btn solid big" href="./#order">ORDER A COPY</a><a class="nb-btn big" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'FREE SAMPLER' + '</a></div></div>' +
@@ -584,6 +585,13 @@
       el.classList.add('nb-rules-embed');
       el.innerHTML = '<iframe class="nb-rules-frame" src="' + esc(NB.rulesEmbed(link)) + '" title="' + esc(g.title + ' ' + NB.rulesName(g).toLowerCase()) + '" loading="lazy" allow="fullscreen"></iframe>' +
         '<p class="nb-fine nb-rules-alt">Not showing? <a href="' + esc(link) + '" target="_blank" rel="noopener">Open the ' + esc(NB.rulesName(g) === 'Rules' ? 'rules' : NB.rulesName(g)) + ' in a new tab</a>.</p>';
+      // A print-only copy of rules.md, the same rules the notebook prints. Shown only on paper.
+      try {
+        const copy = await NB.loadRules(g);
+        el.insertAdjacentHTML('afterend', '<article class="nb-card nb-rules nb-rules-printcopy">' + copy + '</article>');
+        const btn = document.getElementById('nb-rules-print');
+        if (btn) btn.onclick = e => { e.preventDefault(); print(); };
+      } catch (e) { /* no rules.md: the button opens the link */ }
       return;
     }
     try { el.innerHTML = await NB.loadRules(g); } catch (e) { el.innerHTML = '<p>' + esc(e.message) + '</p>'; }
