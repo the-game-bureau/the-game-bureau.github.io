@@ -74,14 +74,11 @@
 .bd-pile{display:block;align-self:center;justify-self:center;width:1.5in;height:auto;aspect-ratio:140/208.8;margin:.04in 0}
 .bd-pile text{font:700 13px Arial,sans-serif;fill:#181a18;text-anchor:middle}
 .bd-round>.bd-score{align-self:end} /* scores sit at the bottom of the round card */
-.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0}
-/* top edge: left half solid, right half a dotted cut line ending at the scissors */
-.bd-secret::before,.bd-secret::after{content:"";position:absolute;top:0;width:50%}
-.bd-secret::before{left:0;border-top:1.3pt solid #181a18}
-.bd-secret::after{right:0;border-top:1.3pt dotted #181a18}
-/* fold line down the center, under the heading: the boxes half folds back */
-.bd-secret ol{position:relative}
-.bd-secret ol::before{content:"";position:absolute;top:0;bottom:-.1in;left:50%;border-left:1.3pt dotted}
+.bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0;border-bottom:0}
+/* top and bottom edges are dotted cut lines, each with scissors; the strip folds back on its side edge */
+.bd-secret::before,.bd-secret::after{content:"";position:absolute;left:0;right:0;border-top:1.3pt dotted #181a18}
+.bd-secret::before{top:0}
+.bd-secret::after{bottom:0}
 .bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
 .bd-secret h3,.bd-secret p{text-align:center}
@@ -89,10 +86,9 @@
 .bd-secret li{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-secret li u{justify-self:center;width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
 .bd-scissors{position:absolute;top:-.1in;right:-2pt;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
+.bd-scissors.b{top:auto;bottom:-.1in}
 /* A left-hand (even) page: the strip sits in slot 5, the back of slot 8 on the right-hand page, so
    each sheet of paper has one cut and one fold. Its cut, scissors, boxes and heading are mirrored. */
-.bd-left .bd-secret::before{left:auto;right:0}
-.bd-left .bd-secret::after{right:auto;left:0}
 .bd-left .bd-scissors{right:auto;left:-2pt;transform:none}
 .bd-left .bd-secret li span{order:2;justify-self:end}
 .bd-secret li.bd-g b{justify-self:center;font-size:8pt;letter-spacing:.06em}
@@ -246,13 +242,13 @@ body.gen-bare .gen-wrap{padding:8px}
       '<span class="bd-ss">Seeker <i' + pc(k) + '>' + k + '</i></span><u class="bd-bs' + (k === 1 ? ' p1' : '') + '"></u><b class="bd-eq">=</b><strong class="bd-91">' + TOTAL + '</strong>' + '</div>';
   }
   // The eighth spot: the hidden numbers for rounds 1 to 7, with boxes in the outer half. The hider
-  // cuts the dotted top edge, writes the number and folds the boxes back on the dotted center line.
+  // cuts the dotted top and bottom edges, writes the number and folds the strip back.
   function secret(game) {
     // The game number sits in the box half only (it folds back with the boxes).
     var rows = '<li class="bd-g"><span></span><b>Game ' + game + '</b></li>';
     for (var r = 1; r <= ROUNDS; r++) rows += '<li><span>Round ' + r + '</span><u></u></li>';
-    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
-      '<p>Hider: cut the dotted top, write your number, fold the boxes back.</p><ol>' + rows + '</ol></div>';
+    return '<div class="bd-secret"><i class="bd-scissors" aria-hidden="true">&#9986;</i><i class="bd-scissors b" aria-hidden="true">&#9986;</i><h3>Secret numbers</h3>' +
+      '<p>Hider: cut the dotted top and bottom, write your number, fold the strip back.</p><ol>' + rows + '</ol></div>';
   }
   // Which side of the paper a page is printed on: ?first=<notebook page number of Game 1> (the PDF
   // build passes it; Game 1 is on a right-hand page when it is left out). Right-hand (odd) pages put
