@@ -50,6 +50,10 @@
   var HOW = { hiding: ' Mark a space on your page, then tap it here.',
     yourTurn: ' Pick a number from 1 to 13 and write it down, then tap READY.' };
   var LINES = null;
+  // Round 1: the opponent explains the game before the first hunt (Kevin, 2026-11-28).
+  var INTRO = 'Here is the game. I hide a number from 1 to 13 in this pile of doughnuts, and you hunt for it one doughnut at a time. ' +
+    'Every doughnut you cross out is points for you, and every one you skip is points for me, so I want you to find it fast. ' +
+    'Next round we swap: you hide, I hunt. First to 300 wins.';
   function say(key, seed, n) {
     var own = LINES && LINES[key], list = own ? [].concat(own) : SAY[key];
     var line = list[Director.hash(seed + ':' + key) % list.length];
@@ -119,7 +123,7 @@
       var body = '';
       if (dh) {
         if (!x.done) {
-          body = '<p class="dr-say">' + say('hiding', code + r) + '</p>' +
+          body = (r === 1 ? '<p class="dr-intro">' + INTRO + '</p>' : '') + '<p class="dr-say">' + say('hiding', code + r) + '</p>' +
             (x.marks.length ? '<p class="dr-reply no" role="status">' + say('miss', code + r + ':' + x.marks.length, x.marks[x.marks.length - 1]) + '</p>' : '<p class="dr-reply" role="status">' + say('first', code + r) + '</p>');
         } else {
           body = '<p class="dr-say"><b>' + say('found', code + r, hidden(code, r)) + '</b></p>';
