@@ -54,6 +54,15 @@ form.dr-code .nb-btn{min-height:52px}
 .mc-opp span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
 .mc-opp b{font-size:18px}
 .mc-opp small,.mc-card small{font-size:12px;font-weight:600;color:var(--muted)}
+.mc-face{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;flex:none}
+.mc-face:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* the opponent pop-up: tap the portrait on the game screen */
+.mc-pop{width:min(92vw,420px);max-height:90vh;padding:28px 24px 22px;border:3px solid var(--brand);border-radius:28px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.mc-pop::backdrop{background:rgba(20,28,40,.55)}
+.mc-pop img{width:180px;height:180px;border-radius:50%;object-fit:cover;border:4px solid var(--brand);display:block;margin:0 auto 12px}
+.mc-pop h2{margin:0;font:400 30px/1.05 "NB Display",Impact,sans-serif;letter-spacing:.01em}
+.mc-pop small{display:block;margin:4px 0 12px;font-size:13px;font-weight:700;color:var(--muted)}
+.mc-pop p{margin:0 0 18px;font-size:15px;line-height:1.5;text-align:left}
 #mc-pick .dr-actions{align-items:center;gap:16px}
 
 /* the game, drawn by play/games/<slug>.js */
@@ -131,11 +140,12 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   <section id="dr-game-wrap" hidden>
     <div class="dr-head"><h1 id="dr-title"></h1><p>CODE <span id="dr-code"></span></p></div>
     <div class="mc-opp" id="mc-opp"></div>
+    <dialog class="mc-pop" id="mc-pop" aria-labelledby="mc-pop-name"><img src="" alt="" width="180" height="180"><h2 id="mc-pop-name"></h2><small></small><p></p><form method="dialog"><button class="nb-btn solid big" type="submit">BACK TO THE GAME</button></form></dialog>
     <div id="dr-board"></div>
   </section>
 </main>
 <script src="/play/director.js?v=5"></script>
-<script src="/play/opponents.js?v=3"></script>
+<script src="/play/opponents.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -172,9 +182,17 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
     $('#dr-title').textContent = p.game.name;
     $('#dr-code').textContent = Director.pretty(p.code);
-    $('#mc-opp').innerHTML = '<img src="' + opp.img + '" alt="" width="64" height="64"><div><span>YOUR OPPONENT</span><b></b><small></small></div>';
+    $('#mc-opp').innerHTML = '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + opp.name.replace(/"/g, '&quot;') + '"><img src="' + opp.img + '" alt="" width="64" height="64"></button><div><span>YOUR OPPONENT</span><b></b><small></small></div>';
     $('#mc-opp b').textContent = opp.name;
     $('#mc-opp small').textContent = opp.tag || '';
+    $('#mc-face').onclick = function () {
+      var d = $('#mc-pop');
+      d.querySelector('img').src = opp.img;
+      d.querySelector('h2').textContent = opp.name;
+      d.querySelector('small').textContent = opp.tag || '';
+      d.querySelector('p').textContent = opp.bio || '';
+      d.showModal();
+    };
     var board = $('#dr-board'), fresh = board.cloneNode(false);
     board.replaceWith(fresh);
     Director.registered[p.prefix].mount(fresh, p.code, opp);
@@ -201,6 +219,8 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   // Codes are always upper case: what you type is shown that way as you type it.
   $('#dr-input').oninput = function () { var i = this, s = i.selectionStart, e = i.selectionEnd; i.value = i.value.toUpperCase(); try { i.setSelectionRange(s, e); } catch (x) { /* some inputs refuse */ } };
   $('#dr-form').onsubmit = function (e) { e.preventDefault(); start($('#dr-input').value); };
+  // Tap outside the opponent pop-up to close it.
+  $('#mc-pop').onclick = function (e) { var r = this.getBoundingClientRect(); if (e.target === this && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) this.close(); };
   var q = new URLSearchParams(location.search).get('code');
   if (q) start(q, true);
 })();
