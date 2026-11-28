@@ -29,6 +29,26 @@
     return order;
   }
 
+  // What The Director says. It has a little personality. Each line picks one of its versions from
+  // the seed, round and mark count, so the same moment always reads the same after a reload.
+  var SAY = {
+    hiding: ['I have hidden a number. It is very well hidden. Mark a space on your page, then tap it here.',
+      'Number hidden. Try not to find it too fast, it is my favorite. Mark a space, then tap it here.',
+      'I have tucked a number somewhere in this tower. Mark a space, then tap it here.'],
+    miss: ['Not {n}. Take the points, see if I care.', 'Nope, not {n}. I am enjoying this.', '{n}? Bold. Wrong, but bold.',
+      'Not {n}. Cold. Arctic, really.', 'Not {n}. Keep going, the points are yours, apparently.', 'No. {n} is just a number I was not thinking of.'],
+    first: ['Where will you look first?', 'Go on. Pick one.', 'Take your time. I have nowhere to be.'],
+    found: ['You found it. I hid {n}. I meant to do that.', 'Found it! {n}. I would like a rematch, effective immediately.', 'Yes, {n}. Lucky guess. Clearly.'],
+    yourTurn: ['Your turn to hide. Pick a number from 1 to 13 and write it down. I won\'t look. I don\'t have eyes.',
+      'You hide this time. Pick a number from 1 to 13 and write it down. Then tap READY and I will come find it.'],
+    call: ['I will take {n}. Is that it?', '{n}, please. Is that your number?', 'Let\'s try {n}. Feeling lucky.', 'I mark {n}. Be honest.', 'Hmm. {n}. Is it {n}?'],
+    gotYou: ['Ha! You hid {n}. I knew it. (I did not know it.)', '{n}! Found you. Nice hiding spot, for a while.', 'There it is, {n}. Tell no one how long that took.']
+  };
+  function say(key, seed, n) {
+    var list = SAY[key], line = list[Director.hash(seed + ':' + key) % list.length];
+    return line.replace(/\{n\}/g, n);
+  }
+
   var sum = function (a) { return a.reduce(function (s, n) { return s + n; }, 0); };
   var directorHides = function (r) { return r % 2 === 1; };
 
@@ -91,21 +111,21 @@
       var body = '';
       if (dh) {
         if (!x.done) {
-          body = '<p class="dr-say"><b>I have hidden a number in round ' + r + '.</b> You seek. Mark a space on your page, then tap the same space here.</p>' +
-            (x.marks.length ? '<p class="dr-reply no" role="status">No, it is not ' + x.marks[x.marks.length - 1] + '. Mark another.</p>' : '<p class="dr-reply" role="status">Which space first?</p>');
+          body = '<p class="dr-say">' + say('hiding', code + r) + '</p>' +
+            (x.marks.length ? '<p class="dr-reply no" role="status">' + say('miss', code + r + ':' + x.marks.length, x.marks[x.marks.length - 1]) + '</p>' : '<p class="dr-reply" role="status">' + say('first', code + r) + '</p>');
         } else {
-          body = '<p class="dr-say"><b>Found it! I hid ' + hidden(code, r) + '.</b></p>';
+          body = '<p class="dr-say"><b>' + say('found', code + r, hidden(code, r)) + '</b></p>';
         }
       } else {
         var order = seekOrder(code, r), call = order[x.marks.length];
         if (!x.started) {
-          body = '<p class="dr-say"><b>Your turn to hide in round ' + r + '.</b> Pick a number from 1 to 13 and write it in the HIDDEN NUMBER box with your hand over it. Then tap READY and I will start seeking.</p>' +
+          body = '<p class="dr-say">' + say('yourTurn', code + r) + '</p>' +
             '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="ready">READY</button></div>';
         } else if (!x.done) {
-          body = '<p class="dr-say"><b>I mark ' + call + '.</b> Mark ' + call + ' on your page for me. Is that your number?</p>' +
+          body = '<p class="dr-say"><b>' + say('call', code + r + ':' + x.marks.length, call) + '</b> Mark it on your page for me.</p>' +
             '<div class="dr-actions"><button type="button" class="nb-btn big" data-act="no">NO</button><button type="button" class="nb-btn solid big" data-act="yes">FOUND IT</button></div>';
         } else {
-          body = '<p class="dr-say"><b>Got it: you hid ' + x.marks[x.marks.length - 1] + '.</b></p>';
+          body = '<p class="dr-say"><b>' + say('gotYou', code + r, x.marks[x.marks.length - 1]) + '</b></p>';
         }
       }
       if (x.done) {
@@ -113,16 +133,19 @@
         body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>The Director (P1)</th><th>You (P2)</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
-          (dh ? '<p class="dr-small">The hidden number is ' + hidden(code, r) + '. Write it in the box.</p>' : '') + '</div>';
+          (dh ? '<p class="dr-small">And ' + hidden(code, r) + ' goes in the HIDDEN NUMBER box.</p>' : '') + '</div>';
         if (won === r) {
-          var winner = rt.you > rt.director ? 'You win' : rt.you < rt.director ? 'The Director wins' : 'It is a tie';
-          body += '<div class="dr-win"><b>' + winner + ', ' + Math.max(rt.you, rt.director) + ' to ' + Math.min(rt.you, rt.director) + '.</b> Write the winner at the bottom of the page.</div>' +
+          var hi = Math.max(rt.you, rt.director), lo = Math.min(rt.you, rt.director);
+          var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> Write it down before I ask for a recount.'
+            : rt.you < rt.director ? '<b>The Director wins, ' + hi + ' to ' + lo + '.</b> Write it down while I take a small bow.'
+            : '<b>A tie, ' + hi + ' each.</b> Let\'s call it character building.';
+          body += '<div class="dr-win">' + winner + '</div>' +
             '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button></div>';
         } else if (r < ROUNDS) body += '<div class="dr-actions"><button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button></div>';
       }
       var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
       root.innerHTML =
-        '<div class="dr-score"><div><span>The Director</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. The Director is Player 1; write your name as Player 2.</p></div>' +
+        '<div class="dr-score"><div><span>The Director</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I am Player 1, you are Player 2. Seniority.</p></div>' +
         '<nav class="dr-tabs" aria-label="Rounds"><span>ROUND</span>' + tabs + '</nav>' +
         '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? 'The Director hides, you seek' : 'You hide, The Director seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
@@ -145,7 +168,7 @@
         case 'yes': x.marks.push(seekOrder(code, r)[x.marks.length]); x.done = true; break;
         case 'next': state.round = r + 1; break;
         case 'undo': x.marks.pop(); x.done = false; if (!directorHides(r) && !x.marks.length) x.started = true; break;
-        case 'reset': if (!confirm(WORD ? 'Start a new game? This game and its scores will be cleared.' : 'Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); code = state.seed; break;
+        case 'reset': if (!confirm(WORD ? 'Start a new game? I will forget this one ever happened.' : 'Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); code = state.seed; break;
         case 'new': state = fresh(); code = state.seed; break;
         default: return;
       }
