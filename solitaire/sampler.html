@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sampler</title>
+<link rel="stylesheet" href="/studio/kit/print.css">
+<script src="/studio/kit/kit.js"></script>
+<script src="/studio/kit/print.js"></script>
+<!--
+  SAMPLER: the free sampler's own pages, in order. The free sampler PDF is always: the chosen
+  front cover with the SAMPLER stamp, the rules, the scoring pages from contents.html, then these
+  pages. Nothing else. So the rules and scoring pages are not repeated here. Separate from contents.html.
+  Here: one Patience Poker sheet and one Solitaire Cribbage sheet, the same as in contents.html.
+-->
+<style>
+.page h2{font-size:28pt;color:var(--brand-ink,var(--brand))}
+.page .lede{margin:4pt 0 12pt;font-size:10pt}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.grid th,.grid td{border:1pt solid var(--ink);height:.3in;font-size:9pt;text-align:center}
+.grid thead th{background:var(--brand);color:var(--on-brand,#fff);font:400 11pt "NB Display",Impact,sans-serif;letter-spacing:.04em;height:.42in}
+.grid th.r{width:.7in;background:color-mix(in srgb,var(--accent) 25%,#fff);color:var(--ink);font:400 11pt "NB Display",Impact,sans-serif}
+.grid td.g{text-align:left;padding-left:6pt;font:400 12pt "NB Display",Impact,sans-serif;letter-spacing:.03em;width:1.9in}
+.grid td.t{height:.62in}
+.grid .ok{width:.55in}
+.grid .s{color:#b3202a}
+.tip{margin-top:10pt;font-size:9pt}
+
+/* Shared sheet parts */
+.sheet{display:flex;flex-direction:column;gap:8pt}
+.sheet-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2pt solid var(--ink);padding-bottom:4pt}
+.sheet-head span{font:800 8pt "NB Text",sans-serif;letter-spacing:.1em}
+.lab{font:800 7pt "NB Text",sans-serif;letter-spacing:.08em}
+.line{display:flex;gap:4pt;align-items:baseline;font:800 7pt "NB Text",sans-serif;letter-spacing:.08em}
+.line::after{content:"";flex:1;border-bottom:1pt solid var(--ink)}
+.box{display:flex;flex-direction:column;justify-content:space-between;border:1pt solid var(--ink);border-radius:3pt;padding:3pt 5pt;font:800 6.5pt "NB Text",sans-serif;letter-spacing:.06em;height:.48in}
+.box.big{border-width:1.6pt;height:.62in}
+.pick i{display:inline-flex;align-items:center;justify-content:center;min-width:20pt;height:13pt;padding:0 3pt;margin-left:3pt;border:.8pt solid var(--ink);border-radius:7pt;font-style:normal;font-size:6.5pt}
+
+/* PATIENCE POKER: a 5 by 5 square of card spaces. Row scores on the right, column scores below. */
+.pp{flex:1;display:grid;grid-template-columns:1fr 1.35in;gap:6pt 12pt;padding:8pt 10pt;border:1pt solid color-mix(in srgb,var(--ink) 45%,#fff);border-radius:5pt}
+.pp h3{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin:0;font:400 14pt "NB Display",Impact,sans-serif;letter-spacing:.04em;color:var(--brand-ink,var(--brand))}
+.pp-sq{display:grid;grid-template-columns:repeat(5,.64in) .58in;grid-template-rows:repeat(5,.54in) .32in;gap:4pt;align-self:center;justify-self:center}
+.pp-sq b{border:1pt solid var(--ink);border-radius:4pt;background:#fff;position:relative}
+.pp-sq b::before{content:"";position:absolute;inset:3pt;border:.4pt dashed color-mix(in srgb,var(--ink) 25%,#fff);border-radius:2pt}
+.pp-sq u{text-decoration:none;border-bottom:1pt solid var(--ink);align-self:end;height:.3in;background:color-mix(in srgb,var(--accent) 22%,#fff)}
+.pp-sq em{font:800 5.5pt "NB Text",sans-serif;font-style:normal;letter-spacing:.06em;align-self:center;text-align:center}
+.pp-side{display:flex;flex-direction:column;gap:6pt;justify-content:center}
+.pp-key{display:grid;grid-template-columns:.42in repeat(9,1fr);border-top:1.5pt solid var(--ink);font:400 7.5pt "NB Text",sans-serif}
+.pp-key span{padding:1.5pt 1pt;border-bottom:.5pt solid color-mix(in srgb,var(--ink) 30%,#fff);text-align:center}
+.pp-key .h{font-weight:800;font-size:6pt;letter-spacing:.04em;line-height:1.15;align-self:end}
+.pp-key .c{font-weight:800;font-size:6pt;letter-spacing:.06em;text-align:left}
+
+/* SOLITAIRE CRIBBAGE: a row for each deal, then a 91-hole board: three streets of 30, and the game hole. */
+.sc{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6pt;padding:8pt 10pt;border:1pt solid color-mix(in srgb,var(--ink) 45%,#fff);border-radius:5pt}
+.sc h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:400 14pt "NB Display",Impact,sans-serif;letter-spacing:.04em;color:var(--brand-ink,var(--brand))}
+.sc-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.sc-t th{font:800 6.5pt "NB Text",sans-serif;letter-spacing:.06em;padding:2pt;border-bottom:1.3pt solid var(--ink)}
+.sc-t td{border-bottom:.7pt solid var(--ink);border-left:.7pt solid color-mix(in srgb,var(--ink) 35%,#fff);height:.4in}
+.sc-t td:first-child{border-left:0;font:400 10pt "NB Display",Impact,sans-serif;letter-spacing:.03em;width:.95in}
+.sc-t td small{display:block;font:400 6pt "NB Text",sans-serif;letter-spacing:0}
+.sc-t td.x{background:repeating-linear-gradient(135deg,transparent 0 3pt,color-mix(in srgb,var(--ink) 14%,transparent) 3pt 3.6pt)}
+.sc-t .tot{width:.85in;background:color-mix(in srgb,var(--accent) 22%,#fff)}
+.sc-low{display:grid;grid-template-columns:1fr auto;gap:12pt;align-items:center}
+.board{display:flex;flex-direction:column;gap:5pt;padding:7pt 8pt;border-radius:5pt;background:color-mix(in srgb,var(--brand) 12%,#fff);border:1pt solid color-mix(in srgb,var(--brand) 50%,#fff)}
+.street{display:flex;align-items:center;gap:5pt}
+.street>em{width:.32in;font:800 5.5pt "NB Text",sans-serif;font-style:normal;letter-spacing:.05em;text-align:right}
+.street span{display:flex;gap:2.6pt;padding:0 2.6pt;border-right:.6pt solid color-mix(in srgb,var(--brand) 45%,#fff)}
+.street span:last-of-type{border-right:0}
+.street i{width:7.6pt;height:7.6pt;border-radius:50%;border:.7pt solid var(--ink);background:#fff}
+.street .gh{width:11pt;height:11pt;border-width:1.3pt;margin-left:4pt}
+.got{display:flex;flex-direction:column;gap:6pt;align-items:flex-start}
+</style>
+</head>
+<body data-page="contents">
+<template data-repeat="1">
+  <section class="page sheet">
+    <div class="sheet-head"><h2>PATIENCE POKER · SHEET {{n}}</h2><span>HOW MANY TABLEAUS TO REACH 500?</span></div>
+    <div class="pp"><h3>TABLEAU A<span class="pick lab">COUNTING <i>1ST</i><i>2ND</i><i>3RD</i></span></h3><div class="pp-sq"><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><em>ROWS +<br>COLUMNS</em></div><div class="pp-side"><div class="line">DATE</div><div class="box">ROW SCORES</div><div class="box">COLUMN SCORES</div><div class="box big">TABLEAU TOTAL</div><div class="box big">RUNNING TOTAL</div></div></div>
+    <div class="pp"><h3>TABLEAU B<span class="pick lab">COUNTING <i>1ST</i><i>2ND</i><i>3RD</i></span></h3><div class="pp-sq"><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><b></b><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><em>ROWS +<br>COLUMNS</em></div><div class="pp-side"><div class="line">DATE</div><div class="box">ROW SCORES</div><div class="box">COLUMN SCORES</div><div class="box big">TABLEAU TOTAL</div><div class="box big">RUNNING TOTAL</div></div></div>
+    <div class="pp-key"><span class="h"></span><span class="h">ONE PAIR</span><span class="h">TWO PAIRS</span><span class="h">TRIPLETS</span><span class="h">STRAIGHTS</span><span class="h">FLUSHES</span><span class="h">FULL HANDS</span><span class="h">FOUR OF A KIND</span><span class="h">STRAIGHT FLUSH</span><span class="h">ROYAL FLUSH</span><span class="c">1ST</span><span>2</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>50</span><span>75</span><span>100</span><span class="c">2ND</span><span>1</span><span>2</span><span>7</span><span>9</span><span>5</span><span>12</span><span>20</span><span>30</span><span>50</span><span class="c">3RD</span><span>1</span><span>3</span><span>6</span><span>12</span><span>5</span><span>10</span><span>16</span><span>30</span><span>30</span></div>
+  </section>
+  <section class="page sheet">
+    <div class="sheet-head"><h2>SOLITAIRE CRIBBAGE · SHEET {{n}}</h2><span>REACH 91 IN ONE PASS THROUGH THE PACK</span></div>
+    <div class="sc"><h3>GAME A<span class="line" style="width:2.6in">PLAYER</span></h3><table class="sc-t"><thead><tr><th></th><th>STARTER</th><th>HAND</th><th>CRIB</th><th class="tot">TOTAL</th></tr></thead><tbody><tr><td>DEAL 1</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 2</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 3</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 4</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 5</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 6</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>LAST FOUR<small>no starter, no crib</small></td><td class="x"></td><td></td><td class="x"></td><td class="tot"></td></tr></tbody></table><div class="sc-low"><div class="board"><div class="street"><em>1-30</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span></div><div class="street"><em>31-60</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span></div><div class="street"><em>61-90</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><i class="gh" title="91"></i><em style="width:auto">91</em></div></div><div class="got"><span class="lab">GOT THE SOLITAIRE?</span><span class="pick lab"><i>YES</i><i>NO</i></span><div class="line" style="width:1in">VS</div></div></div></div>
+    <div class="sc"><h3>GAME B<span class="line" style="width:2.6in">PLAYER</span></h3><table class="sc-t"><thead><tr><th></th><th>STARTER</th><th>HAND</th><th>CRIB</th><th class="tot">TOTAL</th></tr></thead><tbody><tr><td>DEAL 1</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 2</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 3</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 4</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 5</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>DEAL 6</td><td></td><td></td><td></td><td class="tot"></td></tr><tr><td>LAST FOUR<small>no starter, no crib</small></td><td class="x"></td><td></td><td class="x"></td><td class="tot"></td></tr></tbody></table><div class="sc-low"><div class="board"><div class="street"><em>1-30</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span></div><div class="street"><em>31-60</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span></div><div class="street"><em>61-90</em><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><i class="gh" title="91"></i><em style="width:auto">91</em></div></div><div class="got"><span class="lab">GOT THE SOLITAIRE?</span><span class="pick lab"><i>YES</i><i>NO</i></span><div class="line" style="width:1in">VS</div></div></div></div>
+  </section>
+</template>
+</body>
+</html>
