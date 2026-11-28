@@ -146,7 +146,7 @@
         body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (' + (dh ? 'Hider' : 'Seeker') + ' 1)</th><th>You (' + (dh ? 'Seeker' : 'Hider') + ' 2)</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
-          (dh ? '<p class="dr-small">' + hidden(code, r) + ' was my number. Write it by round ' + r + ' on your SECRET NUMBERS strip.</p>' : '') + '</div>';
+          (dh ? '<p class="dr-small">' + hidden(code, r) + ' was my number. Write it by round ' + r + ' on your HIDDEN NUMBERS strip.</p>' : '') + '</div>';
         if (won === r) {
           var hi = Math.max(rt.you, rt.director), lo = Math.min(rt.you, rt.director);
           var winner = rt.you > rt.director ? '<b>You win, ' + hi + ' to ' + lo + '.</b> ' + (LINES && LINES.lose ? esc(LINES.lose) : 'Write it down before I ask for a recount.')
