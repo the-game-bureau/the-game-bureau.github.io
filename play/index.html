@@ -48,12 +48,7 @@ form.dr-code .nb-btn{min-height:52px}
 .mc-card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:6px}
 .mc-card:hover,.mc-card:focus-visible{border-color:var(--brand);outline:none}
 .mc-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-.mc-opp{display:flex;align-items:center;gap:12px;margin:0 0 14px}
-.mc-opp img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--brand)}
-.mc-opp div{display:grid;flex:1}
-.mc-opp span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
-.mc-opp b{font-size:18px}
-.mc-opp small,.mc-card small{font-size:12px;font-weight:600;color:var(--muted)}
+.mc-card small{font-size:12px;font-weight:600;color:var(--muted)}
 .mc-face{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;flex:none}
 .mc-face:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* the opponent pop-up: tap the portrait on the game screen */
@@ -121,9 +116,18 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-round{border:1.5px solid #9a9f9a;border-radius:10px;padding:16px;background:#fff}
 .dr-round h2{font:700 22px/1.1 Arial,"NB Text",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#181a18;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
 .dr-round h2 small{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;font:800 13px "NB Text",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
-.dr-play{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
-@media (max-width:520px){.dr-play{grid-template-columns:1fr;gap:12px}.dr-talk{order:-1}.dt-pile{justify-self:center;width:230px}}
-.dr-say{position:relative;font-size:18px;line-height:1.4;margin:0 0 12px;padding:12px 14px;border:2px solid var(--brand);border-radius:14px;background:var(--paper)}
+/* the round (numbers and doughnuts) on its own, and the opponent's box to its right */
+.dr-stage{display:grid;grid-template-columns:minmax(250px,300px) 1fr;gap:14px;align-items:start}
+.dr-round .dt-pile{margin:0 auto 12px}
+.dr-opp{border:2px solid var(--brand);border-radius:10px;padding:16px;background:#fff}
+.dr-opp-id{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.dr-opp-id img{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--brand)}
+.dr-opp-id div{display:grid;gap:2px;min-width:0}
+.dr-opp-id span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.dr-opp-id b{font-size:20px;line-height:1.15}
+.dr-opp-id small{font-size:13px;font-weight:600;color:var(--muted)}
+@media (max-width:620px){.dr-stage{grid-template-columns:1fr}.dr-opp{order:-1;padding:12px}.dr-opp-id{margin-bottom:10px}.dr-opp-id img{width:64px;height:64px}.dr-round .dt-pile{width:230px}}
+.dr-say{position:relative;font-size:18px;line-height:1.4;margin:0;padding:12px 14px;border:2px solid var(--brand);border-radius:14px;background:var(--paper)}
 .dr-who{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:2px}
 .dr-hint{margin:0 0 10px;font-size:15px;line-height:1.45;color:var(--muted)}
 .dr-hint b{color:var(--ink)}
@@ -180,7 +184,6 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   </section>
   <section id="dr-game-wrap" hidden>
     <div class="dr-head"><h1><a id="dr-title" href="/" title="The notebook: rules and game pages"></a></h1><p>CODE <span id="dr-code"></span></p></div>
-    <div class="mc-opp" id="mc-opp"></div>
     <dialog class="mc-pop" id="mc-pop" aria-labelledby="mc-pop-name"><img src="" alt="" width="180" height="180"><h2 id="mc-pop-name"></h2><small></small><p></p><form method="dialog"><button class="nb-btn solid big" type="submit">BACK TO THE GAME</button></form></dialog>
     <div id="dr-board"></div>
   </section>
@@ -191,7 +194,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '19';
+  var VERSION = '20';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -234,10 +237,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     $('#dr-title').textContent = p.game.name;
     $('#dr-title').href = '/' + p.game.folder + '/'; // the game's notebook
     $('#dr-code').textContent = Director.pretty(p.code);
-    $('#mc-opp').innerHTML = '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + opp.name.replace(/"/g, '&quot;') + '"><img src="' + opp.img + '" alt="" width="64" height="64"></button><div><span>YOUR OPPONENT</span><b></b><small></small></div>';
-    $('#mc-opp b').textContent = opp.name;
-    $('#mc-opp small').textContent = opp.tag || '';
-    $('#mc-face').onclick = function () {
+    // The game draws the opponent's box beside the board; tapping the portrait there opens the bio.
+    $('#dr-game-wrap').onclick = function (e) {
+      if (!e.target.closest('#mc-face')) return;
       var d = $('#mc-pop');
       d.querySelector('img').src = opp.img;
       d.querySelector('h2').textContent = opp.name;
