@@ -179,57 +179,57 @@
     var pickN = 0; // the number you tapped to hide, before HIDE IT
     // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
-    // What to do now (hint) and the button sit in the same box, under the speech bubble.
-    function oppBox(line, hint, acts) {
+    // Everything the opponent tells you is in the bubble; under it only the button, when there is one.
+    function oppBox(line, acts) {
       return '<aside class="dr-opp" aria-label="Your opponent"><div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
         '<div><span>YOUR OPPONENT</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
         '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p>' +
-        (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</aside>';
+        (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
-      var line = '', hint = '', acts = '', mode = '';
+      var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
       if (!youHide) {
         // The opponent hides, you seek: mark a doughnut on paper, then tap it here.
         if (!x.done) {
           mode = 'seek';
           line = opening ? intro(NAME, false) : x.marks.length ? say('miss', code + r + ':' + x.marks.length, x.marks[x.marks.length - 1]) : NAME + '. ' + say('hiding', code + r);
-          hint = 'Mark a doughnut on your page, then tap the same one here.';
+          line += ' Mark a doughnut on your page, then tap the same one here.';
         } else {
           line = say('found', code + r, secret(r));
-          hint = 'My number was ' + secret(r) + '. Copy the scores from the box below, and my number onto your HIDDEN NUMBERS strip.';
+          line += ' Write my number, ' + secret(r) + ', on your HIDDEN NUMBERS strip and copy the scores from the box below.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
         line = opening ? intro(NAME, true) : NAME + '. ' + say('yourTurn', code + r);
-        hint = '<b>Tap the doughnut with your hidden number, then HIDE IT.</b> Write it on your HIDDEN NUMBERS strip too. ' +
-          'This is only for keeping score: ' + OPP + ' can\'t see it, and ' + OPP + '\'s guesses are random.';
+        line += ' Tap the doughnut with your hidden number, then HIDE IT, and write it on your HIDDEN NUMBERS strip. It is only for keeping score: I can\'t see it, and my guesses are random.';
         acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>HIDE IT' + (pickN ? ' (' + pickN + ')' : '') + '</button>';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
           line = say('call', code + r + ':' + x.marks.length, last);
-          hint = '<b>Not ' + last + '.</b> Mark ' + last + ' on your page.';
+          line += ' It is not yours, so mark ' + last + ' on your page.';
           acts = '<button type="button" class="nb-btn solid big" data-act="guess">NEXT GUESS</button>';
         } else {
           line = say('gotYou', code + r, last);
-          hint = '<b>' + last + ' is your number.</b> Mark it on your page and copy the scores from the box below.';
+          line += ' Mark it on your page and copy the scores from the box below.';
         }
       }
       if (x.done) {
         if (won === r) {
-          var t = totals(r), hi = Math.max(t.you, t.opp), lo = Math.min(t.you, t.opp);
+          var t = totals(r);
           line = t.you > t.opp ? (LINES && LINES.lose ? esc(LINES.lose) : 'Write it down before I ask for a recount.')
             : t.you < t.opp ? (LINES && LINES.win ? esc(LINES.win) : 'Write it down while I take a small bow.')
             : 'A tie. Let\'s call it character building.';
-          hint = '<span class="dr-win">' + (t.you > t.opp ? NAME + ' wins, ' + hi + ' to ' + lo + '.' : t.you < t.opp ? OPP + ' wins, ' + hi + ' to ' + lo + '.' : 'A tie, ' + hi + ' each.') + '</span>';
+          var sc = t.you >= t.opp ? NAME + ' ' + t.you + ', ' + OPP + ' ' + t.opp : OPP + ' ' + t.opp + ', ' + NAME + ' ' + t.you;
+          line += ' <b class="dr-win">Final score: ' + sc + '.</b> Copy the scores from the box below.';
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = '<div class="dr-stage">' + oppBox(line, hint, acts) +
+      root.innerHTML = '<div class="dr-stage">' + oppBox(line, acts) +
         '<section class="dr-round"><h2>Round ' + r + '</h2>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
