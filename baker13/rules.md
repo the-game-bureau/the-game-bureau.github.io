@@ -2,6 +2,14 @@
 
 <p class="rule-specs">2 players &middot; About 15 minutes &middot; Ages 7+</p>
 
+<h2>About</h2>
+
+<p>Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Taking turns as hider and the doughnut motif is our addition.</p>
+
+<p>The book was published by the Dodge Publishing Company in 1905, a collection of parlor games, guessing games and pencil games. Baker&rsquo;s Dozen appears in Part II, Games for Adults, as a pencil-and-paper game for two &ldquo;similar to Tit-tat-to.&rdquo; Players drew a stack of twelve blocks topped with a half circle and numbered the spaces 1 to 13, a baker&rsquo;s dozen. The book suggested playing to a set score, such as 300 or 500.</p>
+
+<h2>The game</h2>
+
 <p>You need this notebook and a pencil. One player hides a number in a tower of thirteen doughnuts, a baker&rsquo;s dozen. The other hunts for it one space at a time. Every space the seeker marks is points for the seeker, and every space left blank is points for the hider. The first player to reach <strong>300 points</strong> wins.</p>
 
 <h2>Playing a round</h2>
@@ -37,7 +45,3 @@
 <h2>Strategy</h2>
 
 <p>The hider wants to be found early, so hide the number you think the seeker will mark first. The seeker wants to mark lots of big numbers before finding it. But start at the top every time and a clever hider will hide 13.</p>
-
-<h2>About</h2>
-
-<p>Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Taking turns as hider and the doughnut motif is our addition.</p>
