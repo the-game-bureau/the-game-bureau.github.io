@@ -181,6 +181,14 @@
     }
 
     var pickN = 0; // the number you tapped to hide, before HIDE IT
+    // The opponent's box, to the right of the round: portrait (tap for the bio), name, and what they say now.
+    var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
+    function oppBox(line) {
+      return '<aside class="dr-opp" aria-label="Your opponent"><div class="dr-opp-id">' +
+        (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
+        '<div><span>YOUR OPPONENT</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
+        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p></aside>';
+    }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
       var line = '', hint = '', acts = '', mode = '';
@@ -223,12 +231,11 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = scoreBox(r) +
+      root.innerHTML = scoreBox(r) + '<div class="dr-stage">' +
         '<section class="dr-round"><h2>Round ' + r + ' <small>Hider ' + badge(h) + ' ' + nm(h) + ' &middot; Seeker ' + badge(other(h)) + ' ' + nm(other(h)) + '</small></h2>' +
-        '<div class="dr-play">' + towerHtml(r, x, mode, pickN) +
-        '<div class="dr-talk"><p class="dr-say"><span class="dr-who">' + OPP + '</span>' + line + '</p>' +
-        (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div></div>' +
-        '</section>' + strip(r) +
+        towerHtml(r, x, mode, pickN) +
+        (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') +
+        '</section>' + oppBox(line) + '</div>' + strip(r) +
         '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
     }
 
