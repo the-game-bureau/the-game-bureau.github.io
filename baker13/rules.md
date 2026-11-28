@@ -7,7 +7,7 @@
 <h2>Playing a round</h2>
 
 <ol>
-  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write both names at the top. Player 1 hides in round 1, then take turns. Circle 1 or 2 next to HIDER.</li>
+  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write the names at the top: the HIDER hides in round 1 and the SEEKER seeks. Swap roles every round. Each round&rsquo;s score columns say which of you is hiding, so the left column is always the first hider.</li>
   <li><strong>Hide a number.</strong> The hider picks one number from 1 to 13 and writes it in secret on a scrap of paper, or in the HIDDEN NUMBER box with a hand covering it. Don&rsquo;t change it later.</li>
   <li><strong>Seek.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker crosses out one doughnut and says its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no&rdquo; or &ldquo;found it.&rdquo; On a no, the seeker crosses out another doughnut. Keep going until the seeker marks the hidden number.</li>
@@ -32,7 +32,7 @@
 
 <h2>Playing alone</h2>
 
-<p>No one to play with? Call MISSION CONTROL and choose your opponent. Scan the QR code at the bottom of a game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (a word and a number, like <strong>FLOUR7</strong>). Every game it deals is different. Your opponent is Player 1, so they hide first: mark a space on paper, tap the same space on your phone, and they tell you &ldquo;no&rdquo; or &ldquo;found it.&rdquo; In the next round you hide and they seek. Mission Control adds up the points for you, too.</p>
+<p>No one to play with? Call MISSION CONTROL and choose your opponent. Scan the QR code at the bottom of a game page, or go to <strong>thegamebureau.com/play</strong> and type the code printed on your page (a word and a number, like <strong>FLOUR7</strong>). Every game it deals is different. Write your opponent in as HIDER at the top of the page, because they hide first: mark a space on paper, tap the same space on your phone, and they tell you &ldquo;no&rdquo; or &ldquo;found it.&rdquo; In the next round you hide and they seek. Mission Control adds up the points for you, too.</p>
 
 <h2>Strategy</h2>
 

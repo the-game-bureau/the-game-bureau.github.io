@@ -1,7 +1,8 @@
 /* MISSION CONTROL plays Baker's Dozen (see /play/director.js), as the opponent you chose
    (/play/opponents.js; mount gets it as opp, and the game calls them opp.short).
-   The printed page is one game of up to eight rounds. The opponent is Player 1, so they hide in
-   rounds 1, 3, 5 and 7 and seeks in rounds 2, 4, 6 and 8 (the rules have Player 1 hide first).
+   The printed page is one game of up to eight rounds. The opponent is the HIDER named at the top
+   of the page, so they hide in rounds 1, 3, 5 and 7 and seek in rounds 2, 4, 6 and 8 (roles swap
+   every round, and the page's left score column is always theirs).
    Every Baker's Dozen code (BAKER13, or a page's word code like FLOUR7) so each game gets a fresh random seed (state.seed),
    made when the game starts and kept until START A NEW GAME. (A per-page code would be used as
    the seed instead, so that page always plays the same way.)
@@ -142,7 +143,7 @@
       }
       if (x.done) {
         var p = points(r), rt = totals(r);
-        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (P1)</th><th>You (P2)</th></tr></thead><tbody>' +
+        body += '<div class="dr-points"><p>Write this in round ' + r + ':</p><table><thead><tr><th></th><th>' + OPP + ' (' + (dh ? 'Hider' : 'Seeker') + ')</th><th>You (' + (dh ? 'Seeker' : 'Hider') + ')</th></tr></thead><tbody>' +
           '<tr><th>Points</th><td>' + p.director + '</td><td>' + p.you + '</td></tr>' +
           '<tr><th>Total</th><td>' + rt.director + '</td><td>' + rt.you + '</td></tr></tbody></table>' +
           (dh ? '<p class="dr-small">And ' + hidden(code, r) + ' goes in the HIDDEN NUMBER box.</p>' : '') + '</div>';
@@ -157,7 +158,7 @@
       }
       var canUndo = x.marks.length && (!won || won === r) && !(r < ROUNDS && rd(r + 1).marks.length) && !(r < ROUNDS && rd(r + 1).started);
       root.innerHTML =
-        '<div class="dr-score"><div><span>' + OPP + '</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I am Player 1, you are Player 2.</p></div>' +
+        '<div class="dr-score"><div><span>' + OPP + '</span><b>' + t.director + '</b></div><div><span>You</span><b>' + t.you + '</b></div><p>First to ' + WIN + ' wins. I hide first, you seek, and we swap every round. Write me in as HIDER at the top of your page.</p></div>' +
         '<section class="dr-round"><h2>Round ' + r + ' <small>' + (dh ? OPP + ' hides, you seek' : 'You hide, ' + OPP + ' seeks') + '</small></h2>' +
         '<div class="dr-play">' + towerHtml(r, x, dh) + '<div class="dr-talk">' + body + '</div></div>' +
         '<div class="dr-foot">' + (canUndo ? '<button type="button" class="dr-link" data-act="undo">Undo last mark</button>' : '<span></span>') +
