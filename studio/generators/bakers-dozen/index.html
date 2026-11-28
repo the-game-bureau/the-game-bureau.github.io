@@ -121,13 +121,20 @@
 /* Running totals, the way a Yahtzee card carries scores along: each box is the last box plus this
    round's points (the arrow), player 1's row shaded like their boxes on the round cards. */
 .bd-run{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.bd-run th,.bd-run td{position:relative;height:.27in;padding:0;border:.8pt solid #181a18;text-align:center}
+.bd-run th,.bd-run td{position:relative;height:.56in;padding:0;border:.8pt solid #181a18;text-align:center}
 .bd-run thead th{height:.19in;font-size:6.5pt}
-.bd-run .l{width:1.05in;padding-left:.06in;text-align:left;white-space:nowrap}
-.bd-run .l i{margin:0 .03in 0 0}
+.bd-run .l{width:1.35in;padding:0 .08in 0 .06in;text-align:left;white-space:nowrap}
+.bd-run .l div{display:flex;align-items:flex-end;gap:.05in;height:.3in}
+.bd-run .l i{flex:none;margin:0 0 .02in}
+.bd-run .l span{flex:1;border-bottom:.65pt solid}
+.bd-add{display:grid;grid-template-columns:.1in 1fr;grid-template-rows:.14in .15in 1fr;height:.52in;padding:.02in .06in .02in .03in;box-sizing:border-box}
+.bd-add .c{grid-area:1/2;border-bottom:.5pt dotted #555}
+.bd-add b{grid-area:2/1;align-self:end;font-size:8pt;line-height:1}
+.bd-add .s{grid-area:2/2;border-bottom:1pt solid}
+.bd-add .n{grid-area:3/1/4/3}
 .bd-run .w{width:1.3in}
 .bd-run tr.p1 td.r{background:#e2e2e2}
-.bd-run td.r:not(.r1)::before{content:"\2192";position:absolute;left:-.055in;top:50%;transform:translateY(-50%);padding:0 .01in;background:#fff;font-size:7pt;line-height:1}
+.bd-run td.r:not(.r1)::before{content:"\2192";position:absolute;left:-.055in;top:.1in;padding:0 .01in;background:#fff;font-size:7pt;line-height:1}
 .bd-solo{flex:none;display:flex;align-items:center;gap:.09in;padding:.05in .1in .05in .05in;border:.8pt solid;color:#181a18;font-size:7.5pt}
 .bd-solo svg{flex:none;width:.52in;height:.52in}
 .bd-solo div{display:grid;gap:.025in}
@@ -253,11 +260,16 @@ body.gen-bare .gen-wrap{padding:8px}
   var FIRST = Math.max(1, parseInt(Q.get('first'), 10) || 1);
   function leftPage(index) { return (FIRST + index) % 2 === 0; }
   function runTable() {
-    var head = '<th class="l">Running total</th>', cells = '';
-    for (var r = 1; r <= ROUNDS; r++) { head += '<th>Round ' + r + '</th>'; cells += '<td class="r' + (r === 1 ? ' r1' : '') + '"></td>'; }
+    // Players write their names in the first column. Round 1's box is just that round's points; from
+    // round 2 each box is a little sum: last total carried in (top), + this round's points, = new total.
+    var head = '<th class="l">Players</th>', cells = '';
+    for (var r = 1; r <= ROUNDS; r++) {
+      head += '<th>Round ' + r + '</th>';
+      cells += r === 1 ? '<td class="r r1"></td>' : '<td class="r">' + '<div class="bd-add"><span class="c"></span><b>+</b><span class="s"></span><span class="n"></span></div>' + '</td>';
+    }
     return '<table class="bd-run"><thead><tr>' + head + '<th class="w">Winner</th></tr></thead><tbody>' +
-      '<tr class="p1"><th class="l"><i class="p1">1</i> Total</th>' + cells + '<td class="w" rowspan="2"></td></tr>' +
-      '<tr><th class="l"><i>2</i> Total</th>' + cells + '</tr></tbody></table>';
+      '<tr class="p1"><th class="l"><div><i class="p1">1</i><span></span></div></th>' + cells + '<td class="w" rowspan="2"></td></tr>' +
+      '<tr><th class="l"><div><i>2</i><span></span></div></th>' + cells + '</tr></tbody></table>';
   }
   function renderSheet(sheet, index) {
     var left = leftPage(index), cards = [];
@@ -266,8 +278,7 @@ body.gen-bare .gen-wrap{padding:8px}
     var rounds = cards.join('');
     var title = String(notebook.title).toUpperCase(), solo = soloCode(sheet);
     return '<section class="bs-page' + (left ? ' bd-left' : '') + '" aria-label="Baker\'s Dozen game ' + sheet.game + '"><div class="bd-sheet">' +
-      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span>' +
-      '<div class="bd-names"><span><i class="p1">1</i></span><span><i>2</i></span></div></header>' +
+      '<header class="bd-head"><strong>' + esc(title) + (/BAKER/.test(title) ? '' : " BAKER'S DOZEN") + ' &middot; GAME ' + sheet.game + '</strong><span>First to 300 wins &middot; Swap roles every round</span>' + '</header>' +
       '<div class="bd-rounds">' + rounds + '</div>' +
       '<div><div class="bd-end">' + runTable() + '</div>' +
       // The footer: MISSION CONTROL's QR code and code, then the notebook's name, game and address.
