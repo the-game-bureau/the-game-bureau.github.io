@@ -12,7 +12,7 @@
    - When you hide, you tell this page your number first. It is only kept for the scoring: the
      opponent's guesses come from the seed (seekOrder, leaning towards big numbers the way a greedy
      seeker would) and never look at it. Each guess is checked against your number after it is made.
-   - All the scoring sits in the box at the top, laid out like the printed page: this round's
+   - All the scoring sits in the box at the bottom, laid out like the printed page: this round's
      HIDER + SEEKER = 91 box, then a running-total box per player (ROUND n / TOTAL cells, zig-zagging
      with + and =, Player 1 shaded). Then "First to 300 wins." The hidden numbers are kept apart, in a
      HIDDEN NUMBERS strip under the round like the page's fold-back strip (Kevin, 2026-11-28).
@@ -124,8 +124,9 @@
     var root = el;
     for (var k in BRAND) root.style.setProperty('--' + k, BRAND[k]);
 
-    // Where each doughnut sits in the pile (from the printed page's generator), as % of the pile.
-    var SPOTS = [[0.4,78.3],[34,78.3],[67.6,78.3],[17.2,58.8],[50.8,58.8],[0.4,39.3],[34,39.3],[67.6,39.3],[17.2,19.8],[50.8,19.8],[0.4,0.3],[34,0.3],[67.6,0.3]];
+    // Where each doughnut sits in the pile, as % of the pile: a wide pile of 4, 5 and 4 (1 at the
+    // bottom left, 13 at the top right), so the round card has fewer rows.
+    var SPOTS = [[10.0,63.8],[30.1,63.8],[50.2,63.8],[70.3,63.8],[0.0,31.9],[20.1,31.9],[40.2,31.9],[60.2,31.9],[80.3,31.9],[10.0,0.0],[30.1,0.0],[50.2,0.0],[70.3,0.0]];
     // mode: 'seek' (you tap the doughnut you marked), 'hide' (you tap your hidden number), or '' (look only).
     function towerHtml(r, x, mode, pickN) {
       var found = x.done ? x.marks[x.marks.length - 1] : 0, mine = hider(r) === 'you' ? x.hid : 0, s = '';
@@ -197,7 +198,7 @@
           hint = 'Mark a doughnut on your page, then tap the same one here.';
         } else {
           line = say('found', code + r, secret(r));
-          hint = 'My number was ' + secret(r) + '. Copy the scores from the box at the top, and my number onto your HIDDEN NUMBERS strip.';
+          hint = 'My number was ' + secret(r) + '. Copy the scores from the box below, and my number onto your HIDDEN NUMBERS strip.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
@@ -214,7 +215,7 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="guess">NEXT GUESS</button>';
         } else {
           line = say('gotYou', code + r, last);
-          hint = '<b>' + last + ' is your number.</b> Mark it on your page and copy the scores from the box at the top.';
+          hint = '<b>' + last + ' is your number.</b> Mark it on your page and copy the scores from the box below.';
         }
       }
       if (x.done) {
@@ -227,13 +228,13 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = scoreBox(r) + '<div class="dr-stage">' +
+      root.innerHTML = '<div class="dr-stage">' +
         '<section class="dr-round"><h2>Round ' + r + '</h2>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
         towerHtml(r, x, mode, pickN) +
         (hint ? '<p class="dr-hint" role="status">' + hint + '</p>' : '') + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') +
-        '</section><div class="dr-side">' + oppBox(line) + strip(r) + '</div></div>' +
+        '</section><div class="dr-side">' + oppBox(line) + strip(r) + '</div></div>' + scoreBox(r) +
         '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
     }
 
