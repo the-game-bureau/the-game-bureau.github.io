@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Contents</title>
+<link rel="stylesheet" href="/studio/kit/print.css">
+<link rel="stylesheet" href="/studio/generators/bulls-and-cows/sheet.css">
+<script src="/studio/kit/kit.js"></script>
+<script src="/studio/kit/print.js"></script>
+<!--
+  CONTENTS: every inside page of the notebook, in order.
+  - <section data-rules> is replaced by rules.md and flows onto as many pages as it needs.
+  - <template data-repeat="N"> repeats its page N times, with {{n}} numbering the copies.
+  - The game pages normally come from the Bulls and Cows generator's saved edition (game.json "pages"),
+    which mirrors left- and right-hand pages. The sheet below is the same page (drawn by
+    /studio/generators/bulls-and-cows/sheet.js), used for previews and until an edition is picked.
+-->
+<style>
+/* the notebook page pads itself, so the sheet fills the safe area */
+.page.bc-page{display:block}
+.page.bc-page .bc-sheet{height:100%}
+</style>
+</head>
+<body data-page="contents">
+
+<section data-rules></section>
+
+<template data-repeat="{{sheets}}" id="bc-sheet"><section class="page bc-page"></section></template>
+
+<script src="/studio/kit/qrcode.js"></script>
+<script src="/play/director.js?v=7"></script>
+<script src="/studio/generators/bulls-and-cows/sheet.js"></script>
+<script>
+// Draw the game sheet into the template before print.js repeats it ({{n}}, {{title}} and {{url}} are filled in then).
+(function () {
+  var q = qrcode(0, 'M'); q.addData(Director.playUrl(Director.GAMES.BC.word)); q.make();
+  var n = q.getModuleCount(), d = '';
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+  var qr = '<svg viewBox="0 0 ' + n + ' ' + n + '" role="img" aria-label="QR code for Mission Control" shape-rendering="crispEdges"><path d="' + d + '" fill="#181a18"/></svg>';
+  document.getElementById('bc-sheet').content.querySelector('section').innerHTML = BCSheet.page({ game: '{{n}}', title: '{{title}}', url: '{{url}}', qr: qr, inner: true });
+})();
+</script>
+</body>
+</html>

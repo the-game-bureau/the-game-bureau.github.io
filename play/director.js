@@ -36,6 +36,11 @@
       words: ['BAKER', 'BREAD', 'CREAM', 'FLOUR', 'SUGAR', 'DOUGH', 'CRUMB', 'HONEY', 'SPICE', 'SCONE',
         'TORTE', 'MAPLE', 'LEMON', 'PEACH', 'BERRY', 'GRAIN', 'WHEAT', 'YEAST', 'OVENS', 'TRAYS',
         'BAGEL', 'CANDY', 'FUDGE', 'GLAZE', 'ICING', 'JELLY', 'MANGO', 'PECAN', 'TOAST', 'WAFER'],
+      solo: 'random' },
+    // Bulls and Cows (play/games/bulls-and-cows.js): one code, BULLS4, on every page; a fresh random game each time.
+    BC: { slug: 'bulls-and-cows', name: 'Bulls and Cows', folder: 'bulls-and-cows', word: 'BULLS4',
+      words: ['BULLS', 'HORNS', 'STALL', 'FIELD', 'GRASS', 'RANCH', 'HERDS', 'BARNS', 'FENCE', 'RODEO',
+        'STEER', 'WAGON', 'GRAZE', 'CHUTE', 'LASSO', 'HOOFS', 'CLOVE', 'FARMS', 'BELLS', 'PLOWS'],
       solo: 'random' }
   };
   // The sample code shown on /play. Typing it opens the first game, so it always works.
