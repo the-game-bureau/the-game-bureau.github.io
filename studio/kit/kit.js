@@ -379,7 +379,10 @@
   // can't print a PDF from inside the page, so PRINT opens it in a new tab there, ready to print.
   NB.samplerPop = function (href, g) {
     const old = document.getElementById('nb-pop'); if (old) old.remove();
-    const file = decodeURIComponent(href.split('/').pop().split('?')[0]);
+    // Saved as "<Game-Name>-sampler.pdf", e.g. BAKER'S DOZEN -> Bakers-Dozen-sampler.pdf (Kevin, 2026-11-29).
+    const name = String((g && g.title) || '').replace(/['\u2019]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('-');
+    const file = name ? name + '-sampler.pdf' : decodeURIComponent(href.split('/').pop().split('?')[0]);
     const pop = document.createElement('div');
     pop.id = 'nb-pop'; pop.className = 'nb-pop';
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', 'Free sampler');
