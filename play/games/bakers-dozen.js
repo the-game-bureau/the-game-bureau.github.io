@@ -177,14 +177,23 @@
     var pickN = 0; // the number you tapped to hide, before HIDE IT
     // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
-    // Everything the opponent tells you is in the bubble. The button sits in the round card's header.
+    // Three boxes side by side (Kevin, 2026-11-29): the opponent on the left, the round's doughnuts in the
+    // middle, and you on the right. The two player boxes match: a speech bubble on top, its tail pointing
+    // down at the portrait, then the role this round, the name and the player number. Everything the
+    // opponent tells you is in their bubble; your bubble holds the buttons (HIDE IT, NEXT GUESS, ROUND n...).
     function oppBox(line, role, r) {
-      // A cartoon speech bubble on top, its tail pointing down at the opponent's photo (Kevin, 2026-11-29).
-      return '<aside class="dr-opp" aria-label="' + role + '">' +
+      return '<aside class="dr-opp" aria-label="' + FULL + ', ' + role + '">' +
         '<p class="dr-say" aria-live="polite">' + line + '</p>' +
         '<div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
-        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div></aside>';
+        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') +
+        '<small>Player ' + num('opp') + '</small></div></div></aside>';
+    }
+    function meBox(acts, role, r) {
+      return '<aside class="dr-opp dr-me" aria-label="You, ' + role + '">' +
+        (acts ? '<div class="dr-say dr-actions">' + acts + '</div>' : '') +
+        '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
+        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -227,9 +236,8 @@
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
-        '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
-        '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
-        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r);
+        '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
+        towerHtml(r, x, mode, pickN) + '</section>' + meBox(acts, youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;

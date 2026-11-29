@@ -110,7 +110,12 @@ form.dr-code .nb-btn{min-height:52px}
 /* who hides and who seeks this round: two tidy rows, label then badge and name */
 .dr-you{margin:0 0 10px;font:700 14px/1.2 Arial,"NB Text",sans-serif;color:#181a18}
 /* the round (numbers and doughnuts) on its own, and the opponent's box to its right */
-.dr-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:stretch}
+/* Three boxes: opponent | round (doughnuts) | you. The game screen gets a wider page for them. Tablets put
+   the two player boxes side by side over the round; phones stack opponent, round, you (Kevin, 2026-11-29). */
+main:has(#dr-game-wrap:not([hidden])){max-width:1180px}
+.dr-stage{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,.85fr);grid-template-areas:"opp round me";gap:14px;align-items:stretch}
+.dr-stage>.dr-opp{grid-area:opp}.dr-stage>.dr-round{grid-area:round}.dr-stage>.dr-me{grid-area:me}
+@media (max-width:900px){.dr-stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"opp me" "round round"}}
 .dr-round .dt-pile{margin:0 auto}
 /* Opponent and round boxes: same border (the game's main colour) and same height. The bubble sits just above
    the opponent at the bottom of the box, so a longer line grows it upward (Kevin, 2026-11-29). */
@@ -121,7 +126,12 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-opp-id span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
 .dr-opp-id b{font-size:20px;line-height:1.15}
 .dr-opp-id small{font-size:13px;font-weight:600;color:var(--muted)}
-@media (max-width:620px){.dr-stage{grid-template-columns:1fr}.dr-opp{padding:12px}.dr-opp-id img{width:64px;height:64px}}
+/* you: an initial in a circle where the opponent has a photo; your bubble holds the buttons */
+.dr-opp-id .dr-me-face{flex:none;letter-spacing:0;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;border:3px solid var(--brand);background:var(--brand);color:var(--paper);font:400 44px/1 "NB Display",Impact,sans-serif}
+.dr-me .dr-say.dr-actions{margin:0 0 24px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.dr-me .dr-actions .nb-btn{flex:1 1 auto}
+@media (max-width:620px){.dr-opp-id .dr-me-face{width:64px;height:64px;font-size:30px}}
+@media (max-width:620px){.dr-stage{grid-template-columns:1fr;grid-template-areas:"opp" "round" "me"}.dr-opp{padding:12px}.dr-opp-id img{width:64px;height:64px}}
 /* the speech bubble: rounded, with a tail down to the photo (border triangle under a paper-coloured one) */
 /* the speech bubble: rounded, with a tail pointing down at the photo (a brand triangle under a paper one) */
 .dr-say{position:relative;font-size:18px;line-height:1.4;margin:0 0 24px;padding:14px 18px;border:3px solid var(--brand);border-radius:22px;background:var(--paper)}
@@ -195,7 +205,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '50';
+  var VERSION = '51';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
