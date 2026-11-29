@@ -32,7 +32,9 @@ main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:24px 16px 40px}
 .dr-bar .dr-nb{overflow:hidden;text-overflow:ellipsis}
 .dr-bar .dr-nb span{text-decoration:underline;text-underline-offset:.2em}
 .dr-bar .dr-game:hover,.dr-bar .dr-nb:hover span,.dr-bar a:focus-visible{color:var(--accent)}
-.dr-hcode{flex:none}
+.dr-hcode{flex:none;margin-left:auto}
+.dr-new{flex:none;min-height:34px;padding:0 14px;border:2px solid var(--accent);border-radius:6px;background:transparent;color:var(--accent);font:400 18px/1 "NB Display",Impact,sans-serif;letter-spacing:.06em;cursor:pointer}
+.dr-new:hover,.dr-new:focus-visible{background:var(--accent);color:var(--brand);outline:none}
 .dr-hcode b{font-weight:400}
 .dr-bar .dr-nb span{text-transform:uppercase}
 @media (max-width:620px){.dr-home,.dr-bar .dr-game,.dr-bar .dr-nb,.dr-hcode{font-size:18px}.dr-crumbs:has(.dr-nb:not([hidden])) .dr-game{display:none}.dr-bar .nb-wrap{gap:8px}.dr-crumbs{gap:8px}.dr-bar .dr-nb::before{margin-right:8px}}
@@ -114,6 +116,7 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-rhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;min-height:44px}
 .dr-rhead .dr-actions{margin:0}
 /* who hides and who seeks this round: two tidy rows, label then badge and name */
+.dr-you{margin:0 0 10px;font:700 14px/1.2 Arial,"NB Text",sans-serif;color:#181a18}
 .dr-roles{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 0 0;border-top:1px solid #d6d9d6;font-family:Arial,"NB Text",sans-serif;color:#181a18}
 .dr-roles dt{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .dr-roles dd{display:flex;align-items:center;gap:8px;margin:0;min-width:0;font-size:16px;font-weight:700}
@@ -155,7 +158,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 </style>
 </head>
 <body>
-<header class="dr-bar"><div class="nb-wrap"><nav class="dr-crumbs" aria-label="Where you are"><a class="dr-home" href="/">THE GAME BUREAU</a><a class="dr-game" id="dr-game" href="/play/">MISSION CONTROL</a><a class="dr-nb" id="dr-nb" href="/" title="The notebook: rules and game pages" hidden><span></span></a></nav><span class="dr-hcode" id="dr-hcode" hidden><span class="dr-hcl">CODE: </span><b id="dr-code"></b></span></div></header>
+<header class="dr-bar"><div class="nb-wrap"><nav class="dr-crumbs" aria-label="Where you are"><a class="dr-home" href="/">THE GAME BUREAU</a><a class="dr-game" id="dr-game" href="/play/">MISSION CONTROL</a><a class="dr-nb" id="dr-nb" href="/" title="The notebook: rules and game pages" hidden><span></span></a></nav><span class="dr-hcode" id="dr-hcode" hidden><span class="dr-hcl">CODE: </span><b id="dr-code"></b></span><button type="button" class="dr-new" id="dr-new" title="Start a new game" hidden>NEW</button></div></header>
 <main id="dr-main">
   <section id="dr-enter">
     <div class="mc-hero">
@@ -196,7 +199,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '34';
+  var VERSION = '35';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -208,7 +211,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   }
 
   var current = null; // { p } the game being played
-  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); $('#dr-nb').hidden = $('#dr-hcode').hidden = id !== '#dr-game-wrap'; scrollTo(0, 0); }
+  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); $('#dr-nb').hidden = $('#dr-hcode').hidden = $('#dr-new').hidden = id !== '#dr-game-wrap'; scrollTo(0, 0); }
 
   // Which game this browser tab is on (sessionStorage lasts for the tab, so a reload keeps it).
   function tabGame(code) {
@@ -255,6 +258,8 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     Director.registered[p.prefix].mount(fresh, p.code, opp, { name: myName() });
     show('#dr-game-wrap');
   }
+
+  $('#dr-new').onclick = function () { var b = $('#dr-board'); if (b.newGame) b.newGame(); };
 
   function pick() {
     tabGame('');

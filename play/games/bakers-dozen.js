@@ -43,16 +43,16 @@
   // so the same moment always reads the same after a reload. The seeker scores the marked numbers and
   // the hider the rest, so a hiding opponent wants you to find it fast and a seeking one hopes to miss.
   var SAY = {
-    hiding: ['I have hidden a number. Please find it fast: every miss is points for you.',
-      'Number hidden. Find it quickly, I beg you. Every wrong guess pays you.',
-      'I have tucked a number somewhere in this pile. The sooner you find it, the happier I am.'],
-    miss: ['Not {n}. That is {n} points for you. Ouch.', 'Nope, not {n}. And you just got paid for it. Hurry up.', '{n}? Wrong, and profitable. For you.',
-      'Not {n}. Every miss is money in your pocket, and I am not enjoying it.', 'Not {n}. Please find it soon. My points are leaking.', 'No. {n} is just a number I now owe you.'],
-    found: ['You found it. {n}. Early! Everything you did not mark is mine.', 'Found it! {n}. Lovely and quick. The rest of the pile is mine.', 'Yes, {n}. Thank you for being so efficient.'],
-    yourTurn: ['Your turn to hide. I will take my sweet time finding it. I won\'t look. I don\'t have eyes.',
-      'You hide this time. Then I will come find it, slowly and profitably.'],
-    call: ['I will take {n}. Please say no.', '{n}, please. Tell me it is not your number.', 'Let\'s try {n}. Hoping to miss.', 'I mark {n}. Be honest, and be wrong.', 'Hmm. {n}. Not {n}, I hope?'],
-    gotYou: ['You hid {n}. Found it. I was rather enjoying the misses.', '{n}. Found you. A bit soon for my liking.', 'There it is, {n}. I would have looked a while longer, honestly.']
+    hiding: ['Number hidden. Find it fast: every miss is points for you.',
+      'I hid one. Find it quickly, every wrong guess pays you.',
+      'Hidden. The sooner you find it, the happier I am.'],
+    miss: ['Not {n}. That is {n} points for you.', 'Nope, not {n}. You just got paid for it.', '{n}? Wrong, and profitable. For you.',
+      'Not {n}. My points are leaking.', 'No. {n} is just a number I now owe you.'],
+    found: ['You found it: {n}. Everything you did not mark is mine.', 'Found it! {n}. The rest of the pile is mine.', 'Yes, {n}. Thank you for being so efficient.'],
+    yourTurn: ['Your turn to hide. I won\'t peek, and my guesses are random.',
+      'You hide this time. I won\'t look, my guesses are random.'],
+    call: ['I will take {n}. Please say no.', '{n}, please. Tell me it is not your number.', 'Let\'s try {n}. Hoping to miss.', 'I mark {n}. Be honest, and be wrong.'],
+    gotYou: ['You hid {n}. Found it. I was enjoying the misses.', '{n}. Found you. A bit soon for my liking.', 'There it is, {n}. I would have looked longer.']
   };
   var LINES = null; // the chosen opponent's own lines (opp.lines in /play/opponents.js) win over SAY
   function say(key, seed, n) {
@@ -61,13 +61,8 @@
   }
   // Round 1: the opponent explains the game, and the coin toss, before the first hunt.
   function intro(name, youFirst) {
-    return youFirst
-      ? name + ', here is the game. I tossed a coin and you won, so you are Player 1 and you hide first. ' +
-        'You hide a number from 1 to 13 in this pile of doughnuts and I hunt for it one doughnut at a time. ' +
-        'Every doughnut I cross out is points for me and every one I skip is points for you, so you want me to find it fast. Next round we swap. First to 300 wins.'
-      : name + ', here is the game. I tossed a coin and I won, so I am Player 1 and I hide first. ' +
-        'I hide a number from 1 to 13 in this pile of doughnuts and you hunt for it one doughnut at a time. ' +
-        'Every doughnut you cross out is points for you and every one you skip is points for me, so I want you to find it fast. Next round we swap. First to 300 wins.';
+    return name + ', I tossed a coin and ' + (youFirst ? 'you won, so you hide first. ' : 'I won, so I hide first. ') +
+      'The hidden number is 1 to 13. Each doughnut crossed out scores for the seeker. First to 300 wins.';
   }
 
   var sum = function (a) { return a.reduce(function (s, n) { return s + n; }, 0); };
@@ -180,44 +175,42 @@
     // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
     // Everything the opponent tells you is in the bubble. The button sits in the round card's header.
-    function oppBox(line) {
-      return '<aside class="dr-opp" aria-label="Your opponent"><div class="dr-opp-id">' +
+    function oppBox(line, role) {
+      return '<aside class="dr-opp" aria-label="' + role + '"><div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
-        '<div><span>YOUR OPPONENT</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
+        '<div><span>' + role.toUpperCase() + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
         '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p></aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
       var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
-      // Plain game information, no persona flavor (Kevin, 2026-11-29). The opponent's own lines in
-      // /play/opponents.js and SAY above are kept for later but not shown.
+      // Plain game information, no persona flavor, kept short so the opening fits a laptop screen
+      // (Kevin, 2026-11-29). The opponent's own lines in /play/opponents.js and SAY above are kept for later but not shown.
       if (!youHide) {
         // The opponent hides, you seek: mark a doughnut on paper, then tap it here.
         if (!x.done) {
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
-          line = opening ? NAME + ', I won the coin toss, so I am Player 1 and I hide first. I have hidden a number from 1 to 13. ' +
-              'Find it: mark a doughnut on your page, then tap the same one here. Every doughnut you mark is points for you, and every one you leave is points for me.'
-            : x.marks.length ? 'Not ' + miss + '. Mark another doughnut on your page, then tap the same one here.'
-            : 'I have hidden a number from 1 to 13. Mark a doughnut on your page, then tap the same one here.';
+          line = opening ? NAME + ', I won the coin toss, so I hide first. I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here. Each one you mark scores for you; each one you leave scores for me.'
+            : x.marks.length ? 'Not ' + miss + '. Mark another doughnut on your page, then tap it here.'
+            : 'I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here.';
         } else {
-          line = 'Yes, ' + secret(r) + ' was my number. Write ' + secret(r) + ' on your HIDDEN NUMBERS strip and copy the scores from the box below.';
+          line = 'Yes, ' + secret(r) + ' was my number.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = (opening ? NAME + ', you won the coin toss, so you are Player 1 and you hide first. Every doughnut I mark is points for me, and every one I leave is points for you. ' : 'Your turn to hide. ') +
-          'Pick a number from 1 to 13 and write it on your HIDDEN NUMBERS strip. Tap that doughnut here, then press HIDE IT. ' +
-          'This is only for keeping score: I can\'t see your number, and my guesses are random.';
+        line = (opening ? NAME + ', you won the coin toss, so you hide first. ' : 'Your turn to hide. ') +
+          'Tap a number from 1 to 13, then press HIDE IT. I won\'t peek, and my guesses are random.';
         acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>HIDE IT' + (pickN ? ' (' + pickN + ')' : '') + '</button>';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
-          line = 'I guess ' + last + '. That is not your number, so mark ' + last + ' on your page. Press NEXT GUESS for my next guess.';
+          line = 'I guess ' + last + '. Not your number, so mark ' + last + ' on your page. Press NEXT GUESS for my next one.';
           acts = '<button type="button" class="nb-btn solid big" data-act="guess">NEXT GUESS</button>';
         } else {
-          line = 'I guess ' + last + '. That is your number. Mark it on your page and copy the scores from the box below.';
+          line = 'I guess ' + last + '. That is your number.';
         }
       }
       if (x.done) {
@@ -228,12 +221,12 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = '<div class="dr-stage">' + oppBox(line) +
+      root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider') +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
+        '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
-        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) +
-        '<div class="dr-foot"><span></span><button type="button" class="dr-link" data-act="reset">' + (WORD ? 'Start a new game' : 'Start this page over') + '</button></div>';
+        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
@@ -244,6 +237,11 @@
       if (g === x.hid || x.marks.length === 13) x.done = true;
     }
 
+    // The header's NEW button (play/index.html) calls this.
+    root.newGame = function () {
+      if (!confirm(WORD ? 'Start a new game? This one will be forgotten.' : 'Start this page over from round 1? The scores here will be cleared.')) return;
+      state = fresh(); code = state.seed; pickN = 0; save(); render();
+    };
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b || b.disabled) return;
@@ -257,7 +255,6 @@
         case 'hide': if (!pickN) return; x.hid = pickN; pickN = 0; guess(r); break;
         case 'guess': guess(r); break;
         case 'next': state.round = r + 1; pickN = 0; break;
-        case 'reset': if (!confirm(WORD ? 'Start a new game? I will forget this one ever happened.' : 'Start this page over from round 1? The scores here will be cleared.')) return; state = fresh(); code = state.seed; pickN = 0; break;
         case 'new': state = fresh(); code = state.seed; pickN = 0; break;
         default: return;
       }
