@@ -69,7 +69,7 @@
   var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function mount(el, pageCode, opp, opts) {
-    var OPP = esc((opp && opp.short) || 'Mission Control');
+    var OPP = esc((opp && opp.short) || 'Your opponent');
     var NAME = esc(String((opts && opts.name) || '').trim() || 'You');
     LINES = (opp && opp.lines) || null;
     var KEY = 'director:' + pageCode;
@@ -158,7 +158,11 @@
           '<tbody><tr><th class="l"><div>' + badge(w) + '<span>' + nm(w) + '</span></div></th>' + cells + '</tr></tbody></table>';
       });
       return '<div class="dr-score"><div class="sc-scroll">' + run + '</div>' +
-        '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
+        '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p>' +
+        // Mission Control, the code and NEW GAME live here, at the foot of the scores, like the code on the
+        // paper page (Kevin, 2026-11-29: no Mission Control bar any more).
+        '<div class="dr-mc"><span><b>MISSION CONTROL</b> <i>&middot;</i> CODE: ' + esc(Director.pretty(pageCode)) + '</span>' +
+        '<button type="button" class="nb-btn" data-act="newgame">NEW GAME</button></div></div>';
     }
 
     // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
@@ -237,7 +241,7 @@
       if (g === x.hid || x.marks.length === 13) x.done = true;
     }
 
-    // The header's NEW button (play/index.html) calls this.
+    // The NEW GAME button in the score box calls this.
     root.newGame = function () {
       if (!confirm(WORD ? 'Start a new game? This one will be forgotten.' : 'Start this page over from round 1? The scores here will be cleared.')) return;
       state = fresh(); code = state.seed; pickN = 0; save(); render();
@@ -256,6 +260,7 @@
         case 'guess': guess(r); break;
         case 'next': state.round = r + 1; pickN = 0; break;
         case 'new': state = fresh(); code = state.seed; pickN = 0; break;
+        case 'newgame': root.newGame(); return;
         default: return;
       }
       save(); render();
