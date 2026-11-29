@@ -30,7 +30,7 @@
   function secret(game) {
     var rows = '<li class="g">Game ' + esc(game) + '</li>';
     for (var r = 1; r <= ROUNDS; r++) rows += '<li>Round ' + r + '<div><u></u><u></u><u></u><u></u></div></li>';
-    return '<div class="bc-sec"><i class="bc-scissors" aria-hidden="true">&#9986;</i><span class="bc-fold" aria-hidden="true">FOLD</span><h3>Secret codes</h3>' +
+    return '<div class="bc-sec"><i class="bc-scissors" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></i><span class="bc-fold" aria-hidden="true">FOLD</span><h3>Secret codes</h3>' +
       '<p>Cut the dotted top, write your code, fold the strip behind the page.</p><ol>' + rows + '</ol></div>';
   }
   function run() {

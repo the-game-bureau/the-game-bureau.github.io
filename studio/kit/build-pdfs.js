@@ -18,6 +18,7 @@
 //                        (picked in the studio's Sampler tab). See SAMPLER_PARTS below.
 // The game pages come from game.json "pages": contents.html's game sheet (the default), a link (a PDF,
 // Google file or web page, printed print.sheets times) or a generator's saved edition (each sheet once).
+// Everything between the covers (rules, scoring and game pages) prints in black and white; see mono.css.
 // Everything renders to a temp folder first; pdf/ is only touched when every check passes.
 const path = require('path');
 const fs = require('fs');
@@ -69,6 +70,11 @@ function gameSource(g) {
   return { source: 'html' };
 }
 
+// Game pages print in black and white (Kevin, 2026-11-29), like the notebook's own inside pages:
+// generator and linked web pages get mono.css and class pk-mono too. game.json print.color: true opts out.
+const MONO_CSS = fs.readFileSync(path.join(__dirname, 'mono.css'), 'utf8');
+let MONO = true; // set per notebook in build()
+
 // A page's print output as a PDF, sized by its own @page rule. Waits for data-ready when the page sets it.
 async function renderUrl(browser, url, size, ready) {
   const page = await browser.newPage();
@@ -76,6 +82,10 @@ async function renderUrl(browser, url, size, ready) {
   await page.emulateMedia({ media: 'print' });
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
   if (ready) await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 30000 });
+  if (MONO) {
+    await page.addStyleTag({ content: MONO_CSS });
+    await page.evaluate(() => document.documentElement.classList.add('pk-mono'));
+  }
   const err = await page.evaluate(() => document.body.dataset.ready === 'error' && (document.body.dataset.error || 'the page could not draw its sheets'));
   if (err) throw new Error(url + ': ' + err);
   const buf = await page.pdf(size ? { width: size[0] + 'in', height: size[1] + 'in', printBackground: true } : { preferCSSPageSize: true, printBackground: true });
@@ -128,6 +138,7 @@ async function build(browser, base, folder) {
   if (!PAPER[P.paper]) P.paper = 'white';
   if (P.spinePerPage == null) P.spinePerPage = PAPER[P.paper];
   const [W, H] = P.trim;
+  MONO = P.color !== true;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-' + slug + '-'));
 
   async function render(file, query) {
