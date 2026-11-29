@@ -759,6 +759,20 @@
     if (v && typeof v === 'object') { Object.keys(v).forEach(k => { v[k] = movePaths(v[k], from, to); }); return v; }
     return v;
   }
+  // Waits (up to about 5 minutes) until thegamebureau.com serves <folder>/game.json from this commit's
+  // deploy, so pages opened next find their pictures. Gives up quietly: the pictures then appear on reload.
+  async function waitLive(folder, sha, msg) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 5 * 60000) {
+      try {
+        const r = await fetch('/' + folder + '/game.json?live=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) { const g = await r.json().catch(() => null); if (g && g.slug === folder) return true; }
+      } catch (e) { /* not yet */ }
+      updateBar(msg + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)…', 'ok');
+      await new Promise(res => setTimeout(res, 4000));
+    }
+    return false;
+  }
   async function moveTo(to) {
     if (!GH.token()) { updateBar('Moving needs the one-time setup first. Open <a href="#connect">Connect</a>.', 'bad'); return; }
     if (changed() || serverKey) { updateBar('Publish (or DISCARD) your changes first, then change the address.', 'bad'); return; }
@@ -787,9 +801,10 @@
               out.push({ path: to + '/' + rel, text: JSON.stringify(ed, null, 2) + '\n' });
             } else out.push({ path: to + '/' + rel, sha: f.sha });
           } else {
-            // The PDFs are named after the folder (<folder>.pdf, <folder>-sampler.pdf ...): rename them so
-            // the game page's links work until the rebuild writes new ones.
-            const nrel = rel.replace(new RegExp('^pdf/' + FOLDER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(-[a-z]+)?\\.pdf$)'), 'pdf/' + to);
+            // The PDFs and the Kindle files are named after the folder (<folder>.pdf, <folder>-sampler.pdf,
+            // <folder>-kindle.epub, <folder>-kindle-cover.jpg ...): rename them so the game page's links
+            // work until the rebuild writes new ones, and no old-named copy is left behind.
+            const nrel = rel.replace(new RegExp('^pdf/' + FOLDER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(-sampler|-contents|-cover|-kindle|-kindle-cover)?\\.(pdf|epub|jpg)$)'), 'pdf/' + to);
             out.push({ path: to + '/' + nrel, sha: f.sha });
           }
         }
@@ -803,9 +818,20 @@
         if (old !== FOLDER && (!own.length || own.some(f => !/^(index|rules)\.html$/.test(f.path.slice(old.length + 1))))) return; // reused by something else
         out.push({ path: old + '/index.html', text: forwardPage('/' + to + '/', g.title) }, { path: old + '/rules.html', text: forwardPage('/' + to + '/rules.html', g.title) });
       });
+      // Mission Control (/play/director.js) finds a game's header, colours and pictures by its folder:
+      // point it at the new one in the same commit.
+      const dir = all.find(f => f.path === 'play/director.js');
+      if (dir) {
+        const t = await GH.readBlobText(dir.sha), q = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const nt = t.replace(new RegExp("(folder:\\s*)(['\"])" + q(FOLDER) + '\\2', 'g'), "$1$2" + to + '$2');
+        if (nt !== t) out.push({ path: 'play/director.js', text: nt });
+      }
       const commit = await GH.commit(out, 'Move ' + g.title + ' from /' + FOLDER + '/ to /' + to + '/', m => updateBar(esc(m)), null, { newFolder: to });
       clearDraft(); leaving = true;
       try { sessionStorage.setItem(PDFWATCH, JSON.stringify({ sha: commit.sha, folder: to, t0: Date.now() })); } catch (e) { /* blocked */ }
+      // The website takes a minute or two to put up the new folder. Opening the studio there sooner shows
+      // every picture broken, so wait until the site serves the moved game.json.
+      await waitLive(to, commit.sha, 'Moved. The website is copying the pictures to thegamebureau.com/' + esc(to) + '/');
       updateBar('Moved. Opening it at its new address…', 'ok');
       location.replace('/studio/?game=' + encodeURIComponent(to) + '#content');
     } catch (e) { busy(false); updateBar('Not moved: ' + esc(e.message), 'bad'); }
@@ -843,6 +869,7 @@
       Object.keys(pendingB64).forEach(p => { delete pendingB64[p]; });
       clearDraft();
       if (serverKey) await GH.writeDrafts([{ key: serverKey, delete: true }], 'Published ' + game.title + ', so drop its saved draft').catch(() => {});
+      await waitLive(slug, commit.sha, 'Published. The website is putting up thegamebureau.com/' + esc(slug) + '/');
       updateBar('Published. Opening ' + esc(game.title) + '…', 'ok');
       leaving = true; location.replace('/studio/?game=' + encodeURIComponent(slug) + '#colors');
     } catch (e) {
