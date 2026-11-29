@@ -212,7 +212,7 @@
         if (!x.done) {
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
-          line = opening ? 'I won the coin toss, so I\'m the hider. You\'re the seeker. Click on doughnuts until you find the one I filled. Each one you mark that isn\'t mine, scores for you; each one you leave scores for me, so technically, you want to avoid the filled doughnut as long as possible.'
+          line = opening ? 'I won the coin toss, so I filled a doughnut. You\'re the seeker. Bite doughnuts until you find the one I filled. Each one you bite that isn\'t filled, scores for you; each one you don\'t bite scores for me, so technically, you want to avoid the filled doughnut as long as possible.'
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I filled a doughnut. Take bites until you find it.';
         } else {
