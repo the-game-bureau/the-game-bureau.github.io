@@ -195,6 +195,7 @@
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
+    function pts(n) { return n + (n === 1 ? ' point' : ' points'); }
     var biteTimer = 0;
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -216,7 +217,8 @@
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I filled a doughnut. Take bites until you find it.';
         } else {
-          line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.';
+          line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.' +
+            (points(r) ? ' ' + pts(points(r).you) + ' for you and ' + pts(points(r).opp) + ' for me.' : '');
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
