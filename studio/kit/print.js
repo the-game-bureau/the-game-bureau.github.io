@@ -199,7 +199,11 @@
         .replace(/\{\{(steps|specs|description|image|qr)\}\}/g, (x, k) => html[k])
         .replace(/\{\{(title|subtitle|tagline|url|price|sheets|kicker|stepsHeading)\}\}/g, (x, k) => NB.esc(vars[k]));
       if (document.body.dataset.page === 'cover') await layoutCover(g);
-      else await layoutContents(g);
+      else {
+        // Inside pages are black and white (mono.css), unless game.json print.color is true. Covers keep their colours.
+        if (g.print.color !== true) document.documentElement.classList.add('pk-mono');
+        await layoutContents(g);
+      }
       if (q.has('pdf')) document.body.classList.add('pk-pdf');
       await document.fonts.ready;
       await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
