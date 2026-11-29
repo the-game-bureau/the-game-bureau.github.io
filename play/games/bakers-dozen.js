@@ -268,5 +268,5 @@
     render();
   }
 
-  Director.register('BD', { mount: mount, hidden: hidden, seekOrder: seekOrder });
+  Director.register('BD', { mount: mount, hidden: hidden, seekOrder: seekOrder, brand: BRAND });
 })();

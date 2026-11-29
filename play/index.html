@@ -195,7 +195,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '48';
+  var VERSION = '49';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -213,6 +213,12 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   // game.json, so it has the game's colours and the very same buttons and labels. It shows once a code is in
   // (name, opponent and game screens), in place of the plain bar. The game's website footer, the same one
   // every page of its site has, shows at the bottom on those screens too (Kevin, 2026-11-29).
+  // Once a code is in, the whole page (name, opponent and game screens) takes the game's colours, the same
+  // ones its game screen uses (the game file's brand). The code screen keeps Mission Control's (Kevin, 2026-11-29).
+  function colors() {
+    var g = screen !== '#dr-enter' && current && Director.registered[current.p.prefix], b = g && g.brand, st = document.documentElement.style;
+    ['brand', 'accent', 'paper', 'ink'].forEach(function (k) { if (b && b[k]) st.setProperty('--' + k, b[k]); else st.removeProperty('--' + k); });
+  }
   var bars = {}; // folder -> { h: header element, f: footer element }, once built
   function kit() {
     if (window.NB && NB.header) return Promise.resolve();
@@ -250,7 +256,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       gameBar();
     }).catch(function () { delete bars[folder]; }); // no header: the plain bar stays
   }
-  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); screen = id; gameBar(); scrollTo(0, 0); }
+  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); screen = id; gameBar(); colors(); scrollTo(0, 0); }
 
   // Which game this browser tab is on (sessionStorage lasts for the tab, so a reload keeps it).
   function tabGame(code) {
