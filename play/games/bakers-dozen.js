@@ -229,7 +229,7 @@
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
           line = opening ? 'I won the coin toss, so I filled a doughnut. You\'re the seeker. <b>Bite doughnuts until you find the one I filled.</b> Each one you bite scores for you, filled one included; each one you don\'t bite scores for me, so technically, you want to avoid the filled doughnut as long as possible.'
-            : x.marks.length ? miss + ' is not the filled doughnut. <b>Keep seeking.</b>'
+            : x.marks.length ? miss + ' is not the filled doughnut. <b>Keep biting.</b>'
             : lead + 'I filled a doughnut. <b>Take bites until you find it.</b>';
         } else {
           line = 'Yes, I put filling in doughnut ' + secret(r) + ' and you found it in ' + tries(x.marks.length) + '.' + result(points(r));
