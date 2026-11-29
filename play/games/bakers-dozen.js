@@ -233,8 +233,6 @@
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider') +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
         '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
-        '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
-        '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
         towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) + mcBox();
     }
 
