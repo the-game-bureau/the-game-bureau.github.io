@@ -11,6 +11,9 @@
 //                        of print.padTo. Only the cover has bleed. Keep everything inside at least
 //                        .25in from the page edge, KDP's minimum outside margin without bleed.
 //   <slug>.pdf           print-at-home copy at trim size: front, rules, contents, back.
+//   <slug>-kindle.epub   Kindle eBook (EPUB 3, reflowable): cover, rules, a look at a game page and
+//                        where to get pages to write on. See epub.js.
+//   <slug>-kindle-cover.jpg  the eBook cover, which KDP takes as its own upload.
 //   <slug>-sampler.pdf   free sampler at trim size: the parts game.json "sampler" lists, in that order
 //                        (picked in the studio's Sampler tab). See SAMPLER_PARTS below.
 // The game pages come from game.json "pages": contents.html's game sheet (the default), a link (a PDF,
@@ -20,6 +23,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const http = require('http');
+const { buildEpub } = require('./epub');
 const { chromium } = require('playwright');
 const { PDFDocument } = require('pdf-lib');
 
@@ -317,6 +321,13 @@ async function build(browser, base, folder) {
     thumbs[key] = list.map(f => 'pdf/thumbs/' + f);
   }
 
+  // Kindle eBook (EPUB 3): cover, rules as reflowing text, a game page to look at, and where to get
+  // pages to write on. See epub.js.
+  const sheetSrc = src.source === 'generator' && src.edition
+    ? { url: base + '/studio/generators/' + src.generator + '/?pdf=1&first=' + (before + lead + 1) + '&edition=' + encodeURIComponent(String(src.edition).replace(/^\/+/, '')), selector: '.bs-page' }
+    : src.source === 'html' ? { url: base + '/' + folder + '/contents.html?pdf=1&bleed=0&only=game&repeat=1', selector: '.page' } : null;
+  const kindle = await buildEpub({ browser, base, folder, g, site: 'thegamebureau.com/' + slug, sheet: sheetSrc, playCode: g.play || '' });
+
   const out = path.join(dir, 'pdf');
   fs.mkdirSync(out, { recursive: true });
   for (const f of fs.readdirSync(out)) if (/^preview-\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(out, f));
@@ -328,10 +339,13 @@ async function build(browser, base, folder) {
   fs.writeFileSync(path.join(out, slug + '-contents.pdf'), contents);
   fs.writeFileSync(path.join(out, slug + '.pdf'), full);
   fs.writeFileSync(path.join(out, slug + '-sampler.pdf'), sampler);
+  fs.writeFileSync(path.join(out, slug + '-kindle.epub'), kindle.epub);
+  fs.writeFileSync(path.join(out, slug + '-kindle-cover.jpg'), kindle.cover);
   // A small record the admin page reads to show what was built.
   fs.writeFileSync(path.join(out, 'build.json'), JSON.stringify({
     built: new Date().toISOString(), trim: [W, H], bleed: P.bleed, interiorBleed: 0, paper: P.paper, spine,
     pages: { contents: pages, blanksAdded: blanks, printAtHome: fullCount, sampler: samplerCount },
+    kindle: { epub: slug + '-kindle.epub', cover: slug + '-kindle-cover.jpg' },
     previews: shots.map(f => 'pdf/' + f),
     thumbs,
   }, null, 2) + '\n');
