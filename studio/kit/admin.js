@@ -2470,7 +2470,7 @@
           '<p class="ad-help">The notebook\'s website shows a PLAY button first in its header and footer, linking here.' + (unsaved() ? ' Save and publish to put it on the site.' : '') + '</p>';
       } else {
         box.innerHTML = '<p><span class="nb-btn" aria-disabled="true" style="opacity:.45;pointer-events:none">PLAY</span></p><p class="ad-help">' +
-          (D ? 'This notebook doesn\'t have a Mission Control game code yet.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>' +
+          (D ? 'This notebook doesn\'t have a Mission Control game code yet. The PLAY button on its website says "coming soon" until it has one.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>' +
           // A game word suggested with the notebook (game.json missionControl, from Make a notebook with an AI).
           (draft.game.missionControl && draft.game.missionControl.word ? '<p class="ad-help">Suggested game word: <b>' + esc(draft.game.missionControl.word) + '</b>' +
             (draft.game.missionControl.words && draft.game.missionControl.words.length ? ', with page words ' + esc(draft.game.missionControl.words.slice(0, 12).join(', ')) + (draft.game.missionControl.words.length > 12 ? ' and more' : '') : '') +
