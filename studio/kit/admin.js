@@ -2244,7 +2244,10 @@
       match: /^tic-tac-toe-/ },
     { path: 'bakers-dozen', title: "Baker's Dozen pages",
       about: "Letter-size pages of Baker's Dozen: one game per page, seven rounds, each a tower of 13 numbered doughnuts with room for scores, plus a fold-back strip for the hidden numbers.",
-      match: /^bakers-dozen-/ }
+      match: /^bakers-dozen-/ },
+    { path: 'bulls-and-cows', title: 'Bulls and Cows pages',
+      about: 'Letter-size pages of Bulls and Cows: one game per page, four rounds of up to ten guesses with bulls and cows, points, an answer key, and a fold-back strip for the secret codes.',
+      match: /^bulls-and-cows-/ }
   ];
 
   // ---------- tab: Game (Pages) ----------
