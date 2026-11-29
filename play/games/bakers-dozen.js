@@ -190,41 +190,41 @@
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
       var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
+      // Plain game information, no persona flavor (Kevin, 2026-11-29). The opponent's own lines in
+      // /play/opponents.js and SAY above are kept for later but not shown.
       if (!youHide) {
         // The opponent hides, you seek: mark a doughnut on paper, then tap it here.
         if (!x.done) {
           mode = 'seek';
-          line = opening ? intro(NAME, false) : x.marks.length ? say('miss', code + r + ':' + x.marks.length, x.marks[x.marks.length - 1]) : NAME + '. ' + say('hiding', code + r);
-          line += ' Mark a doughnut on your page, then tap the same one here.';
+          var miss = x.marks[x.marks.length - 1];
+          line = opening ? NAME + ', I won the coin toss, so I am Player 1 and I hide first. I have hidden a number from 1 to 13. ' +
+              'Find it: mark a doughnut on your page, then tap the same one here. Every doughnut you mark is points for you, and every one you leave is points for me.'
+            : x.marks.length ? 'Not ' + miss + '. Mark another doughnut on your page, then tap the same one here.'
+            : 'I have hidden a number from 1 to 13. Mark a doughnut on your page, then tap the same one here.';
         } else {
-          line = say('found', code + r, secret(r));
-          line += ' Write my number, ' + secret(r) + ', on your HIDDEN NUMBERS strip and copy the scores from the box below.';
+          line = 'Yes, ' + secret(r) + ' was my number. Write ' + secret(r) + ' on your HIDDEN NUMBERS strip and copy the scores from the box below.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = opening ? intro(NAME, true) : NAME + '. ' + say('yourTurn', code + r);
-        line += ' Tap the doughnut with your hidden number, then HIDE IT, and write it on your HIDDEN NUMBERS strip. It is only for keeping score: I can\'t see it, and my guesses are random.';
+        line = (opening ? NAME + ', you won the coin toss, so you are Player 1 and you hide first. Every doughnut I mark is points for me, and every one I leave is points for you. ' : 'Your turn to hide. ') +
+          'Pick a number from 1 to 13 and write it on your HIDDEN NUMBERS strip. Tap that doughnut here, then press HIDE IT. ' +
+          'This is only for keeping score: I can\'t see your number, and my guesses are random.';
         acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>HIDE IT' + (pickN ? ' (' + pickN + ')' : '') + '</button>';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
-          line = say('call', code + r + ':' + x.marks.length, last);
-          line += ' It is not yours, so mark ' + last + ' on your page.';
+          line = 'I guess ' + last + '. That is not your number, so mark ' + last + ' on your page. Press NEXT GUESS for my next guess.';
           acts = '<button type="button" class="nb-btn solid big" data-act="guess">NEXT GUESS</button>';
         } else {
-          line = say('gotYou', code + r, last);
-          line += ' Mark it on your page and copy the scores from the box below.';
+          line = 'I guess ' + last + '. That is your number. Mark it on your page and copy the scores from the box below.';
         }
       }
       if (x.done) {
         if (won === r) {
           var t = totals(r);
-          line = t.you > t.opp ? (LINES && LINES.lose ? esc(LINES.lose) : 'Write it down before I ask for a recount.')
-            : t.you < t.opp ? (LINES && LINES.win ? esc(LINES.win) : 'Write it down while I take a small bow.')
-            : 'A tie. Let\'s call it character building.';
           var sc = t.you >= t.opp ? NAME + ' ' + t.you + ', ' + OPP + ' ' + t.opp : OPP + ' ' + t.opp + ', ' + NAME + ' ' + t.you;
-          line += ' <b class="dr-win">Final score: ' + sc + '.</b> Copy the scores from the box below.';
+          line += ' <b class="dr-win">Game over. Final score: ' + sc + '.</b>';
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
