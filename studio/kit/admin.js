@@ -752,9 +752,18 @@
   }
   const forwardPage = (to, title) => '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>' + esc(title) + ' has moved</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="' + esc(to) + '">\n' +
     '<meta http-equiv="refresh" content="0;url=' + esc(to) + '">\n<script>location.replace(' + JSON.stringify(to) + ' + location.search + location.hash)</script>\n</head>\n<body><p>' + esc(title) + ' has moved to <a href="' + esc(to) + '">' + esc(to) + '</a>.</p></body>\n</html>\n';
-  // Every string in game.json that is a path into the old folder, moved to the new one.
+  // The web address written out in text: "thegamebureau.com/<old>" (in the rules, on the pages, by a
+  // QR code) and links "/<old>/..." become the new address. Other folders that only start the same
+  // ("/studio/generators/<old>/", "thegamebureau.com/<old>-two") are left alone.
+  function moveText(t, from, to) {
+    const f = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return String(t)
+      .replace(new RegExp('(' + GH.SITE.replace(/\./g, '\\.') + '/)' + f + '(?![a-z0-9_-])', 'gi'), '$1' + to)
+      .replace(new RegExp('(^|[\\s"\'(=])/' + f + '(?=/|["\'\\s)?#]|$)', 'g'), '$1/' + to);
+  }
+  // Every string in game.json that is a path into the old folder, or names its address, moved to the new one.
   function movePaths(v, from, to) {
-    if (typeof v === 'string') return v.startsWith(from + '/') ? to + v.slice(from.length) : v.startsWith('/' + from + '/') ? '/' + to + v.slice(from.length + 1) : v;
+    if (typeof v === 'string') return moveText(v.startsWith(from + '/') ? to + v.slice(from.length) : v.startsWith('/' + from + '/') ? '/' + to + v.slice(from.length + 1) : v, from, to);
     if (Array.isArray(v)) return v.map(x => movePaths(x, from, to));
     if (v && typeof v === 'object') { Object.keys(v).forEach(k => { v[k] = movePaths(v[k], from, to); }); return v; }
     return v;
@@ -798,8 +807,14 @@
             if (nb && nb.folder === FOLDER) {
               nb.folder = to;
               if (String(nb.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') === GH.SITE + '/' + FOLDER) nb.url = GH.SITE + '/' + to;
-              out.push({ path: to + '/' + rel, text: JSON.stringify(ed, null, 2) + '\n' });
-            } else out.push({ path: to + '/' + rel, sha: f.sha });
+              out.push({ path: to + '/' + rel, text: moveText(JSON.stringify(ed, null, 2) + '\n', FOLDER, to) });
+            } else if (moveText(t, FOLDER, to) !== t) out.push({ path: to + '/' + rel, text: moveText(t, FOLDER, to) });
+            else out.push({ path: to + '/' + rel, sha: f.sha });
+          } else if (/\.(md|html?|css|js|json|txt|svg)$/i.test(rel) && !/^pdf\//.test(rel)) {
+            // Text the notebook prints or shows (the rules, cover, pages, sampler) names its address:
+            // "visit thegamebureau.com/<old>" becomes the new address.
+            const t = await GH.readBlobText(f.sha), nt = moveText(t, FOLDER, to);
+            out.push(nt !== t ? { path: to + '/' + rel, text: nt } : { path: to + '/' + rel, sha: f.sha });
           } else {
             // The PDFs and the Kindle files are named after the folder (<folder>.pdf, <folder>-sampler.pdf,
             // <folder>-kindle.epub, <folder>-kindle-cover.jpg ...): rename them so the game page's links

@@ -56,7 +56,7 @@
 
 <h2>Bot opponent</h2>
 
-<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. It will make codes for you to crack, and crack yours. Scan the QR code on your game page, or visit <strong>thegamebureau.com/bulls-and-cows</strong> and press PLAY.</p>
+<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. It will make codes for you to crack, and crack yours. Scan the QR code on your game page, or visit <strong>thegamebureau.com/bulls</strong> and press PLAY.</p>
 
 <h2>Strategy</h2>
 
