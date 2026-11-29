@@ -10,7 +10,7 @@
 
 <h2>The game</h2>
 
-<p>You need this notebook and a pencil. Each round has thirteen doughnuts, a baker&rsquo;s dozen, numbered 1 at the bottom to 13 at the top. One player, the hider, secretly fills one of them. The other, the seeker, bites doughnuts one at a time until they find the filled one. Every doughnut the seeker bites scores for the seeker, filled one included, and every doughnut left unbitten scores for the hider. The first player to reach <strong>300 points</strong> wins.</p>
+<p>You need this notebook and a pencil. Each round has thirteen doughnuts, a baker&rsquo;s dozen, numbered 1 at the bottom to 13 at the top. One player, the hider, secretly fills one of them. The other, the seeker, bites doughnuts one at a time until they find the filled one. Each doughnut is worth its number in points. The seeker scores the numbers on every doughnut they bite, filled one included, and the hider scores the numbers left unbitten. The first player to reach <strong>300 points</strong> wins.</p>
 
 <h2>Playing a round</h2>
 
