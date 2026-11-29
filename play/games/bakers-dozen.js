@@ -204,6 +204,13 @@
         if (!root.isConnected || state.round !== r || rd(r).done) return;
         guess(r); save(); render();
       }, 1000);
+      // When you seek and one doughnut is left, it is bitten for you after a beat (Kevin, 2026-11-29).
+      else if (!youHide && !x.done && x.marks.length === 12) biteTimer = setTimeout(function () {
+        var y = rd(r);
+        if (!root.isConnected || state.round !== r || y.done || y.marks.length !== 12) return;
+        for (var n = 1; n <= 13; n++) if (y.marks.indexOf(n) < 0) { y.marks.push(n); if (n === hidden(code, r)) y.done = true; break; }
+        save(); render();
+      }, 1000);
       var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
       // Plain game information, no persona flavor, kept short so the opening fits a laptop screen
