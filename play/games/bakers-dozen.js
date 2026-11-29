@@ -224,7 +224,7 @@
             : x.marks.length ? miss + ' is not the filled doughnut. <b>Keep seeking.</b>'
             : 'I filled a doughnut. <b>Take bites until you find it.</b>';
         } else {
-          line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.' +
+          line = 'Yes, I put filling in doughnut ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.' +
             (points(r) ? ' ' + pts(points(r).you) + ' for you and ' + pts(points(r).opp) + ' for me.' : '');
         }
       } else if (!x.hid) {
@@ -254,6 +254,8 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">START ROUND ' + (r + 1) + '</button>';
       }
+      // Numbers in the bubble are bold (Kevin, 2026-11-29); tags are left alone.
+      line = line.replace(/(<[^>]*>)|(\d+)/g, function (m, tag, d) { return tag || '<b>' + d + '</b>'; });
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
         towerHtml(r, x, mode, pickN) + '<div class="dr-actions">' + (acts || '<span class="nb-btn solid big dr-ghost" aria-hidden="true">&nbsp;</span>') + '</div>' + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
