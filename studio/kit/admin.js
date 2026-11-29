@@ -2289,7 +2289,10 @@
       match: /^bakers-dozen-/ },
     { path: 'bulls-and-cows', title: 'Bulls and Cows pages',
       about: 'Letter-size pages of Bulls and Cows: one game per page, four rounds of up to ten guesses with bulls and cows, points, an answer key, and a fold-back strip for the secret codes.',
-      match: /^bulls-and-cows-/ }
+      match: /^bulls-and-cows-/ },
+    { path: 'treasure-island', title: 'Treasure Island pages',
+      about: 'Letter-size pages of Treasure Island: one game per page, each on its own generated island map, four rounds of burying and digging with hot, warm and cold clues, points, an answer key, and a fold-back strip for where the treasure is buried.',
+      match: /^treasure-island-/ }
   ];
 
   // ---------- tab: Game (Pages) ----------
