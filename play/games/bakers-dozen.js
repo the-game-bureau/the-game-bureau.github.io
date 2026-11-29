@@ -210,14 +210,15 @@
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here.';
         } else {
-          line = 'Yes, ' + secret(r) + ' was my number.';
+          line = 'Yes, I put filling in ' + secret(r) + '. Round over.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
         line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press CHOSEN. I won\'t peek, and my guesses are random.'
           : 'Your turn to hide. Tap a number from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.';
-        acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>CHOSEN</button>';
+        // The button stays hidden until a doughnut is tapped (Kevin, 2026-11-29).
+        acts = pickN ? '<button type="button" class="nb-btn solid big" data-act="hide">HIDE FILLING IN ' + pickN + ', ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '?</button>' : '';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
@@ -233,7 +234,7 @@
           var sc = t.you >= t.opp ? NAME + ' ' + t.you + ', ' + OPP + ' ' + t.opp : OPP + ' ' + t.opp + ', ' + NAME + ' ' + t.you;
           line += ' <b class="dr-win">Game over. Final score: ' + sc + '.</b>';
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
-        } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
+        } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">START ROUND ' + (r + 1) + '</button>';
       }
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
