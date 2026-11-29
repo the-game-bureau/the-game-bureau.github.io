@@ -161,13 +161,13 @@
         '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
     }
 
-    // Its own box under the scores: THE GAME BUREAU · MISSION CONTROL · the game · CODE, and NEW GAME
+    // Its own box under the scores: THE GAME BUREAU · MISSION CONTROL · the game · CODE, centred. NEW GAME
+    // shows in the round header when the game ends (Kevin, 2026-11-29).
     // (Kevin, 2026-11-29: no Mission Control bar any more).
     function mcBox() {
       var dot = ' <i>&middot;</i> ';
       return '<section class="dr-mc"><p>THE GAME BUREAU' + dot + 'MISSION CONTROL' + dot + esc(Director.parse(pageCode).game.name.toUpperCase()) +
-        dot + 'CODE: ' + esc(Director.pretty(pageCode)) + '</p>' +
-        '<button type="button" class="nb-btn" data-act="newgame">NEW GAME</button></section>';
+        dot + 'CODE: ' + esc(Director.pretty(pageCode)) + '</p></section>';
     }
 
     // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
@@ -246,7 +246,7 @@
       if (g === x.hid || x.marks.length === 13) x.done = true;
     }
 
-    // The NEW GAME button in the score box calls this.
+    // Starts the game over (nothing on the page calls it now; kept for a future NEW GAME button).
     root.newGame = function () {
       if (!confirm(WORD ? 'Start a new game? This one will be forgotten.' : 'Start this page over from round 1? The scores here will be cleared.')) return;
       state = fresh(); code = state.seed; pickN = 0; save(); render();
@@ -265,7 +265,6 @@
         case 'guess': guess(r); break;
         case 'next': state.round = r + 1; pickN = 0; break;
         case 'new': state = fresh(); code = state.seed; pickN = 0; break;
-        case 'newgame': root.newGame(); return;
         default: return;
       }
       save(); render();
