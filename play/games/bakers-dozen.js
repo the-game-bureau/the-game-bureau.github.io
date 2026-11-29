@@ -214,7 +214,7 @@
           var miss = x.marks[x.marks.length - 1];
           line = opening ? 'I won the coin toss, so I\'m the hider. You\'re the seeker. Click on doughnuts until you find the one I filled. Each one you mark that isn\'t mine, scores for you; each one you leave scores for me.'
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
-            : 'I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here.';
+            : 'I filled a doughnut. Take bites until you find it.';
         } else {
           line = 'Yes, I put filling in ' + secret(r) + '. Round over.';
         }
@@ -222,7 +222,7 @@
         // You hide: tell the page your number first.
         mode = 'hide';
         line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press HIDE FILLING. I won\'t peek, and my guesses are random.'
-          : 'Your turn to hide. Tap a number from 1 to 13, then press HIDE FILLING. I won\'t peek, and my guesses are random.';
+          : 'Pick a doughnut to fill. I won\'t peek, and my guesses are random.';
         // The button stays hidden until a doughnut is tapped (Kevin, 2026-11-29).
         acts = pickN ? '<button type="button" class="nb-btn solid big" data-act="hide">HIDE FILLING IN ' + pickN + ', ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '?</button>' : '';
       } else {
