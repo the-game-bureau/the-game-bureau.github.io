@@ -329,7 +329,7 @@
   };
 
   // The notebook's game on Mission Control, opened with its game code.
-  NB.playURL = g => '/play/?code=' + encodeURIComponent(g.play);
+  NB.playURL = g => g.play ? '/play/?code=' + encodeURIComponent(g.play) : '/play/';
 
   // ---------- shared header and footer ----------
   // opts (Mission Control's copy of the header): base, the game's folder, so links reach the game's pages;
@@ -345,10 +345,11 @@
     '<nav>' +
     // Order: PLAY, ORDER, SAMPLER, RULES, SHARE (Kevin). RULES shows on every page; on the rules page it is grayed out.
     // It always says RULES (Kevin); the renamable rules button is the one under the free sampler.
-    // PLAY shows only when the game has a Mission Control code (game.json "play", set by the studio's Play
-    // tab). It is then the filled button and ORDER is an outline one (Kevin, 2026-11-29).
-    (g.play ? '<a class="solid nb-play-link" href="' + esc(NB.playURL(g)) + '">PLAY</a>' : '') +
-    '<a' + (g.play ? '' : ' class="solid"') + ' href="./#order">ORDER</a>' +
+    // PLAY is the filled button and ORDER an outline one (Kevin, 2026-11-29). Every notebook has the full
+    // set, new ones too (Kevin, 2026-11-29): PLAY links to the game on Mission Control when it has a code
+    // (game.json "play", set by the studio's Play tab), and until then it says it's coming soon.
+    '<a class="solid nb-play-link" href="' + esc(NB.playURL(g)) + '">PLAY</a>' +
+    '<a href="./#order">ORDER</a>' +
     // The free download: the sampler.
     (g.pdf && g.pdf.free ? '<a class="nb-sampler-link" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'SAMPLER' + '</a>' : '') +
     // On the rules page itself it stays, grayed out (Kevin, 2026-11-29).
@@ -370,6 +371,10 @@
         NB.samplerPop(a.href, g);
       });
     }
+    // With no Mission Control code yet, every PLAY button stays on the page and says it's coming soon.
+    if (!g.play) document.querySelectorAll('a.nb-play-link').forEach(a => {
+      a.addEventListener('click', e => { e.preventDefault(); NB.toast(NB.PLAY_SOON); });
+    });
     // With no order link yet, every ORDER button stays on the page and says it's coming soon.
     if (!NB.orderURL(g, 1)) document.querySelectorAll('a[href="' + (base || './') + '#order"], a[href="#order"]').forEach(a => {
       a.addEventListener('click', e => { e.preventDefault(); NB.toast(NB.SOON); });
@@ -418,6 +423,7 @@
   NB.header = header;
   NB.bindShare = bindShare;
   NB.SOON = 'Coming soon. Printed copies aren\'t on sale yet.';
+  NB.PLAY_SOON = 'Coming soon. This game isn\'t on Mission Control yet.';
   // The footer is a plain copy of the header: the same items in the same order, as word links.
   // Every page of a game's site uses this one footer, and so does Mission Control (/play) once a code
   // is in; opts.base is then the game's folder, so its links reach the game's pages (Kevin, 2026-11-29).
@@ -427,7 +433,7 @@
     '<footer class="nb-foot"><div class="nb-wrap">' +
     '<div class="nb-foot-id"><a href="/">The Game Bureau</a><span class="nb-foot-name">' + esc((g.title || 'The Game Bureau').toUpperCase()) + '</span></div>' +
     '<nav>' +
-    (g.play ? '<a href="' + esc(NB.playURL(g)) + '">PLAY</a>' : '') +
+    '<a class="nb-play-link" href="' + esc(NB.playURL(g)) + '">PLAY</a>' +
     '<a href="./#order">ORDER</a>' +
     (g.pdf && g.pdf.free ? '<a href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">SAMPLER</a>' : '') +
     // RULES is on every page's footer too; on the rules page itself it is grayed out, like the header.
