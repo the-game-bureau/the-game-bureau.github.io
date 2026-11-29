@@ -6,8 +6,10 @@
 // Writes into <game>/pdf/:
 //   <slug>-cover.pdf     front/back cover for the printer: one wraparound spread,
 //                        back + spine + front, with bleed. Spine width grows with page count.
-//   <slug>-contents.pdf  the inside pages for the printer, rules first, with bleed,
-//                        padded with blank pages to a multiple of print.padTo.
+//   <slug>-contents.pdf  the inside pages for the printer, rules first, at trim size with no bleed
+//                        (Amazon KDP's "No bleed" interior), padded with blank pages to a multiple
+//                        of print.padTo. Only the cover has bleed. Keep everything inside at least
+//                        .25in from the page edge, KDP's minimum outside margin without bleed.
 //   <slug>.pdf           print-at-home copy at trim size: front, rules, contents, back.
 //   <slug>-sampler.pdf   free sampler at trim size: the parts game.json "sampler" lists, in that order
 //                        (picked in the studio's Sampler tab). See SAMPLER_PARTS below.
@@ -115,7 +117,12 @@ async function build(browser, base, folder) {
   const slug = path.basename(folder);
   const g = JSON.parse(fs.readFileSync(path.join(dir, 'game.json'), 'utf8'));
   if (g.slug !== slug) throw new Error(folder + '/game.json has slug "' + g.slug + '"; it must match the folder name');
-  const P = Object.assign({ trim: [8.5, 11], bleed: 0.125, spinePerPage: 0.002252, padTo: 2 }, g.print || {});
+  // Spine width per page is Amazon KDP's figure for the paper: game.json print.paper "white" (the
+  // default, black and white ink), "cream", or "color" (premium color). print.spinePerPage still wins.
+  const PAPER = { white: 0.002252, cream: 0.0025, color: 0.002347 };
+  const P = Object.assign({ trim: [8.5, 11], bleed: 0.125, paper: 'white', padTo: 2 }, g.print || {});
+  if (!PAPER[P.paper]) P.paper = 'white';
+  if (P.spinePerPage == null) P.spinePerPage = PAPER[P.paper];
   const [W, H] = P.trim;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nb-' + slug + '-'));
 
@@ -180,10 +187,12 @@ async function build(browser, base, folder) {
     return doc.save();
   }
 
-  // Contents for the printer, padded with blanks.
-  const contentsDoc = await load(await inside(1));
+  // Contents for the printer, padded with blanks. No bleed (Kevin, 2026-11-29: "make studio work for
+  // Amazon"): KDP takes an interior at exactly trim size, or trim plus bleed on three sides only, and
+  // nothing inside our notebooks runs to the edge, so trim size is the one that fits every notebook.
+  const contentsDoc = await load(await inside(0));
   const pad = Math.max(1, P.padTo | 0);
-  const [cw, ch] = [(W + 2 * P.bleed) * 72, (H + 2 * P.bleed) * 72];
+  const [cw, ch] = [W * 72, H * 72];
   let blanks = 0;
   while (contentsDoc.getPageCount() % pad) { contentsDoc.addPage([cw, ch]); blanks++; }
   const pages = contentsDoc.getPageCount();
@@ -262,7 +271,7 @@ async function build(browser, base, folder) {
     if (bad.length) throw new Error(label + ': ' + bad.length + ' page(s) are not ' + w.toFixed(3) + ' x ' + h.toFixed(3) + ' in (got ' + bad[0].map(n => n.toFixed(3)).join(' x ') + ')');
   };
   await expect('Cover', cover, 2 * W + spine + 2 * P.bleed, H + 2 * P.bleed, 0.001);
-  await expect('Contents', contents, W + 2 * P.bleed, H + 2 * P.bleed);
+  await expect('Contents', contents, W, H);
   await expect('Print-at-home', full, W, H);
   await expect('Sampler', sampler, W, H);
   if ((await load(cover)).getPageCount() !== 1) throw new Error('Cover should be 1 page. Check cover.html for content that spills over.');
@@ -321,7 +330,7 @@ async function build(browser, base, folder) {
   fs.writeFileSync(path.join(out, slug + '-sampler.pdf'), sampler);
   // A small record the admin page reads to show what was built.
   fs.writeFileSync(path.join(out, 'build.json'), JSON.stringify({
-    built: new Date().toISOString(), trim: [W, H], bleed: P.bleed, spine,
+    built: new Date().toISOString(), trim: [W, H], bleed: P.bleed, interiorBleed: 0, paper: P.paper, spine,
     pages: { contents: pages, blanksAdded: blanks, printAtHome: fullCount, sampler: samplerCount },
     previews: shots.map(f => 'pdf/' + f),
     thumbs,

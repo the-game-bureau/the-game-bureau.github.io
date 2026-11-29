@@ -1824,22 +1824,43 @@
     const g = draft.game, slug = g.slug;
     const pdf = n => 'pdf/' + slug + n + '.pdf';
     const files = [
-      ['Cover', 'Front and back cover for the printer: one wraparound spread (back, spine, front) with bleed. The spine width follows the page count.', pdf('-cover'), b => (2 * b.trim[0] + b.spine + 2 * b.bleed).toFixed(3) + ' x ' + (b.trim[1] + 2 * b.bleed).toFixed(3) + ' in, spine ' + b.spine + ' in'],
-      ['Contents', 'Every inside page for the printer, rules first, with bleed.', pdf('-contents'), b => b.pages.contents + ' pages at ' + (b.trim[0] + 2 * b.bleed) + ' x ' + (b.trim[1] + 2 * b.bleed) + ' in' + (b.pages.blanksAdded ? ' (' + b.pages.blanksAdded + ' blank added)' : '')],
+      ['For Amazon KDP: cover', 'Upload as the paperback cover. One wraparound spread (back, spine, front) with bleed. The spine width follows the page count.', pdf('-cover'), b => (2 * b.trim[0] + b.spine + 2 * b.bleed).toFixed(3) + ' x ' + (b.trim[1] + 2 * b.bleed).toFixed(3) + ' in, spine ' + b.spine + ' in'],
+      ['For Amazon KDP: interior', 'Upload as the paperback manuscript. Every inside page, rules first, at trim size with no bleed.', pdf('-contents'), b => b.pages.contents + ' pages at ' + interiorSize(b) + ' in' + (b.pages.blanksAdded ? ' (' + b.pages.blanksAdded + ' blank added)' : '')],
       ['Print-at-home notebook', 'The whole notebook at trim size: front cover, rules, contents, back cover.', pdf(''), b => b.pages.printAtHome + ' pages'],
       ['Free sampler', 'The parts picked in the Sampler tab, in that order. The free download on the game page.', pdf('-sampler'), b => b.pages.sampler + ' pages'],
     ];
     p.innerHTML = '<h2>Bundle</h2><p class="ad-lede">Built on GitHub from the saved cover, inside pages and rules. They rebuild on their own about 3 minutes after each save.</p>' +
       '<div class="ad-card ad-build"><div class="nb-row"><button class="nb-btn solid big" id="ad-go" type="button">' + (GH.token() ? 'BUILD PDFS NOW' : 'BUILD PDFS ON GITHUB') + '</button><span class="ad-last">' + (build ? 'Last built ' + when(build.built) : 'Not built yet') + '</span></div>' +
       (changed() ? '<p class="ad-warn">You have unsaved changes. Builds use the saved version, so save first.</p>' : '') + '<div class="ad-status" id="ad-status" hidden></div></div>' +
-      (build ? '<div class="ad-card ad-printer"><div><h3>Printer files</h3><p>One zip with the cover PDF, the contents PDF and a sheet of the sizes (trim, bleed, page count, spine) to type into Lulu, KDP or your printer\'s order form.</p></div><button class="nb-btn" id="ad-zip" type="button">PRINTER FILES (.ZIP)</button></div>' : '') +
+      (build ? kdpCard(build) : '') +
+      (build ? '<div class="ad-card ad-printer"><div><h3>Printer files</h3><p>One zip with the cover PDF, the interior PDF and a sheet of the sizes (trim, bleed, page count, spine) and the Amazon KDP settings to type into KDP, Lulu or your printer\'s order form.</p></div><button class="nb-btn" id="ad-zip" type="button">PRINTER FILES (.ZIP)</button></div>' : '') +
       '<div class="ad-files">' + files.map(([n, a, f, info], k) => '<div class="ad-file"><div><h3>' + n + '</h3><p>' + esc(a) + '</p>' + (build ? '<small>' + esc(info(build)) + '</small>' : '') + pdfThumbs(['cover', 'contents', 'print', 'sampler'][k], BASE + f) + '</div>' +
         '<div class="ad-file-btns"><a class="nb-btn solid" href="' + BASE + f + '" target="_blank" rel="noopener">OPEN</a><a class="nb-btn" href="' + BASE + f + '" download>DOWNLOAD</a></div></div>').join('') + '</div>' +
       '<details class="ad-help-box"><summary>Save from this browser instead</summary><p>Chrome works best. In the print dialog choose Save as PDF, margins None, background graphics on. Page sizes are set for you; the spine width and the merged print-at-home and sampler files come only from the build.</p><p>' +
-      '<a href="' + BASE + 'cover.html?layout=spread&autoprint" target="_blank" rel="noopener">Cover</a> · <a href="' + BASE + 'contents.html?autoprint" target="_blank" rel="noopener">Contents</a> · <a href="' + BASE + 'sampler.html?bleed=0&part=sampler&autoprint" target="_blank" rel="noopener">Sampler pages</a></p></details>';
+      '<a href="' + BASE + 'cover.html?layout=spread&autoprint" target="_blank" rel="noopener">Cover</a> · <a href="' + BASE + 'contents.html?bleed=0&autoprint" target="_blank" rel="noopener">Contents</a> · <a href="' + BASE + 'sampler.html?bleed=0&part=sampler&autoprint" target="_blank" rel="noopener">Sampler pages</a></p></details>';
     p.querySelector('.ad-files').insertAdjacentHTML('afterend', printFields()); bindFields(p);
     $('#ad-go').onclick = runBuild;
     const z = $('#ad-zip'); if (z) z.onclick = () => printerZip(z);
+  }
+  // The interior's page size: trim size since the interior lost its bleed (build.json interiorBleed 0).
+  const interiorBleed = b => b.interiorBleed != null ? +b.interiorBleed : b.bleed;
+  const interiorSize = b => (b.trim[0] + 2 * interiorBleed(b)) + ' x ' + (b.trim[1] + 2 * interiorBleed(b));
+  const PAPER_NAME = { white: 'Black & white interior with white paper', cream: 'Black & white interior with cream paper', color: 'Premium color interior with white paper' };
+  // Amazon KDP, step by step: which file goes where and the choices that match how the PDFs were built.
+  function kdpSettings(b) {
+    return [
+      ['Ink and paper', PAPER_NAME[b.paper || 'white']],
+      ['Trim size', b.trim[0] + ' x ' + b.trim[1] + ' in'],
+      ['Bleed settings', interiorBleed(b) ? 'Bleed (PDF only)' : 'No bleed'],
+      ['Paperback cover finish', 'Matte or glossy, either works'],
+      ['Manuscript', draft.game.slug + '-contents.pdf (' + b.pages.contents + ' pages)'],
+      ['Book cover', 'Upload a cover you already have: ' + draft.game.slug + '-cover.pdf']
+    ];
+  }
+  function kdpCard(b) {
+    return '<div class="ad-card ad-kdp"><div><h3>For Amazon KDP: interior + cover</h3><p>The two files marked For Amazon KDP below are ready to upload to a KDP paperback. Pick these settings so they match:</p><dl>' +
+      kdpSettings(b).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') +
+      '</dl><p class="ad-help">The spine (' + b.spine + ' in) is sized for ' + b.pages.contents + ' pages on that paper. If the page count changes, the cover rebuilds with it. Use the files from the same build.</p></div></div>';
   }
   // Everything a print shop asks for, in one download: cover + contents PDFs and a sizes sheet.
   function printerSpecs(b) {
@@ -1850,15 +1871,16 @@
       'Built ' + when(b.built),
       '',
       'Trim size:        ' + f(b.trim[0]) + ' x ' + f(b.trim[1]) + ' in',
-      'Bleed:            ' + f(b.bleed) + ' in on each side',
+      'Bleed:            ' + f(b.bleed) + ' in on each side of the cover' + (interiorBleed(b) ? ' and interior' : '; the interior has no bleed'),
       'Interior pages:   ' + b.pages.contents + (b.pages.blanksAdded ? ' (includes ' + b.pages.blanksAdded + ' blank added to make an even count)' : ''),
-      'Interior file:    ' + g.slug + '-contents.pdf, ' + f(b.trim[0] + 2 * b.bleed) + ' x ' + f(h) + ' in per page (trim plus bleed)',
+      'Interior file:    ' + g.slug + '-contents.pdf, ' + f(b.trim[0] + 2 * interiorBleed(b)) + ' x ' + f(b.trim[1] + 2 * interiorBleed(b)) + ' in per page' + (interiorBleed(b) ? ' (trim plus bleed)' : ' (trim size, no bleed)'),
       'Spine width:      ' + f(b.spine) + ' in',
       'Cover file:       ' + g.slug + '-cover.pdf, one wraparound spread (back, spine, front)',
       'Cover size:       ' + f(w) + ' x ' + f(h) + ' in (with bleed)',
       'Binding:          perfect bound (paperback)',
-      ''
-    ].join('\r\n');
+      '',
+      'Amazon KDP paperback settings',
+    ].concat(kdpSettings(b).map(([k, v]) => '  ' + (k + ':').padEnd(24) + v), ['']).join('\r\n');
   }
   let zipLib = null;
   function loadZip() {
