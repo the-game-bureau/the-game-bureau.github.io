@@ -166,7 +166,10 @@
     // (Kevin, 2026-11-29: no Mission Control bar any more).
     function mcBox() {
       var dot = ' <i>&middot;</i> ';
-      return '<section class="dr-mc"><p>THE GAME BUREAU' + dot + 'MISSION CONTROL' + dot + esc(Director.parse(pageCode).game.name.toUpperCase()) +
+      var g = Director.parse(pageCode).game;
+      // Links: The Game Bureau's home page, Mission Control's code page, and the game's notebook site.
+      return '<section class="dr-mc"><p><a href="/">THE GAME BUREAU</a>' + dot + '<a href="/play/">MISSION CONTROL</a>' + dot +
+        '<a href="/' + esc(g.folder) + '/">' + esc(g.name.toUpperCase()) + '</a>' +
         dot + 'CODE: ' + esc(Director.pretty(pageCode)) + '</p></section>';
     }
 
