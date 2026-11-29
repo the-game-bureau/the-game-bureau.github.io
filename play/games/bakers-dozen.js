@@ -195,7 +195,6 @@
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
-    function pts(n) { return n + (n === 1 ? ' point' : ' points'); }
     var biteTimer = 0;
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -233,8 +232,9 @@
           line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
         } else {
           var pr = points(r);
-          line = 'I found the doughnut you filled (' + last + ') in ' + x.marks.length + (x.marks.length === 1 ? ' try.' : ' tries.') +
-            (pr ? ' ' + pts(pr.you) + ' for you, and ' + pts(pr.opp) + ' for me.' : '');
+          line = 'It took me ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + ' to find that doughnut ' + last + ' was filled.' +
+            (!pr ? '' : pr.opp > pr.you ? ' I win this round ' + pr.opp + ' to ' + pr.you + '.'
+              : pr.you > pr.opp ? ' You win this round ' + pr.you + ' to ' + pr.opp + '.' : ' We tie this round ' + pr.you + ' to ' + pr.opp + '.');
         }
       }
       if (x.done) {
