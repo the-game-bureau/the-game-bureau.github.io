@@ -107,7 +107,7 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-strip li.on u{box-shadow:0 0 0 2px var(--accent)}
 @media (max-width:520px){.dr-strip{padding:12px}.dr-strip li{font-size:11px}.dr-strip u{width:100%}}
 @media (max-width:520px){.dr-score{padding:10px}.sc-run .l{width:66px;padding:0 4px}.sc-run .l span{font-size:12px}.sc-sp span{font-size:15px}.sc-sp span:empty::after{content:attr(data-s)}.sc-run thead th{font-size:8px;letter-spacing:0}.sc-wide{display:none}.sc-run thead th{font-size:10px}.sc-run .l div{flex-direction:column;align-items:flex-start;gap:3px}}
-.dr-round{border:1.5px solid #9a9f9a;border-radius:10px;padding:16px;background:#fff}
+.dr-round{border:2px solid var(--brand);border-radius:10px;padding:16px;background:#fff}
 .dr-round h2{font:700 22px/1.1 Arial,"NB Text",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#181a18;margin:0}
 /* round header: ROUND n on the left, the button (HIDE IT, NEXT GUESS, ROUND n, NEW GAME) on the right */
 .dr-rhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;min-height:44px}
@@ -115,9 +115,11 @@ form.dr-code .nb-btn{min-height:52px}
 /* who hides and who seeks this round: two tidy rows, label then badge and name */
 .dr-you{margin:0 0 10px;font:700 14px/1.2 Arial,"NB Text",sans-serif;color:#181a18}
 /* the round (numbers and doughnuts) on its own, and the opponent's box to its right */
-.dr-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+.dr-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:stretch}
 .dr-round .dt-pile{margin:0 auto}
-.dr-opp{border:2px solid var(--brand);border-radius:10px;padding:16px;background:#fff}
+/* Opponent and round boxes: same border (the game's main colour) and same height. The bubble sits just above
+   the opponent at the bottom of the box, so a longer line grows it upward (Kevin, 2026-11-29). */
+.dr-opp{border:2px solid var(--brand);border-radius:10px;padding:16px;background:#fff;display:flex;flex-direction:column;justify-content:flex-end}
 .dr-opp-id{display:flex;align-items:center;gap:14px}
 .dr-opp-id img{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--brand)}
 .dr-opp-id div{display:grid;gap:2px;min-width:0}
@@ -126,11 +128,12 @@ form.dr-code .nb-btn{min-height:52px}
 .dr-opp-id small{font-size:13px;font-weight:600;color:var(--muted)}
 @media (max-width:620px){.dr-stage{grid-template-columns:1fr}.dr-opp{padding:12px}.dr-opp-id img{width:64px;height:64px}}
 /* the speech bubble: rounded, with a tail down to the photo (border triangle under a paper-coloured one) */
-.dr-say{position:relative;font-size:18px;line-height:1.4;margin:0 0 26px;padding:14px 16px;border:3px solid var(--brand);border-radius:24px;background:var(--paper)}
-.dr-say::before,.dr-say::after{content:"";position:absolute;left:30px;width:0;height:0;border-style:solid}
-.dr-say::before{bottom:-23px;border-width:20px 14px 0 4px;border-color:var(--brand) transparent transparent transparent}
-.dr-say::after{bottom:-16px;left:33px;border-width:14px 9px 0 3px;border-color:var(--paper) transparent transparent transparent}
-@media (max-width:620px){.dr-say{margin-bottom:22px}.dr-say::before{left:18px}.dr-say::after{left:21px}}
+/* the speech bubble: rounded, with a tail pointing down at the photo (a brand triangle under a paper one) */
+.dr-say{position:relative;font-size:18px;line-height:1.4;margin:0 0 24px;padding:14px 18px;border:3px solid var(--brand);border-radius:22px;background:var(--paper)}
+.dr-say::before,.dr-say::after{content:"";position:absolute;width:0;height:0;border-style:solid;border-right-color:transparent;border-left-color:transparent;border-bottom:0}
+.dr-say::before{left:34px;bottom:-22px;border-width:22px 14px 0;border-top-color:var(--brand)}
+.dr-say::after{left:37px;bottom:-17px;border-width:18px 11px 0;border-top-color:var(--paper)}
+@media (max-width:620px){.dr-say::before{left:18px}.dr-say::after{left:21px}}
 .dr-hint{margin:14px 0 0;font-size:15px;line-height:1.45;color:var(--muted)}
 .dr-hint b{color:var(--ink)}
 .dr-win{font-weight:800}
@@ -197,7 +200,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '46';
+  var VERSION = '47';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
