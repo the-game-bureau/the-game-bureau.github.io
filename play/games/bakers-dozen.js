@@ -161,17 +161,8 @@
         '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
     }
 
-    // Its own box under the scores: THE GAME BUREAU · MISSION CONTROL · the game · CODE, centred. NEW GAME
-    // shows in the round header when the game ends (Kevin, 2026-11-29).
-    // (Kevin, 2026-11-29: no Mission Control bar any more).
-    function mcBox() {
-      var dot = ' <i>&middot;</i> ';
-      var g = Director.parse(pageCode).game;
-      // Links: The Game Bureau's home page, Mission Control's code page, and the game's notebook site.
-      return '<section class="dr-mc"><p><a href="/">THE GAME BUREAU</a>' + dot + '<a href="/play/">MISSION CONTROL</a>' + dot +
-        '<a href="/' + esc(g.folder) + '/">' + esc(g.name.toUpperCase()) + '</a>' +
-        dot + 'CODE: ' + esc(Director.pretty(pageCode)) + '</p></section>';
-    }
+    // The old box under the scores (THE GAME BUREAU · MISSION CONTROL · game · CODE) is gone: the page now
+    // ends with the game's website footer, the same one every page of its site has (Kevin, 2026-11-29).
 
     // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
     function strip(r) {
@@ -238,7 +229,7 @@
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider') +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
         '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
-        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) + mcBox();
+        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;

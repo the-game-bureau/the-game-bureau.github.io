@@ -417,7 +417,11 @@
   NB.bindShare = bindShare;
   NB.SOON = 'Coming soon. Printed copies aren\'t on sale yet.';
   // The footer is a plain copy of the header: the same items in the same order, as word links.
-  const footer = (g, here) =>
+  // Every page of a game's site uses this one footer, and so does Mission Control (/play) once a code
+  // is in; opts.base is then the game's folder, so its links reach the game's pages (Kevin, 2026-11-29).
+  const footer = (g, here, opts) => footerHTML(g, here)
+    .replace(/(href=")\.\//g, '$1' + ((opts && opts.base) || './'));
+  const footerHTML = (g, here) =>
     '<footer class="nb-foot"><div class="nb-wrap">' +
     '<div class="nb-foot-id"><a href="/">The Game Bureau</a><span class="nb-foot-name">' + esc((g.title || 'The Game Bureau').toUpperCase()) + '</span></div>' +
     '<nav>' +
@@ -428,6 +432,7 @@
     (here !== 'rules' ? '<a ' + NB.rulesAttrs(g) + '>RULES</a>' : '<a class="nb-here" aria-current="page" aria-disabled="true">RULES</a>') +
     '<button type="button" class="nb-foot-share">SHARE</button>' +
     '</nav></div></footer>';
+  NB.footer = footer;
 
   // ---------- lightbox ----------
   // Something that can open full screen: a photo, or a video with a source.
