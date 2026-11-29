@@ -62,10 +62,13 @@
 .bd-head,.bd-foot{display:flex;align-items:baseline;justify-content:center;gap:.15in;text-align:center}
 .bd-head{flex-direction:column;align-items:center;gap:.03in;padding-bottom:.075in;border-bottom:1pt solid;font-size:9pt;font-weight:700}
 .bd-head strong{font-size:16pt}
+.bd-head>span{font-size:8.6pt;white-space:nowrap} /* the one-line scoring summary; fits the 7.5in sheet */
 .bd-names{align-self:stretch;display:flex;gap:.5in;padding:.1in 0 .02in;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .bd-names span{flex:1;display:flex;align-items:baseline;gap:.06in}
 .bd-names span::after{content:"";flex:1;border-bottom:.65pt solid}
-.bd-rounds{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:.14in .14in;padding:.13in 0 .12in}
+/* .08in between columns: four cards at their narrowest plus wider gaps overflowed the 7.5in sheet,
+   pushing the right column into the right margin (Kevin, 2026-11-29: "adjust for different margins"). */
+.bd-rounds{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:.14in .08in;padding:.13in 0 .12in}
 .bd-round{display:grid;grid-template-rows:auto auto 1fr auto;padding:.08in .1in;border:.8pt solid #9a9f9a;border-radius:.08in}
 .bd-round h3{display:flex;justify-content:space-between;align-items:center;margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-who{display:flex;align-items:center;gap:.05in;font-size:6.5pt;letter-spacing:.04em}
@@ -78,20 +81,20 @@
 .bd-round>.bd-score{align-self:end} /* scores sit at the bottom of the round card */
 .bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0}
 /* the top edge is a dotted cut line with scissors. It runs on past the strip into the .5in page margin,
-   stopping .12in past the strip under the scissors (about .25in from the trimmed paper edge, inside a home printer's margin),
+   stopping .18in past the strip, then the scissors, about .16in from the paper edge, inside a home printer's margin,
    with the scissors at its outer end where you start cutting (Kevin, 2026-11-29). */
-.bd-secret::before{content:"";position:absolute;top:0;left:0;right:-.12in;border-top:1.3pt dotted #181a18}
+.bd-secret::before{content:"";position:absolute;top:0;left:0;right:-.18in;border-top:1.3pt dotted #181a18}
 .bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
 .bd-secret h3,.bd-secret p{text-align:center}
 .bd-secret ol{list-style:none;margin:0;padding:0;display:grid;align-content:space-evenly}
 .bd-secret li{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-secret li u{justify-self:center;width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
-.bd-scissors{position:absolute;top:-.1in;right:-.13in;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
+.bd-scissors{position:absolute;top:-.085in;right:-.34in;transform:scaleX(-1);padding:0;font-style:normal;font-size:12pt;line-height:1}
 /* A left-hand (even) page: the strip sits in slot 5, the back of slot 8 on the right-hand page, so
    each sheet of paper has one cut and one fold. Its cut, scissors, boxes and heading are mirrored. */
-.bd-left .bd-scissors{right:auto;left:-.13in;transform:none}
-.bd-left .bd-secret::before{left:-.12in;right:0}
+.bd-left .bd-scissors{right:auto;left:-.34in;transform:none}
+.bd-left .bd-secret::before{left:-.18in;right:0}
 .bd-left .bd-secret li span{order:2;justify-self:end}
 .bd-secret li.bd-g b{justify-self:center;font-size:8pt;letter-spacing:.06em}
 .bd-score{display:grid;grid-template-columns:auto auto auto auto;grid-template-rows:auto auto auto;justify-content:center;align-items:center;gap:0 .05in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
@@ -156,6 +159,7 @@ body.gen-bare .ad-top,body.gen-bare .gen-controls{display:none}
 body.gen-bare .gen-wrap{padding:8px}
 @media print{
   body.ad-app{margin:0;background:#fff}
+  body.gen-bare .gen-wrap{padding:0} /* the page pads itself; any more shifts every page off centre */
   .ad-top,.gen-controls{display:none}
   .gen-wrap{max-width:none;margin:0;padding:0}
   .gen-sheets{display:block}
