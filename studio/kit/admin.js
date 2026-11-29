@@ -1018,7 +1018,7 @@
       '<div class="ad-bands ad-addr"><div class="ad-band">' +
       // The web address: made from the title for a new notebook (editable), fixed once it exists.
       (IS_NEW ? '<label class="ad-field" for="f-slug"><span>Web address</span><span class="st-url"><b>thegamebureau.com/</b><input id="f-slug" value="' + esc(g.slug || '') + '" placeholder="pitch-count" autocomplete="off" spellcheck="false"></span><small id="f-slug-msg"></small></label>'
-        : '<div class="ad-field"><span>Web address</span><span class="st-url is-fixed"><b>thegamebureau.com/</b><a href="' + esc(BASE) + '" target="_blank" rel="noopener">' + esc(FOLDER) + '/</a>' +
+        : '<div class="ad-field"><span>Web address</span><span class="st-url is-fixed"><a class="st-url-link" href="https://thegamebureau.com' + esc(BASE) + '" target="_blank" rel="noopener" title="Open the game page in a new tab">thegamebureau.com/' + esc(FOLDER) + '/ <span aria-hidden="true">↗</span></a>' +
           (isTemplate || FOLDER.includes('/') ? '' : '<button type="button" class="nb-btn ad-mv-open" id="ad-mv-open">CHANGE</button>') + '</span>' +
           '<div class="ad-mv" id="ad-mv" hidden><span class="st-url"><b>thegamebureau.com/</b><input id="f-newslug" value="' + esc(FOLDER) + '" autocomplete="off" spellcheck="false"></span>' +
           '<div class="nb-row"><button type="button" class="nb-btn solid" id="ad-mv-go">MOVE TO THIS ADDRESS</button><button type="button" class="nb-btn" id="ad-mv-x">CANCEL</button></div></div>' +
