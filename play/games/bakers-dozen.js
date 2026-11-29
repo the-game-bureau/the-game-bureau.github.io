@@ -216,7 +216,7 @@
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I filled a doughnut. Take bites until you find it.';
         } else {
-          line = 'Yes, I put filling in ' + secret(r) + '. Round over.';
+          line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
