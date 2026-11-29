@@ -195,6 +195,7 @@
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
+    function pts(n) { return n + (n === 1 ? ' point' : ' points'); }
     var biteTimer = 0;
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -231,7 +232,9 @@
           // No button: the opponent bites the next doughnut every second until it finds the filling (Kevin, 2026-11-29).
           line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
         } else {
-          line = 'I found the doughnut you filled (' + last + ') in ' + x.marks.length + (x.marks.length === 1 ? ' try.' : ' tries.');
+          var pr = points(r);
+          line = 'I found the doughnut you filled (' + last + ') in ' + x.marks.length + (x.marks.length === 1 ? ' try.' : ' tries.') +
+            (pr ? ' ' + pts(pr.you) + ' for you, and ' + pts(pr.opp) + ' for me.' : '');
         }
       }
       if (x.done) {
