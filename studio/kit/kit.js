@@ -88,8 +88,10 @@
     try { return JSON.parse(localStorage.getItem(NB.previewKey()) || 'null'); } catch (e) { return null; }
   };
 
-  NB.loadGame = async function () {
-    const d = NB.draft();
+  // base: the game's folder ('./' on its own pages, '/baker13/' from Mission Control).
+  NB.loadGame = async function (base) {
+    base = base || './';
+    const d = base === './' && NB.draft();
     let g;
     if (d && d.game) {
       g = JSON.parse(JSON.stringify(d.game));
@@ -97,12 +99,12 @@
       try { const pend = window.parent !== window && window.parent.NB_PENDING; if (pend) { (g.media || []).forEach(m => { if (m && pend[m.src]) m.src = pend[m.src]; }); if (pend[g.coverImage]) g.coverImage = pend[g.coverImage]; } } catch (e) { /* other origin */ }
     }
     else {
-      const r = await fetch('./game.json', { cache: 'no-cache' });
+      const r = await fetch(base + 'game.json', { cache: 'no-cache' });
       if (!r.ok) throw new Error('game.json not found (' + r.status + ')');
       g = await r.json();
     }
     // Pictures made by the PDF build (pdf/preview-*.jpg) stand in until real photos are added.
-    try { const b = await fetch('./pdf/build.json', { cache: 'no-cache' }); g.build = b.ok ? await b.json() : null; } catch (e) { g.build = null; }
+    try { const b = await fetch(base + 'pdf/build.json', { cache: 'no-cache' }); g.build = b.ok ? await b.json() : null; } catch (e) { g.build = null; }
     g.print = Object.assign({ trim: [8.5, 11], bleed: 0.125, spinePerPage: 0.002252, padTo: 2, author: 'The Game Bureau' }, g.print || {});
     g.brand = Object.assign({ color: '#1F3A5F', accent: '#E0A526', paper: '#FFFDF7', ink: '#16181A' }, g.brand || {});
     g.pdf = {
@@ -114,12 +116,13 @@
     // The public page offers the free sampler.
     g.pdf.free = g.pdf.sampler;
     g.pdf.freeLabel = 'FREE SAMPLER';
-    NB.applyBrand(g);
+    if (base === './') NB.applyBrand(g);
     return g;
   };
 
-  NB.applyBrand = function (g) {
-    const s = document.documentElement.style;
+  // el: where the colours apply (the whole page unless given, e.g. only Mission Control's header).
+  NB.applyBrand = function (g, el) {
+    const s = (el || document.documentElement).style;
     s.setProperty('--brand', g.brand.color);
     s.setProperty('--accent', g.brand.accent);
     s.setProperty('--paper', g.brand.paper);
@@ -290,7 +293,7 @@
 
   // ---------- share ----------
   NB.share = async function (g, btn) {
-    const url = location.href.split('#')[0].split('?')[0].replace(/(index|rules)\.html$/, '');
+    const url = g.shareURL || location.href.split('#')[0].split('?')[0].replace(/(index|rules)\.html$/, '');
     const data = { title: g.title, text: g.shareText || g.tagline || g.title, url };
     if (navigator.share) {
       try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -329,7 +332,11 @@
   NB.playURL = g => '/play/?code=' + encodeURIComponent(g.play);
 
   // ---------- shared header and footer ----------
-  const header = (g, here) =>
+  // opts (Mission Control's copy of the header): base, the game's folder, so links reach the game's pages;
+  // rulesLabel, what the rules button says.
+  const header = (g, here, opts) => headerHTML(g, here, opts && opts.rulesLabel)
+    .replace(/(href=")\.\//g, '$1' + ((opts && opts.base) || './'));
+  const headerHTML = (g, here, rulesLabel) =>
     '<header class="nb-bar"><div class="nb-wrap">' +
     // The Game Bureau button sits at the far left and links to its home page (Kevin). The game's
     // name next to it is plain text, not a link.
@@ -344,19 +351,21 @@
     '<a' + (g.play ? '' : ' class="solid"') + ' href="./#order">ORDER</a>' +
     // The free download: the sampler.
     (g.pdf && g.pdf.free ? '<a class="nb-sampler-link" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'SAMPLER' + '</a>' : '') +
-    (here !== 'rules' ? '<a class="nb-rules-link" ' + NB.rulesAttrs(g) + '>RULES</a>' : '') +
+    (here !== 'rules' ? '<a class="nb-rules-link" ' + NB.rulesAttrs(g) + '>' + esc(rulesLabel || 'RULES') + '</a>' : '') +
     '<button type="button" class="nb-share" id="nb-share" aria-label="Share">' +
     '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7c0 .3 0 .5.1.8L8.4 11.2a3 3 0 1 0 0 3.6l6.7 3.4A3 3 0 1 0 18 16z"/></svg>' +
     '<span>SHARE</span></button>' +
     '</nav></div></header>';
   // The Share button in the top bar shares the game page, from any page.
-  const bindShare = g => {
+  const bindShare = (g, base) => {
     document.querySelectorAll('#nb-share, .nb-foot-share, .nb-page-share').forEach(b => { b.onclick = e => NB.share(g, e.currentTarget); });
     // With no order link yet, every ORDER button stays on the page and says it's coming soon.
-    if (!NB.orderURL(g, 1)) document.querySelectorAll('a[href="./#order"], a[href="#order"]').forEach(a => {
+    if (!NB.orderURL(g, 1)) document.querySelectorAll('a[href="' + (base || './') + '#order"], a[href="#order"]').forEach(a => {
       a.addEventListener('click', e => { e.preventDefault(); NB.toast(NB.SOON); });
     });
   };
+  NB.header = header;
+  NB.bindShare = bindShare;
   NB.SOON = 'Coming soon. Printed copies aren\'t on sale yet.';
   // The footer is a plain copy of the header: the same items in the same order, as word links.
   const footer = (g, here) =>
