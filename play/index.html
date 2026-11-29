@@ -27,6 +27,7 @@ main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:24px 16px 40px}
 .dr-bar a{color:var(--paper);text-decoration:none}
 .dr-home{font-family:"NB Display",Impact,sans-serif;font-size:20px;letter-spacing:.04em;white-space:nowrap}
 @media (max-width:620px){.dr-home{font-size:18px}}
+#dr-gamebar a.nb-home:hover,#dr-gamebar a.nb-home:focus-visible{color:var(--accent)}
 .dr-bar a:hover,.dr-bar a:focus-visible{color:var(--accent)}
 /* With a game open, the game's own website header (built by kit.js from its game.json) replaces this bar.
    THE GAME BUREAU · MISSION CONTROL · game · code and NEW GAME sit in their own box under the scores (Kevin, 2026-11-29). */
@@ -196,7 +197,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '45';
+  var VERSION = '46';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -237,6 +238,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       var box = document.createElement('div');
       box.innerHTML = NB.header(g, 'play', { base: base });
       var h = box.firstElementChild;
+      // Here the game's name links to its website (Kevin, 2026-11-29).
+      var nm = h.querySelector('.nb-home');
+      if (nm) { var a = document.createElement('a'); a.className = 'nb-home'; a.href = base; a.textContent = nm.textContent; nm.replaceWith(a); }
       NB.applyBrand(g, h);
       bars[folder] = h;
       el.replaceChildren(h); el.dataset.folder = folder;
