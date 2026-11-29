@@ -180,18 +180,18 @@
     // Three boxes side by side (Kevin, 2026-11-29): the opponent on the left, the round's doughnuts in the
     // middle, and you on the right. The two player boxes match: a speech bubble on top, its tail pointing
     // down at the portrait, then the role this round, the name and the player number. Everything the
-    // opponent tells you is in their bubble; your bubble holds the buttons (HIDE IT, NEXT GUESS, ROUND n...).
+    // opponent tells you is in their bubble. Your box has no bubble; it is smaller and centred, and the
+    // buttons (CHOSEN, NEXT GUESS, ROUND n...) sit under the doughnuts (Kevin, 2026-11-29).
     function oppBox(line, role, r) {
       return '<aside class="dr-opp" aria-label="' + FULL + ', ' + role + '">' +
         '<p class="dr-say" aria-live="polite">' + line + '</p>' +
         '<div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
-        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') +
+        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + FULL + '</b>' +
         '<small>Player ' + num('opp') + '</small></div></div></aside>';
     }
-    function meBox(acts, role, r) {
+    function meBox(role, r) {
       return '<aside class="dr-opp dr-me" aria-label="You, ' + role + '">' +
-        (acts ? '<div class="dr-say dr-actions">' + acts + '</div>' : '') +
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
@@ -206,7 +206,7 @@
         if (!x.done) {
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
-          line = opening ? NAME + ', I won the coin toss, so I hide first. I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here. Each one you mark scores for you; each one you leave scores for me.'
+          line = opening ? 'I won the coin toss, so I\'m the hider. You\'re the seeker. Click on doughnuts until you find the one I chose. Each one you mark that isn\'t mine, scores for you; each one you leave scores for me.'
             : x.marks.length ? 'Not ' + miss + '. Mark another doughnut on your page, then tap it here.'
             : 'I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here.';
         } else {
@@ -215,9 +215,9 @@
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = (opening ? NAME + ', you won the coin toss, so you hide first. ' : 'Your turn to hide. ') +
-          'Tap a number from 1 to 13, then press HIDE IT. I won\'t peek, and my guesses are random.';
-        acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>HIDE IT' + (pickN ? ' (' + pickN + ')' : '') + '</button>';
+        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.'
+          : 'Your turn to hide. Tap a number from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.';
+        acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>CHOSEN</button>';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
@@ -237,7 +237,7 @@
       }
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
-        towerHtml(r, x, mode, pickN) + '</section>' + meBox(acts, youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
+        towerHtml(r, x, mode, pickN) + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
