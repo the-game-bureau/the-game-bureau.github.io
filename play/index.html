@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mission Control | The Game Bureau</title>
-<meta name="description" content="Mission Control finds you an opponent so you can play a Game Bureau notebook game on your own. Type the code from your game page.">
+<meta name="description" content="Find an opponent so you can play a Game Bureau notebook game on your own. Type the code from your game page.">
 <link rel="canonical" href="https://thegamebureau.com/play">
-<meta property="og:title" content="Mission Control: play a notebook game solo">
+<meta property="og:title" content="Play a notebook game solo">
 <meta property="og:description" content="Type the code from your game page, choose your opponent, and play.">
 <meta property="og:url" content="https://thegamebureau.com/play">
 <meta property="og:image" content="https://thegamebureau.com/play/mission-control-1600.jpg">
@@ -26,27 +26,14 @@ main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:24px 16px 40px}
 .dr-bar .nb-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
 .dr-bar a{color:var(--paper);text-decoration:none}
 .dr-home{font-family:"NB Display",Impact,sans-serif;font-size:20px;letter-spacing:.04em;white-space:nowrap}
-.dr-crumbs{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap;overflow:hidden}
-.dr-bar .dr-game,.dr-bar .dr-nb,.dr-hcode{font-family:"NB Display",Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.04em;white-space:nowrap}
-.dr-bar .dr-game::before,.dr-bar .dr-nb::before{content:"/";margin-right:10px;opacity:.5;font-weight:400}
-.dr-bar .dr-nb{overflow:hidden;text-overflow:ellipsis}
-.dr-bar .dr-nb span{text-decoration:underline;text-underline-offset:.2em}
-.dr-bar .dr-game:hover,.dr-bar .dr-nb:hover span,.dr-bar a:focus-visible{color:var(--accent)}
-.dr-hcode{flex:none;margin-left:auto}
-.dr-new{flex:none;min-height:34px;padding:0 14px;border:2px solid var(--accent);border-radius:6px;background:transparent;color:var(--accent);font:400 18px/1 "NB Display",Impact,sans-serif;letter-spacing:.06em;cursor:pointer}
-.dr-new:hover,.dr-new:focus-visible{background:var(--accent);color:var(--brand);outline:none}
-.dr-hcode b{font-weight:400}
-.dr-bar .dr-nb span{text-transform:uppercase}
-@media (max-width:620px){.dr-home,.dr-bar .dr-game,.dr-bar .dr-nb,.dr-hcode{font-size:18px}.dr-crumbs:has(.dr-nb:not([hidden])) .dr-game{display:none}.dr-bar .nb-wrap{gap:8px}.dr-crumbs{gap:8px}.dr-bar .dr-nb::before{margin-right:8px}}
-@media (max-width:430px){.dr-hcl{display:none}}
-/* With a game open, the game's own website header (built by kit.js from its game.json) sits on top, and
-   this bar slims down under it to MISSION CONTROL, the code and NEW (Kevin, 2026-11-29). */
-.dr-bar.is-sub .dr-home,.dr-bar.is-sub .dr-nb{display:none}
-.dr-bar.is-sub .dr-game::before{content:none}
-.dr-bar.is-sub .nb-wrap{min-height:46px}
-.dr-bar.is-sub .dr-game,.dr-bar.is-sub .dr-hcode{font-size:18px}
-.dr-bar.is-sub .dr-new{min-height:30px;font-size:16px}
-@media (max-width:620px){.dr-bar.is-sub .dr-crumbs .dr-game{display:inline}}
+@media (max-width:620px){.dr-home{font-size:18px}}
+.dr-bar a:hover,.dr-bar a:focus-visible{color:var(--accent)}
+/* With a game open, the game's own website header (built by kit.js from its game.json) replaces this bar.
+   MISSION CONTROL, the code and NEW GAME sit at the foot of the score box (Kevin, 2026-11-29). */
+.dr-mc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #d6d9d6}
+.dr-mc span{font:400 18px/1.1 "NB Display",Impact,sans-serif;letter-spacing:.04em;color:var(--brand)}
+.dr-mc b{font-weight:400}
+.dr-mc i{font-style:normal;opacity:.5}
 h1{font-size:clamp(40px,10vw,64px);color:var(--brand);margin:8px 0 10px}
 .dr-lede{font-size:18px;max-width:34em;margin:0 0 22px}
 form.dr-code{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
@@ -167,7 +154,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 </head>
 <body>
 <div class="d-poster" id="dr-gamebar" hidden></div>
-<header class="dr-bar" id="dr-bar"><div class="nb-wrap"><nav class="dr-crumbs" aria-label="Where you are"><a class="dr-home" href="/">THE GAME BUREAU</a><a class="dr-game" id="dr-game" href="/play/">MISSION CONTROL</a><a class="dr-nb" id="dr-nb" href="/" title="The notebook: rules and game pages" hidden><span></span></a></nav><span class="dr-hcode" id="dr-hcode" hidden><span class="dr-hcl">CODE: </span><b id="dr-code"></b></span><button type="button" class="dr-new" id="dr-new" title="Start a new game" hidden>NEW</button></div></header>
+<header class="dr-bar" id="dr-bar"><div class="nb-wrap"><a class="dr-home" href="/">THE GAME BUREAU</a></div></header>
 <main id="dr-main">
   <section id="dr-enter">
     <div class="mc-hero">
@@ -208,13 +195,13 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '37';
+  var VERSION = '39';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
       var s = document.createElement('script');
       s.src = '/play/games/' + slug + '.js?v=' + VERSION;
-      s.onload = ok; s.onerror = function () { bad(new Error('Could not reach Mission Control for this game. Check your connection and try again.')); };
+      s.onload = ok; s.onerror = function () { bad(new Error('Could not load this game. Check your connection and try again.')); };
       document.head.appendChild(s);
     });
   }
@@ -224,7 +211,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 
   // The game's own website header, the same one its notebook pages show: kit.js builds it from the game's
   // game.json, so it has the game's colours and the very same buttons and labels. It shows once a code is in
-  // (name, opponent and game screens), and the Mission Control bar slims down under it.
+  // (name, opponent and game screens), in place of the plain bar.
   var bars = {}; // folder -> header element, once built
   function kit() {
     if (window.NB && NB.header) return Promise.resolve();
@@ -239,7 +226,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   function gameBar() {
     var folder = screen !== '#dr-enter' && current && current.p.game.folder;
     var el = $('#dr-gamebar'), on = !!(folder && bars[folder]);
-    el.hidden = !on; $('#dr-bar').classList.toggle('is-sub', on);
+    el.hidden = !on; $('#dr-bar').hidden = on;
     if (on) { if (el.dataset.folder !== folder) { el.replaceChildren(bars[folder]); el.dataset.folder = folder; } return; }
     if (!folder || bars[folder] === false) return;
     var base = '/' + folder + '/';
@@ -254,9 +241,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       el.replaceChildren(h); el.dataset.folder = folder;
       NB.bindShare(g, base);
       gameBar();
-    }).catch(function () { delete bars[folder]; }); // no header: the Mission Control bar stays as it is
+    }).catch(function () { delete bars[folder]; }); // no header: the plain bar stays
   }
-  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); screen = id; gameBar(); $('#dr-nb').hidden = $('#dr-hcode').hidden = $('#dr-new').hidden = id !== '#dr-game-wrap'; scrollTo(0, 0); }
+  function show(id) { ['#dr-enter', '#mc-name', '#mc-pick', '#dr-game-wrap'].forEach(function (x) { $(x).hidden = x !== id; }); screen = id; gameBar(); scrollTo(0, 0); }
 
   // Which game this browser tab is on (sessionStorage lasts for the tab, so a reload keeps it).
   function tabGame(code) {
@@ -283,11 +270,8 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   function play() {
     tabGame(current.p.code);
     var p = current.p, opp = Opponents.saved() || Opponents.random();
-    document.title = p.game.name + ' vs. ' + opp.short + ' | Mission Control';
+    document.title = p.game.name + ' vs. ' + opp.short + ' | The Game Bureau';
     $('#dr-title').textContent = p.game.name;
-    $('#dr-nb span').textContent = p.game.name; // header link to the game's notebook
-    $('#dr-nb').href = '/' + p.game.folder + '/';
-    $('#dr-code').textContent = Director.pretty(p.code);
     // The game draws the opponent's box beside the board; tapping the portrait there opens the bio.
     $('#dr-game-wrap').onclick = function (e) {
       if (!e.target.closest('#mc-face')) return;
@@ -304,7 +288,6 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     show('#dr-game-wrap');
   }
 
-  $('#dr-new').onclick = function () { var b = $('#dr-board'); if (b.newGame) b.newGame(); };
 
   function pick() {
     tabGame('');
@@ -318,7 +301,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       $('#mc-grid').onclick = function (e) { var b = e.target.closest('[data-id]'); if (b) choose(Opponents.byId(b.dataset.id)); };
     }
     Array.prototype.forEach.call($('#mc-grid').children, function (b) { b.setAttribute('aria-pressed', String(!!now && b.dataset.id === now.id)); });
-    document.title = 'Choose your opponent | Mission Control';
+    document.title = 'Choose your opponent | The Game Bureau';
     show('#mc-pick');
   }
   // Your name, asked before you choose an opponent (kept in this browser as mc:name).
@@ -329,7 +312,7 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     tabGame('');
     $('#mc-name-input').value = myName();
     $('#mc-name-err').textContent = '';
-    document.title = 'Your name | Mission Control';
+    document.title = 'Your name | The Game Bureau';
     show('#mc-name');
     $('#mc-name-input').focus({ preventScroll: true });
   }
