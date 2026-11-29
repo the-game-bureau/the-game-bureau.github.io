@@ -101,6 +101,7 @@
       '  "coverStyle": one of the cover styles below',
       '  "print": {"sheets": how many game sheets the notebook holds, 40 to 100 (72 is usual)}',
       '  "sampler": which parts the free sampler PDF has, in order (see SAMPLER). Usually ["front", "rules", "scoring", "sampler"].',
+      '  "scorePage": false only if the game needs no score page after the rules (then contents.html has none and "sampler" leaves out "scoring").',
       '  "samplerQty": optional, how many copies of a part, e.g. {"sampler": 2}',
       '  "media": the pictures for the web page gallery, in order: [{"type": "image", "src": "images/name.jpg", "alt": "what it shows"}]. The first one is also the cover photo. Use [] if you include no images.',
       '  "pages": {"source": "html"} (the game sheets come from contents.html)',

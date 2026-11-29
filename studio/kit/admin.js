@@ -57,7 +57,11 @@
     back: ['Back cover', 'The notebook\'s back cover'],
   };
   const SAMPLER_DEFAULT = ['front', 'rules', 'scoring', 'sampler'];
-  const samplerPicked = () => Array.isArray(draft.game.sampler) ? [...new Set(draft.game.sampler)].filter(k => SAMPLER_PARTS[k]) : SAMPLER_DEFAULT.slice();
+  // A notebook can go without a score page (game.json "scorePage": false, the switch on the Scoring
+  // tab, Kevin 2026-11-28); then the scoring part is left out of the notebook, the PDFs and the sampler.
+  const hasScore = () => draft.game.scorePage !== false;
+  const samplerKeys = () => Object.keys(SAMPLER_PARTS).filter(k => k !== 'scoring' || hasScore());
+  const samplerPicked = () => (Array.isArray(draft.game.sampler) ? [...new Set(draft.game.sampler)].filter(k => SAMPLER_PARTS[k]) : SAMPLER_DEFAULT.slice()).filter(k => k !== 'scoring' || hasScore());
   // How many of each non-cover part go in the sampler (game.json "samplerQty"; 1 when not set).
   const samplerQty = k => /^(front|back)$/.test(k) ? 1 : Math.max(1, Math.min(99, Math.floor(+((draft.game.samplerQty || {})[k]) || 1)));
   const samplerName = k => SAMPLER_PARTS[k][0] || NB.rulesName(draft.game);
@@ -1582,7 +1586,9 @@
         '<ul><li>Each <code>&lt;section class="page"&gt;</code> is one page of the sheet. Two sections make a two-page sheet.</li><li><code>{{n}}</code> is the sheet number (1, 2, 3...). <code>{{title}}</code> is the game\'s name.</li><li>Colours and fonts as on the cover.</li></ul>'];
     if (!x) { p.innerHTML = '<h2>' + T[0] + '</h2><p class="ad-lede">contents.html has no &lt;body&gt;, so it can\'t be split into Scoring and Game. Fix it with the AI box on the Notebooks tab or on GitHub.</p>'; return; }
     const css = cssOf(draft.contents);
-    p.innerHTML = '<h2>' + T[0] + '</h2><p class="ad-lede">' + T[1] + '</p>' + aiBox('contents') +
+    const sw = part === 'scoring' ? '<label class="ad-score-sw"><input type="checkbox" id="ad-score-on"' + (hasScore() ? ' checked' : '') + '> <b>This notebook has a score page</b></label>' +
+      (hasScore() ? '' : '<p class="ad-help">Off: the pages below are left out of the notebook, the PDFs and the sampler. Turn it back on to print them.</p>') : '';
+    p.innerHTML = '<h2>' + T[0] + '</h2>' + sw + '<p class="ad-lede">' + T[1] + '</p>' + aiBox('contents') +
       '<textarea class="ad-code" id="ad-code" spellcheck="false" wrap="off">' + esc(x[part]) + '</textarea>' +
       '<div class="ad-code-foot"><button type="button" class="ad-link" id="ad-revert">Undo all changes to the inside pages</button></div>' +
       (css != null ? '<details class="ad-help-box"><summary>Page styles (CSS, shared by Scoring and Game)</summary><textarea class="ad-code ad-css" id="ad-css" spellcheck="false" wrap="off">' + esc(css) + '</textarea></details>' : '') +
@@ -1593,6 +1599,8 @@
     ta.onkeydown = tabKey(ta);
     if (cs) { cs.oninput = () => { draft.contents = draft.contents.replace(/<style>[\s\S]*?<\/style>/i, () => '<style>\n' + cs.value.replace(/\s+$/, '') + '\n</style>'); persist(); }; cs.onkeydown = tabKey(cs); }
     bindAi('contents');
+    const on = $('#ad-score-on');
+    if (on) on.onchange = () => { if (on.checked) delete draft.game.scorePage; else draft.game.scorePage = false; persist(); show(tab); };
     p.querySelectorAll('.ad-copy').forEach(c => { c.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(c.textContent).catch(() => {}); }; });
     $('#ad-revert').onclick = () => { if (confirm('Put the scoring and game pages back the way they were last saved?')) { draft.contents = saved.contents; persist(); show(tab); } };
   }
@@ -1600,7 +1608,7 @@
   // Sampler tab: nothing but the notebook's parts, each ticked in or out, in the order they print
   // (Kevin, 2026-11-28). The picked parts are game.json "sampler"; the PDF build follows it.
   function tabSampler(p) {
-    const on = samplerPicked(), off = Object.keys(SAMPLER_PARTS).filter(k => !on.includes(k));
+    const on = samplerPicked(), off = samplerKeys().filter(k => !on.includes(k));
     const row = (k, i) => {
       const yes = i >= 0;
       return '<li class="ad-smp' + (yes ? '' : ' off') + '" data-k="' + k + '"><label><input type="checkbox"' + (yes ? ' checked' : '') + '>' +

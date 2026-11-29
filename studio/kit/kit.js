@@ -343,7 +343,7 @@
     '<a class="nb-tgb" href="/">The Game Bureau</a>' +
     '<span class="nb-home">' + esc((g.title || 'The Game Bureau').toUpperCase()) + '</span>' +
     '<nav>' +
-    // Order: PLAY, ORDER, SAMPLER, RULES, SHARE (Kevin). RULES shows on every page but the rules page itself.
+    // Order: PLAY, ORDER, SAMPLER, RULES, SHARE (Kevin). RULES shows on every page; on the rules page it is grayed out.
     // It always says RULES (Kevin); the renamable rules button is the one under the free sampler.
     // PLAY shows only when the game has a Mission Control code (game.json "play", set by the studio's Play
     // tab). It is then the filled button and ORDER is an outline one (Kevin, 2026-11-29).
@@ -351,7 +351,8 @@
     '<a' + (g.play ? '' : ' class="solid"') + ' href="./#order">ORDER</a>' +
     // The free download: the sampler.
     (g.pdf && g.pdf.free ? '<a class="nb-sampler-link" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'SAMPLER' + '</a>' : '') +
-    (here !== 'rules' ? '<a class="nb-rules-link" ' + NB.rulesAttrs(g) + '>' + esc(rulesLabel || 'RULES') + '</a>' : '') +
+    // On the rules page itself it stays, grayed out (Kevin, 2026-11-29).
+    (here !== 'rules' ? '<a class="nb-rules-link" ' + NB.rulesAttrs(g) + '>' + esc(rulesLabel || 'RULES') + '</a>' : '<a class="nb-rules-link nb-here" aria-current="page" aria-disabled="true">' + esc(rulesLabel || 'RULES') + '</a>') +
     '<button type="button" class="nb-share" id="nb-share" aria-label="Share">' +
     '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7c0 .3 0 .5.1.8L8.4 11.2a3 3 0 1 0 0 3.6l6.7 3.4A3 3 0 1 0 18 16z"/></svg>' +
     '<span>SHARE</span></button>' +
@@ -359,10 +360,53 @@
   // The Share button in the top bar shares the game page, from any page.
   const bindShare = (g, base) => {
     document.querySelectorAll('#nb-share, .nb-foot-share, .nb-page-share').forEach(b => { b.onclick = e => NB.share(g, e.currentTarget); });
+    // Every SAMPLER button (any link to the sampler PDF) asks DOWNLOAD or PRINT first (Kevin, 2026-11-29).
+    if (!NB._samplerBound) {
+      NB._samplerBound = true;
+      document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href$="-sampler.pdf"]');
+        if (!a || a.closest('.nb-pop') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        NB.samplerPop(a.href, g);
+      });
+    }
     // With no order link yet, every ORDER button stays on the page and says it's coming soon.
     if (!NB.orderURL(g, 1)) document.querySelectorAll('a[href="' + (base || './') + '#order"], a[href="#order"]').forEach(a => {
       a.addEventListener('click', e => { e.preventDefault(); NB.toast(NB.SOON); });
     });
+  };
+  // The sampler popup: DOWNLOAD saves the PDF, PRINT opens the print dialog for it. Phones and tablets
+  // can't print a PDF from inside the page, so PRINT opens it in a new tab there, ready to print.
+  NB.samplerPop = function (href, g) {
+    const old = document.getElementById('nb-pop'); if (old) old.remove();
+    const file = decodeURIComponent(href.split('/').pop().split('?')[0]);
+    const pop = document.createElement('div');
+    pop.id = 'nb-pop'; pop.className = 'nb-pop';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', 'Free sampler');
+    pop.innerHTML = '<div class="nb-pop-box"><button type="button" class="nb-pop-x" aria-label="Close">&times;</button>' +
+      '<h2>Free sampler</h2><p>' + esc(((g && g.title) || 'The game') + ': a few pages to try at home.') + '</p>' +
+      '<div class="nb-row"><a class="nb-btn solid" href="' + esc(href) + '" download="' + esc(file) + '" data-pop="dl">DOWNLOAD</a>' +
+      '<button type="button" class="nb-btn" data-pop="print">PRINT</button></div></div>';
+    document.body.appendChild(pop);
+    const close = () => { pop.remove(); document.removeEventListener('keydown', key); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    pop.onclick = e => { if (e.target === pop || e.target.closest('.nb-pop-x')) close(); };
+    pop.querySelector('[data-pop="dl"]').addEventListener('click', () => setTimeout(close, 50));
+    pop.querySelector('[data-pop="print"]').onclick = () => {
+      close();
+      const touch = matchMedia('(pointer: coarse)').matches;
+      if (touch) { window.open(href, '_blank', 'noopener'); return; }
+      let f = document.getElementById('nb-print-frame'); if (f) f.remove();
+      f = document.createElement('iframe');
+      f.id = 'nb-print-frame'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      f.onload = () => setTimeout(() => {
+        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (err) { window.open(href, '_blank', 'noopener'); }
+      }, 300);
+      f.src = href;
+      document.body.appendChild(f);
+    };
+    pop.querySelector('[data-pop="dl"]').focus();
   };
   NB.header = header;
   NB.bindShare = bindShare;
@@ -590,7 +634,6 @@
         ? '<a class="nb-btn" id="nb-rules-print" href="' + esc(NB.rulesPrint(link)) + '" target="_blank" rel="noopener">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</a>'
         : '<button class="nb-btn" type="button" onclick="print()">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</button>') + '</div>' +
       '<article class="nb-card nb-rules" id="nb-rules"><p>Loading the rules&hellip;</p></article>' +
-      '<div class="nb-card nb-rules-cta"><div><h2>Play it on paper</h2><p>The rules are printed inside the notebook, with everything else you need.</p></div><div class="nb-row"><a class="nb-btn solid big" href="./#order">ORDER A COPY</a><a class="nb-btn big" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'FREE SAMPLER' + '</a></div></div>' +
       '</main>' + footer(g, 'rules'));
     bindShare(g);
     document.title = g.title + ' ' + (NB.rulesName(g) === 'Rules' ? 'rules' : NB.rulesName(g)) + ' | The Game Bureau';
