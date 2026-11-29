@@ -629,12 +629,7 @@
     document.body.insertAdjacentHTML('afterbegin',
       header(g, 'rules') +
       '<main class="nb-wrap nb-rules-page">' +
-      '<div class="nb-rules-top"><a href="./">&larr; ' + esc(g.title) + '</a>' + (link
-        // A page inside a frame can't be printed from here, so the print button prints the notebook's
-        // own rules.md in black and white (kit.css @media print). Without a rules.md it opens the link:
-        // a Google Doc, Sheet or Slides as a PDF, ready to print; any other link in its own tab.
-        ? '<a class="nb-btn" id="nb-rules-print" href="' + esc(NB.rulesPrint(link)) + '" target="_blank" rel="noopener">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</a>'
-        : '<button class="nb-btn" type="button" onclick="print()">PRINT ' + (NB.rulesName(g) === 'Rules' ? 'THE RULES' : esc(NB.rulesName(g).toUpperCase())) + '</button>') + '</div>' +
+      // No back link or print button above the rules (Kevin, 2026-11-29): the page starts with the rules heading.
       '<article class="nb-card nb-rules" id="nb-rules"><p>Loading the rules&hellip;</p></article>' +
       '</main>' + footer(g, 'rules'));
     bindShare(g);
