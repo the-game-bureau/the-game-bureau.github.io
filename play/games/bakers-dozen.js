@@ -221,8 +221,8 @@
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
           line = opening ? 'I won the coin toss, so I filled a doughnut. You\'re the seeker. <b>Bite doughnuts until you find the one I filled.</b> Each one you bite scores for you, filled one included; each one you don\'t bite scores for me, so technically, you want to avoid the filled doughnut as long as possible.'
-            : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
-            : 'I filled a doughnut. Take bites until you find it.';
+            : x.marks.length ? miss + ' is not the filled doughnut. <b>Keep seeking.</b>'
+            : 'I filled a doughnut. <b>Take bites until you find it.</b>';
         } else {
           line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.' +
             (points(r) ? ' ' + pts(points(r).you) + ' for you and ' + pts(points(r).opp) + ' for me.' : '');
@@ -230,8 +230,8 @@
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press HIDE FILLING. I won\'t peek, and my guesses are random.'
-          : 'Pick a doughnut to fill. I won\'t peek, and my guesses are random.';
+        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. <b>Tap a doughnut from 1 to 13 to fill, then press HIDE FILLING.</b> I won\'t peek, and my guesses are random.'
+          : '<b>Pick a doughnut to fill.</b> I won\'t peek, and my guesses are random.';
         // The button stays hidden until a doughnut is tapped (Kevin, 2026-11-29).
         acts = pickN ? '<button type="button" class="nb-btn solid big" data-act="hide">HIDE FILLING IN ' + pickN + ', ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '?</button>' : '';
       } else {
