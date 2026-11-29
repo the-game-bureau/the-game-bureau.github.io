@@ -179,13 +179,12 @@
     var pickN = 0; // the number you tapped to hide, before HIDE IT
     // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
-    // Everything the opponent tells you is in the bubble; under it only the button, when there is one.
-    function oppBox(line, acts) {
+    // Everything the opponent tells you is in the bubble. The button sits in the round card's header.
+    function oppBox(line) {
       return '<aside class="dr-opp" aria-label="Your opponent"><div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
         '<div><span>YOUR OPPONENT</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
-        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p>' +
-        (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</aside>';
+        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p></aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -229,8 +228,8 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = '<div class="dr-stage">' + oppBox(line, acts) +
-        '<section class="dr-round"><h2>Round ' + r + '</h2>' +
+      root.innerHTML = '<div class="dr-stage">' + oppBox(line) +
+        '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
         towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) +
