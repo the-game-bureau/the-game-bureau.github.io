@@ -195,7 +195,6 @@
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
-    function pts(n) { return n + (n === 1 ? ' point' : ' points'); }
     var biteTimer = 0;
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -213,6 +212,15 @@
       }, 1000);
       var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
+      // One round-result style for both sides, winner's score first (Kevin, 2026-11-29).
+      function result(p) {
+        return !p ? '' : p.you > p.opp ? ' You win this round ' + p.you + ' to ' + p.opp + '.'
+          : p.opp > p.you ? ' I win this round ' + p.opp + ' to ' + p.you + '.' : ' We tie this round ' + p.you + ' to ' + p.opp + '.';
+      }
+      function tries(n) { return n + (n === 1 ? ' try' : ' tries'); }
+      // Rounds 2 on open with the running score.
+      var lead = '';
+      if (r > 1) { var so = totals(r - 1); lead = 'Round ' + r + '. ' + (so.you > so.opp ? 'You lead ' + so.you + ' to ' + so.opp : so.opp > so.you ? 'I lead ' + so.opp + ' to ' + so.you : 'We\'re tied at ' + so.you) + '. '; }
       // Plain game information, no persona flavor, kept short so the opening fits a laptop screen
       // (Kevin, 2026-11-29). The opponent's own lines in /play/opponents.js and SAY above are kept for later but not shown.
       if (!youHide) {
@@ -222,28 +230,24 @@
           var miss = x.marks[x.marks.length - 1];
           line = opening ? 'I won the coin toss, so I filled a doughnut. You\'re the seeker. <b>Bite doughnuts until you find the one I filled.</b> Each one you bite scores for you, filled one included; each one you don\'t bite scores for me, so technically, you want to avoid the filled doughnut as long as possible.'
             : x.marks.length ? miss + ' is not the filled doughnut. <b>Keep seeking.</b>'
-            : 'I filled a doughnut. <b>Take bites until you find it.</b>';
+            : lead + 'I filled a doughnut. <b>Take bites until you find it.</b>';
         } else {
-          line = 'Yes, I put filling in doughnut ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.' +
-            (points(r) ? ' ' + pts(points(r).you) + ' for you and ' + pts(points(r).opp) + ' for me.' : '');
+          line = 'Yes, I put filling in doughnut ' + secret(r) + ' and you found it in ' + tries(x.marks.length) + '.' + result(points(r));
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. <b>Tap a doughnut from 1 to 13 to fill, then press HIDE FILLING.</b> I won\'t peek, and my guesses are random.'
-          : '<b>Pick a doughnut to fill.</b> I won\'t peek, and my guesses are random.';
+        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. <b>Pick a doughnut to fill.</b> I won\'t peek, and my guesses are random.'
+          : lead + '<b>Pick a doughnut to fill.</b> I won\'t peek, and my guesses are random.';
         // The button stays hidden until a doughnut is tapped (Kevin, 2026-11-29).
         acts = pickN ? '<button type="button" class="nb-btn solid big" data-act="hide">HIDE FILLING IN ' + pickN + ', ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '?</button>' : '';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
           // No button: the opponent bites the next doughnut every second until it finds the filling (Kevin, 2026-11-29).
-          line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
+          line = 'I bit ' + last + '. No filling.';
         } else {
-          var pr = points(r);
-          line = 'It took me ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + ' to find that you filled doughnut ' + last + '.' +
-            (!pr ? '' : pr.opp > pr.you ? ' I win this round ' + pr.opp + ' to ' + pr.you + '.'
-              : pr.you > pr.opp ? ' You win this round ' + pr.you + ' to ' + pr.opp + '.' : ' We tie this round ' + pr.you + ' to ' + pr.opp + '.');
+          line = 'Got it! You filled doughnut ' + last + ' and I found it in ' + tries(x.marks.length) + '.' + result(points(r));
         }
       }
       if (x.done) {
