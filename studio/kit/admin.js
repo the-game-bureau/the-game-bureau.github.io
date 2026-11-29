@@ -1832,7 +1832,7 @@
     p.innerHTML = '<h2>Bundle</h2><p class="ad-lede">Built on GitHub from the saved cover, inside pages and rules. They rebuild on their own about 3 minutes after each save.</p>' +
       '<div class="ad-card ad-build"><div class="nb-row"><button class="nb-btn solid big" id="ad-go" type="button">' + (GH.token() ? 'BUILD PDFS NOW' : 'BUILD PDFS ON GITHUB') + '</button><span class="ad-last">' + (build ? 'Last built ' + when(build.built) : 'Not built yet') + '</span></div>' +
       (changed() ? '<p class="ad-warn">You have unsaved changes. Builds use the saved version, so save first.</p>' : '') + '<div class="ad-status" id="ad-status" hidden></div></div>' +
-      (build ? kdpCard(build) : '') +
+      (build ? kdpCard(build) : '') + (build && build.kindle ? kindleCard(build) : '') +
       (build ? '<div class="ad-card ad-printer"><div><h3>Printer files</h3><p>One zip with the cover PDF, the interior PDF and a sheet of the sizes (trim, bleed, page count, spine) and the Amazon KDP settings to type into KDP, Lulu or your printer\'s order form.</p></div><button class="nb-btn" id="ad-zip" type="button">PRINTER FILES (.ZIP)</button></div>' : '') +
       '<div class="ad-files">' + files.map(([n, a, f, info], k) => '<div class="ad-file"><div><h3>' + n + '</h3><p>' + esc(a) + '</p>' + (build ? '<small>' + esc(info(build)) + '</small>' : '') + pdfThumbs(['cover', 'contents', 'print', 'sampler'][k], BASE + f) + '</div>' +
         '<div class="ad-file-btns"><a class="nb-btn solid" href="' + BASE + f + '" target="_blank" rel="noopener">OPEN</a><a class="nb-btn" href="' + BASE + f + '" download>DOWNLOAD</a></div></div>').join('') + '</div>' +
@@ -1861,6 +1861,16 @@
     return '<div class="ad-card ad-kdp"><div><h3>For Amazon KDP: interior + cover</h3><p>The two files marked For Amazon KDP below are ready to upload to a KDP paperback. Pick these settings so they match:</p><dl>' +
       kdpSettings(b).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') +
       '</dl><p class="ad-help">The spine (' + b.spine + ' in) is sized for ' + b.pages.contents + ' pages on that paper. If the page count changes, the cover rebuilds with it. Use the files from the same build.</p></div></div>';
+  }
+  // The Kindle eBook: an EPUB with the rules as text (build-pdfs.js and epub.js). A notebook is written in,
+  // so the eBook is the rules, a look at a game page, and where to get pages; KDP takes EPUB directly.
+  function kindleCard(b) {
+    const v = '?b=' + encodeURIComponent(b.built || ''), e = BASE + 'pdf/' + b.kindle.epub, c = BASE + 'pdf/' + b.kindle.cover;
+    return '<div class="ad-card ad-kdp ad-kindle"><div><h3>For Amazon Kindle eBook</h3><p>Upload these to a KDP Kindle eBook. You can\'t write on a Kindle, so the eBook has the cover, the rules as text that resizes on any screen, a picture of a game page, and where to get pages to play on (the printed notebook, the free sampler and Mission Control).</p><dl>' +
+      [['Manuscript', b.kindle.epub + ' (EPUB, upload as is: no Kindle Create needed)'], ['Kindle eBook cover', 'Upload your cover image: ' + b.kindle.cover], ['Page-turn direction', 'Left to right'], ['DRM', 'Your choice']]
+        .map(([k, x]) => '<dt>' + esc(k) + '</dt><dd>' + esc(x) + '</dd>').join('') +
+      '</dl><div class="nb-row"><a class="nb-btn solid" href="' + e + v + '" download="' + esc(b.kindle.epub) + '">DOWNLOAD EBOOK (.EPUB)</a><a class="nb-btn" href="' + c + v + '" download="' + esc(b.kindle.cover) + '">DOWNLOAD EBOOK COVER (.JPG)</a></div>' +
+      '<p class="ad-help">To check it first, open the EPUB in Amazon\'s free Kindle Previewer.</p></div></div>';
   }
   // Everything a print shop asks for, in one download: cover + contents PDFs and a sizes sheet.
   function printerSpecs(b) {
