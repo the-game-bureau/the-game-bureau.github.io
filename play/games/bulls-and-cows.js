@@ -62,6 +62,11 @@
     '.bc-row.now .bc-d{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}' +
     '.bc-row.empty .bc-d,.bc-row.empty .bc-a{border-color:#d4d6d4;background:transparent}' +
     '.bc-row.win .bc-d{background:var(--brand);border-color:var(--brand);color:#fff}' +
+    '.bc-d.bull{background:var(--brand);border-color:var(--brand);color:#fff}' +
+    '.bc-d.cow{background:var(--accent);border-color:var(--accent);color:#181a18}' +
+    '.bc-d.none{color:#9aa0a8;border-color:#d4d6d4}' +
+    '.bc-key{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 0;font:700 13px/1 Arial,sans-serif;color:var(--muted)}' +
+    '.bc-key .bc-d{display:inline-flex;width:26px;height:26px;font-size:13px;margin-left:8px}' +
     '.bc-pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px;margin:16px auto 0}' +
     '.bc-pad button{min-height:48px;border:2px solid var(--brand);border-radius:8px;background:#fff;color:var(--ink);font:700 22px/1 Arial,sans-serif;cursor:pointer}' +
     '.bc-pad button:hover:not(:disabled),.bc-pad button:focus-visible{background:var(--accent);outline:none}' +
@@ -151,12 +156,17 @@
     function badge(w) { return '<i class="sc-p' + (num(w) === 1 ? ' p1' : '') + '">' + num(w) + '</i>'; }
 
     // The guesses so far, then the one being typed, then empty rows up to ten.
-    function grid(r, x, typing) {
+    // code: the round's secret, passed only once the round is over, to mark each digit.
+    function grid(r, x, typing, code) {
       var rows = '<div class="bc-row hd"><span></span><span class="g">GUESS</span><span class="b">BULLS</span><span>COWS</span></div>';
       for (var n = 1; n <= GUESSES; n++) {
         var h = x.gs[n - 1], cls = 'bc-row', cells = '', ans = '';
         if (h) {
-          for (var k = 0; k < 4; k++) cells += '<span class="bc-d">' + h.g[k] + '</span>';
+          // Once the round is over, each digit shows what it was: bull, cow or neither (Kevin, 2026-11-29).
+          for (var k = 0; k < 4; k++) {
+            var mark = !code ? '' : h.g[k] === code[k] ? ' bull' : code.indexOf(h.g[k]) >= 0 ? ' cow' : ' none';
+            cells += '<span class="bc-d' + mark + '"' + (mark ? ' title="' + mark.trim() + '"' : '') + '>' + h.g[k] + '</span>';
+          }
           ans = '<span class="bc-a b' + (h.b ? '' : ' zero') + '">' + h.b + '</span><span class="bc-a c' + (h.c ? '' : ' zero') + '">' + h.c + '</span>';
           if (h.b === 4) cls += ' win';
         } else if (typing && n === x.gs.length + 1) {
@@ -170,7 +180,8 @@
         }
         rows += '<div class="' + cls + '"><b>' + n + '</b>' + cells + '<span></span>' + ans + '</div>';
       }
-      return '<div class="bc-grid" role="table" aria-label="Guesses for round ' + r + '">' + rows + '</div>';
+      var key = code ? '<p class="bc-key"><span class="bc-d bull">B</span> bull <span class="bc-d cow">C</span> cow <span class="bc-d none">&nbsp;</span> not in the code</p>' : '';
+      return '<div class="bc-grid' + (code ? ' shown' : '') + '" role="table" aria-label="Guesses for round ' + r + '">' + rows + '</div>' + key;
     }
     // The keypad: a digit already typed can't be typed again (codes have four different digits).
     function pad() {
@@ -246,7 +257,7 @@
           else line = lead + 'I made a new code. <b>Type a guess.</b>';
           acts = entry.length === 4 ? '<button type="button" class="nb-btn solid big" data-act="guess">GUESS ' + entry + '</button>' : '';
         } else {
-          body = grid(r, x, false);
+          body = grid(r, x, false, x.done ? secret(r) : '');
           line = cracked(r) ? 'Yes, my code was ' + secret(r) + '. You cracked it in ' + guesses(x.gs.length) + ', so I score ' + x.gs.length + '.'
             : 'Out of guesses! My code was ' + secret(r) + ', so I score ' + MISS + '.';
         }
@@ -258,7 +269,7 @@
         line = (opening ? NAME + ', you won the coin toss, so you\'re the maker. ' : lead) + '<b>Type a secret code of four different digits.</b> I won\'t peek: I only see the bulls and cows.';
         acts = entry.length === 4 ? '<button type="button" class="nb-btn solid big" data-act="lock">MY CODE IS ' + entry + '</button>' : '';
       } else {
-        body = grid(r, x, false);
+        body = grid(r, x, false, x.done ? secret(r) : '');
         if (!x.done) line = last ? 'I guessed ' + last.g + ': ' + bc(last) + '. Thinking…' : 'Got it, your code is locked in. My first guess is coming…';
         else line = cracked(r) ? 'Got it! Your code is ' + x.mine + '. I cracked it in ' + guesses(x.gs.length) + ', so you score ' + x.gs.length + '.'
           : 'I\'m out of guesses. Your code was ' + x.mine + ', so you score ' + MISS + '.';
