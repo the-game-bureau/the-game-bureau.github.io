@@ -392,6 +392,8 @@
       (g && g.print && g.print.duplexGames ? '<p class="nb-pop-note">Print it two-sided (flip on the long edge), so each game sheet has the next game on its back.</p>' : '') +
       '<div class="nb-row"><a class="nb-btn solid" href="' + esc(href) + '" download="' + esc(file) + '" data-pop="dl">DOWNLOAD</a>' +
       '<button type="button" class="nb-btn" data-pop="print">PRINT</button></div></div>';
+    // The game's own colours, also on Mission Control, whose page has its own (Kevin, 2026-11-29).
+    if (g && g.brand) NB.applyBrand(g, pop);
     document.body.appendChild(pop);
     const close = () => { pop.remove(); document.removeEventListener('keydown', key); };
     const key = e => { if (e.key === 'Escape') close(); };
