@@ -210,7 +210,7 @@
         for (var n = 1; n <= 13; n++) if (y.marks.indexOf(n) < 0) { y.marks.push(n); if (n === hidden(code, r)) y.done = true; break; }
         save(); render();
       }, 1000);
-      var line = '', acts = '', mode = '';
+      var line = '', acts = '', mode = '', fan = '';
       var opening = r === 1 && !x.marks.length;
       // One round-result style for both sides, winner's score first (Kevin, 2026-11-29).
       function result(p) {
@@ -256,13 +256,38 @@
           // The winner's score first (Kevin, 2026-11-29).
           line += ' <b class="dr-win">' + (t.you > t.opp ? 'Congratulations, you beat me ' + t.you + ' to ' + t.opp + '.' : 'I win! ' + t.opp + ' to ' + t.you + '.') + '</b>';
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
+          if (!state.ff) fan = fanfare(t);
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">START ROUND ' + (r + 1) + '</button>';
       }
       // Numbers in the bubble are bold (Kevin, 2026-11-29); tags are left alone.
       line = line.replace(/(<[^>]*>)|(\d+)/g, function (m, tag, d) { return tag || '<b>' + d + '</b>'; });
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
-        towerHtml(r, x, mode, pickN) + '<div class="dr-actions">' + (acts || '<span class="nb-btn solid big dr-ghost" aria-hidden="true">&nbsp;</span>') + '</div>' + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
+        towerHtml(r, x, mode, pickN) + '<div class="dr-actions">' + (acts || '<span class="nb-btn solid big dr-ghost" aria-hidden="true">&nbsp;</span>') + '</div>' + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r) + fan;
+      if (fan) { var nb = root.querySelector('.dr-fan [data-act="new"]'); if (nb) nb.focus({ preventScroll: true }); }
+    }
+
+    // The end of the game gets a fanfare (Kevin, 2026-11-29): a card over the page with the winner, the
+    // final score and NEW GAME. A win for you rains sprinkles; a win for the opponent shows their photo.
+    // SEE THE BOARD closes it and leaves the finished game on screen.
+    function fanfare(t) {
+      var youWon = t.you > t.opp, hi = youWon ? t.you : t.opp, lo = youWon ? t.opp : t.you, rain = '';
+      if (youWon) {
+        var C = ['#E2483D', '#2F8FD8', '#F2C230', '#3BAA5C', '#FFFFFF', '#F4A9C4'], rnd = Director.rng(code + ':fan');
+        for (var i = 0; i < 70; i++) rain += '<i style="left:' + (rnd() * 100).toFixed(1) + '%;background:' + C[i % C.length] +
+          ';animation-delay:' + (rnd() * 1.6).toFixed(2) + 's;animation-duration:' + (2.2 + rnd() * 1.8).toFixed(2) + 's;--r:' + Math.round(rnd() * 360) + 'deg"></i>';
+      }
+      var face = youWon ? '<span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>'
+        : (IMG ? '<img src="' + IMG + '" alt="">' : '');
+      return '<div class="dr-fan' + (youWon ? ' won' : ' lost') + '" role="dialog" aria-modal="true" aria-labelledby="dr-fan-h">' +
+        (rain ? '<div class="dr-rain" aria-hidden="true">' + rain + '</div>' : '') +
+        '<div class="dr-fan-card">' + face +
+        '<p class="dr-fan-k">GAME OVER</p>' +
+        '<h2 id="dr-fan-h">' + (youWon ? 'YOU WIN, ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '!' : FULL.toUpperCase() + ' WINS') + '</h2>' +
+        '<p class="dr-fan-s"><b>' + hi + '</b> to <b>' + lo + '</b></p>' +
+        '<p class="dr-fan-l">' + (youWon ? 'Congratulations, you beat me.' : 'Good game. Rematch?') + '</p>' +
+        '<div class="dr-fan-b"><button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>' +
+        '<button type="button" class="nb-btn" data-act="closeff">SEE THE BOARD</button></div></div></div>';
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
@@ -292,6 +317,7 @@
         case 'guess': guess(r); break;
         case 'next': state.round = r + 1; pickN = 0; break;
         case 'new': state = fresh(); code = state.seed; pickN = 0; break;
+        case 'closeff': state.ff = true; break;
         default: return;
       }
       save(); render();
