@@ -178,13 +178,13 @@
     // The opponent's box, to the left of the round: portrait (tap for the bio), name, and what they say now.
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
     // Everything the opponent tells you is in the bubble. The button sits in the round card's header.
-    function oppBox(line, role) {
+    function oppBox(line, role, r) {
       // A cartoon speech bubble on top, its tail pointing down at the opponent's photo (Kevin, 2026-11-29).
       return '<aside class="dr-opp" aria-label="' + role + '">' +
         '<p class="dr-say" aria-live="polite">' + line + '</p>' +
         '<div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
-        '<div><span>' + role.toUpperCase() + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div></aside>';
+        '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div></aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
@@ -226,7 +226,7 @@
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">ROUND ' + (r + 1) + '</button>';
       }
-      root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider') +
+      root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2>' + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</div>' +
         '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
         towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r);
