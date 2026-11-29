@@ -290,6 +290,15 @@
     return '<div class="media-soon"><div class="play" aria-hidden="true"></div><b>VIDEO COMING SOON</b>' + (m.alt ? '<small>' + esc(m.alt) + '</small>' : '') + '</div>';
   };
   const isVideo = m => m.type && m.type !== 'image' && m.type !== 'soon';
+  // A photo that fails to load is asked for once more, past any cache. Right after a notebook moves
+  // to a new address the photo is briefly missing there (the site is still updating), and phones
+  // (Safari especially) keep showing that miss even once the photo is up.
+  document.addEventListener('error', e => {
+    const t = e.target;
+    if (!t || t.tagName !== 'IMG' || t.dataset.retried || !t.closest('#nb-stage, #nb-thumbs, .nb-lb') || /^(data|blob):/.test(t.src)) return;
+    t.dataset.retried = '1';
+    try { const u = new URL(t.getAttribute('src'), document.baseURI); u.searchParams.set('r', Date.now()); setTimeout(() => { t.src = u.href; }, 400); } catch (er) { /* leave it */ }
+  }, true);
 
   // ---------- share ----------
   NB.share = async function (g, btn) {
