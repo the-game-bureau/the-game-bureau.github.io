@@ -206,8 +206,8 @@
         if (!x.done) {
           mode = 'seek';
           var miss = x.marks[x.marks.length - 1];
-          line = opening ? 'I won the coin toss, so I\'m the hider. You\'re the seeker. Click on doughnuts until you find the one I chose. Each one you mark that isn\'t mine, scores for you; each one you leave scores for me.'
-            : x.marks.length ? 'Not ' + miss + '. Mark another doughnut on your page, then tap it here.'
+          line = opening ? 'I won the coin toss, so I\'m the hider. You\'re the seeker. Click on doughnuts until you find the one I filled. Each one you mark that isn\'t mine, scores for you; each one you leave scores for me.'
+            : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I hid a number from 1 to 13. Mark a doughnut on your page, then tap it here.';
         } else {
           line = 'Yes, ' + secret(r) + ' was my number.';
@@ -215,7 +215,7 @@
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.'
+        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press CHOSEN. I won\'t peek, and my guesses are random.'
           : 'Your turn to hide. Tap a number from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.';
         acts = '<button type="button" class="nb-btn solid big" data-act="hide"' + (pickN ? '' : ' disabled') + '>CHOSEN</button>';
       } else {
