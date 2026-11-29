@@ -2226,6 +2226,18 @@
         '<h3 class="ad-ed-head">Saved editions <button type="button" class="ad-link" id="ad-ed-refresh">Refresh</button></h3><div id="ad-eds"><p class="ad-help">' + (IS_NEW ? 'You can open the generator and try it now. To keep an edition in this notebook, publish the notebook first, then GENERATE and SAVE with it picked as the game.' : 'Looking for saved editions…') + '</p></div>');
     }
     lede.after(box);
+    // Two-sided game pages (game.json print.duplexGames; Kevin, 2026-11-29): the PDFs put Game 1 on a
+    // front page and pad with a blank page where needed, so odd games print on the front of each sheet
+    // and even games on the back.
+    const dx = document.createElement('label');
+    dx.className = 'ad-score-sw';
+    dx.innerHTML = '<input type="checkbox" id="ad-duplex"' + (g.print && g.print.duplexGames ? ' checked' : '') + '> <b>Print game pages two-sided: odd games on the front, even games on the back</b>';
+    box.after(dx);
+    dx.querySelector('input').onchange = e => {
+      draft.game.print = Object.assign({}, draft.game.print);
+      if (e.target.checked) draft.game.print.duplexGames = true; else delete draft.game.print.duplexGames;
+      persist();
+    };
     box.querySelectorAll('[data-src]').forEach(b => { b.onclick = () => {
       const k = b.dataset.src;
       if (k === s.source) return;
