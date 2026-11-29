@@ -9,7 +9,8 @@
  *   cover.html?layout=front | layout=back  one panel at trim size, no bleed
  *   contents.html?bleed=0                  trim size with no bleed (print-at-home copy)
  *   cover.html?layout=front&stamp=sampler  the free sampler's front cover: the chosen front cover, stamped SAMPLER
- *   contents.html?only=scoring          just one part: rules, scoring (fixed pages) or game (the repeated sheet)
+ *   contents.html?only=scoring          just one part: rules, scoring (fixed pages) or game (the repeated sheet);
+ *                                       game.json "scorePage": false leaves the scoring part out always
  *   contents.html?only=game&repeat=1       one game sheet: repeat=N overrides every data-repeat count
  *   sampler.html?part=sampler              the sample game sheet made for the sampler (any <section data-rules> in it is left out)
  *   ...&autoprint                          open the print dialog once laid out (Save as PDF)
@@ -58,11 +59,14 @@
     //    rules is <section data-rules>, game is <template data-repeat>, scoring is everything else.
     //    A comma list keeps several: only=rules,scoring is the notebook without its game sheets, used when
     //    the game pages come from a link or a generator (game.json "pages").
+    //    A notebook without a score page (game.json "scorePage": false, the studio's Score page
+    //    switch, Kevin 2026-11-28) drops the scoring part everywhere: notebook, PDFs and previews.
     const only = q.get('only') ? q.get('only').split(',') : null;
-    if (only) [...document.body.children].forEach(el => {
+    const noScore = g.scorePage === false && q.get('part') !== 'sampler';
+    if (only || noScore) [...document.body.children].forEach(el => {
       if (el.tagName === 'SCRIPT') return;
       const part = el.matches('[data-rules]') ? 'rules' : el.matches('template[data-repeat]') ? 'game' : 'scoring';
-      if (!only.includes(part)) el.remove();
+      if ((only && !only.includes(part)) || (noScore && part === 'scoring')) el.remove();
     });
 
     // 1. Repeat any <template data-repeat="N">, filling {{n}} with 1..N.

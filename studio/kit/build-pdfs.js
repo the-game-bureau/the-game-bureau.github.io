@@ -204,7 +204,10 @@ async function build(browser, base, folder) {
     sampler: ['sampler.html', 'bleed=0&part=sampler', '.flow, .page'],
     back: ['cover.html', 'layout=back', '.pk-cover'],
   };
-  const picked = Array.isArray(g.sampler) ? [...new Set(g.sampler)].filter(k => SAMPLER_PARTS[k]) : ['front', 'rules', 'scoring', 'sampler'];
+  // A notebook without a score page (game.json "scorePage": false) never puts one in the sampler.
+  const noScore = g.scorePage === false;
+  const picked = (Array.isArray(g.sampler) ? [...new Set(g.sampler)].filter(k => SAMPLER_PARTS[k]) : ['front', 'rules', 'scoring', 'sampler'])
+    .filter(k => !(noScore && k === 'scoring'));
   if (!picked.length) throw new Error('The sampler has nothing in it. Pick at least one part in the studio\'s Sampler tab.');
   if (picked.includes('sampler') && !fs.existsSync(path.join(dir, 'sampler.html'))) throw new Error(folder + ' has no sampler.html (the sample game sheet). Open it in the studio and publish to make one, or untick it in the Sampler tab.');
   // How many of each non-cover part (game.json "samplerQty", the Sampler tab's quantity boxes).
@@ -270,7 +273,7 @@ async function build(browser, base, folder) {
   }
   await shoot('cover.html', 'layout=front', '.pk-cover', 1);
   await shoot('contents.html', 'bleed=0&only=rules', '.flow', 1);
-  await shoot('contents.html', 'bleed=0&only=scoring', '.page', 2);
+  if (!noScore) await shoot('contents.html', 'bleed=0&only=scoring', '.page', 2);
 
   // Small pictures of the first pages of each PDF, for the studio's Bundle tab.
   const tdir = path.join(tmp, 'thumbs');
