@@ -52,7 +52,9 @@
 .gen-sheets{display:grid;justify-content:center;gap:20px}
 
 /* ---------- one page: Letter, 0.5 in margins, one game of eight rounds ---------- */
-@page{size:letter;margin:.5in}
+/* No page margin: each .bs-page pads itself by .5in, so the cut line can run out to the paper edge
+   (a page margin would clip it). */
+@page{size:letter;margin:0}
 .bs-page{box-sizing:border-box;width:8.5in;height:11in;padding:.5in;background:#fff;box-shadow:0 2px 9px rgba(25,47,39,.14)}
 .bs-page *,.bs-page *::before,.bs-page *::after{box-sizing:border-box}
 .bd-sheet{display:grid;grid-template-rows:auto 1fr auto;height:10in;color:#181a18;font:11pt/1.15 Arial,sans-serif;letter-spacing:0}
@@ -75,18 +77,20 @@
 .bd-pile text{font:700 13px Arial,sans-serif;fill:#181a18;text-anchor:middle}
 .bd-round>.bd-score{align-self:end} /* scores sit at the bottom of the round card */
 .bd-secret{position:relative;display:grid;grid-template-rows:auto auto 1fr;padding:.1in .12in;border:1.3pt solid #181a18;border-top:0}
-/* the top edge is a dotted cut line with scissors */
-.bd-secret::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1.3pt dotted #181a18}
+/* the top edge is a dotted cut line with scissors. It runs on past the strip through the .5in page
+   margin to the outer edge of the paper, so you can cut straight in from the edge (Kevin, 2026-11-29). */
+.bd-secret::before{content:"";position:absolute;top:0;left:0;right:-.5in;border-top:1.3pt dotted #181a18}
 .bd-secret h3{margin:0;font:700 9pt/1.1 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .bd-secret p{margin:.05in 0 .04in;font-size:7pt;line-height:1.25;color:#444}
 .bd-secret h3,.bd-secret p{text-align:center}
 .bd-secret ol{list-style:none;margin:0;padding:0;display:grid;align-content:space-evenly}
 .bd-secret li{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .bd-secret li u{justify-self:center;width:.42in;height:.3in;border:.8pt solid;border-radius:.04in}
-.bd-scissors{position:absolute;top:-.1in;right:-2pt;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
+.bd-scissors{position:absolute;top:-.1in;right:-.3in;transform:scaleX(-1);padding:0 .03in;background:#fff;font-style:normal;font-size:12pt;line-height:1}
 /* A left-hand (even) page: the strip sits in slot 5, the back of slot 8 on the right-hand page, so
    each sheet of paper has one cut and one fold. Its cut, scissors, boxes and heading are mirrored. */
-.bd-left .bd-scissors{right:auto;left:-2pt;transform:none}
+.bd-left .bd-scissors{right:auto;left:-.3in;transform:none}
+.bd-left .bd-secret::before{left:-.5in;right:0}
 .bd-left .bd-secret li span{order:2;justify-self:end}
 .bd-secret li.bd-g b{justify-self:center;font-size:8pt;letter-spacing:.06em}
 .bd-score{display:grid;grid-template-columns:auto auto auto auto;grid-template-rows:auto auto auto;justify-content:center;align-items:center;gap:0 .05in;font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
@@ -150,11 +154,11 @@
 body.gen-bare .ad-top,body.gen-bare .gen-controls{display:none}
 body.gen-bare .gen-wrap{padding:8px}
 @media print{
-  body.ad-app{background:#fff}
+  body.ad-app{margin:0;background:#fff}
   .ad-top,.gen-controls{display:none}
   .gen-wrap{max-width:none;margin:0;padding:0}
   .gen-sheets{display:block}
-  .bs-page{width:auto;height:auto;padding:0;box-shadow:none;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bs-page{width:8.5in;height:11in;padding:.5in;overflow:hidden;box-shadow:none;break-after:page;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bs-page:last-child{break-after:auto}
   .bd-sheet{height:9.9in} /* a hair under the 10 in printable height, so no blank page follows */
 }
