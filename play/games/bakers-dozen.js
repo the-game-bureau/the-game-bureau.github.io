@@ -231,7 +231,7 @@
           // No button: the opponent bites the next doughnut every second until it finds the filling (Kevin, 2026-11-29).
           line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
         } else {
-          line = 'I found the doughnut you filled. Doughnut ' + last + '.';
+          line = 'I found the doughnut you filled (' + last + ') in ' + x.marks.length + (x.marks.length === 1 ? ' try.' : ' tries.');
         }
       }
       if (x.done) {
