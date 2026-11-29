@@ -15,7 +15,7 @@
 <h2>Playing a round</h2>
 
 <ol>
-  <li><strong>Choose the hider.</strong> Each page is one game, with a tower for each round. Write your names next to &#9312; and &#9313; in the RUNNING TOTAL table at the bottom. Player &#9312; hides in round 1 and player &#9313; seeks. Swap roles every round: each round&rsquo;s score box shows who is the HIDER and who is the SEEKER.</li>
+  <li><strong>Toss a coin.</strong> Each page is one game, with a tower for each round. Whoever wins the toss is player &#9312;. Write your names next to &#9312; and &#9313; in the RUNNING TOTAL table at the bottom. Player &#9312; hides in round 1 and player &#9313; seeks. Swap roles every round: each round&rsquo;s score box shows who is the HIDER and who is the SEEKER.</li>
   <li><strong>Fill a doughnut.</strong> The hider picks one doughnut to fill, from 1 to 13, and writes its number next to this round on the HIDDEN NUMBERS strip, then cuts the dotted top of the strip and folds the strip behind the page so the seeker can&rsquo;t see it. Don&rsquo;t change it later.</li>
   <li><strong>Bite.</strong> The tower is a pile of thirteen doughnuts, numbered 1 at the bottom to 13 at the top. The seeker takes a bite by crossing out one doughnut and saying its number out loud.</li>
   <li><strong>Answer.</strong> The hider says &ldquo;no filling&rdquo; or &ldquo;found it.&rdquo; On no filling, the seeker bites another doughnut. Keep going until the seeker bites the filled doughnut.</li>
