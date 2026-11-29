@@ -23,21 +23,19 @@
 <body data-page="contents">
 <template data-repeat="1" id="ti-sheet"><section class="page ti-page" data-game="{{n}}"></section></template>
 
-<script src="/studio/kit/qrcode.js"></script>
-<script src="/play/director.js?v=8"></script>
 <script src="/studio/generators/treasure-island/island.js"></script>
 <script src="/studio/generators/treasure-island/sheet.js"></script>
 <script>
-// print.js repeats the template ({{n}} filled in); each copy is then drawn with its own code and island.
-// {{title}} is filled in by print.js too, so the sheets use the notebook's game.json title directly.
+// print.js repeats the template ({{n}} filled in); each copy is then drawn as island n of a sample voyage,
+// every one a different island. The notebook itself uses the saved edition from the generator.
 (function () {
-  var codes = TISheet.codes('notebook-sample', 200, Director.GAMES.TI.words), title = '';
+  var title = '';
   fetch('game.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (g) { title = g.title || ''; document.querySelectorAll('section.ti-page[data-drawn]').forEach(function (el) { el.removeAttribute('data-drawn'); }); draw(); }, function () {});
   function draw() {
     document.querySelectorAll('section.ti-page[data-game]:not([data-drawn])').forEach(function (el) {
-      var n = parseInt(el.dataset.game, 10) || 1, code = codes[(n - 1) % codes.length];
+      var n = parseInt(el.dataset.game, 10) || 1;
       el.dataset.drawn = '1';
-      el.innerHTML = TISheet.page({ game: n, code: code, title: title || 'TREASURE ISLAND', qr: TISheet.qr(Director.playUrl(code)), inner: true });
+      el.innerHTML = TISheet.page({ kind: 'island', n: n, seed: 'notebook-sample:' + n }, { title: title || 'TREASURE ISLAND', inner: true });
     });
   }
   new MutationObserver(draw).observe(document.body, { childList: true, subtree: true });

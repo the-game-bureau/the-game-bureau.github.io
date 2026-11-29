@@ -1,54 +1,73 @@
 <h1>{{title}} rules</h1>
 
-<p class="rule-specs">2 players &middot; About 20 minutes &middot; Ages 7+</p>
+<p class="rule-specs">1 player &middot; About 5 minutes an island &middot; Ages 8+</p>
 
 <h2>About</h2>
 
-<p>In Robert Louis Stevenson&rsquo;s <em>Treasure Island</em> (1883), young Jim Hawkins finds Captain Flint&rsquo;s map, and the whole adventure is a hunt for one buried chest. This notebook turns that hunt into a two-player game. One player buries the treasure in secret, the other digs for it, and every dig gets the old playground answer: hot, warm or cold. The landmarks on each map come from the book: Spyglass Hill, the tall tree, the stockade, Ben Gunn&rsquo;s cave and the skeleton that points the way. The game itself is ours.</p>
+<p>In Robert Louis Stevenson&rsquo;s <em>Treasure Island</em> (1883), young Jim Hawkins sails off with a map, a crew he can&rsquo;t trust, and a head full of Captain Flint&rsquo;s gold. This notebook sends you on a voyage of your own. Every page is a different island. Land in the boat, cross the island with your pencil and a die, and reach the ship&rsquo;s anchorage to sail on to the next. Gather gold on the way, keep your strength up, and stay clear of pirates. At the end of the voyage, Flint&rsquo;s treasure is waiting.</p>
 
-<p>Every page of the notebook has a different island, so no two games are played on the same map.</p>
+<p>You need this notebook, a pencil and one ordinary six-sided die.</p>
 
-<h2>The game</h2>
+<h2>Before you sail</h2>
 
-<p>You need this notebook and a pencil. Each page is one game of four rounds, all on that page&rsquo;s island. In each round one player, the <strong>burier</strong>, secretly buries the treasure on one square of the map. The other, the <strong>digger</strong>, digs one square at a time until they find it. The burier scores a point for every dig, so a well-hidden treasure is worth a lot. Most points after round 4 wins.</p>
+<p>Turn to <strong>Sign the Articles</strong> and draw your sailor. Give them a name, and name your ship. You start the voyage with <strong>10 life</strong>, a <strong>max life of 10</strong> and <strong>0 gold</strong>. Write 10 and 0 in the START column at the bottom of Island 1, and 10 in its Max life blank.</p>
 
-<p>The map is a grid. Columns are lettered A to J across the top, and rows are numbered 1 to 10 down the side, so every square has a name, like D7.</p>
-
-<h2>Playing a round</h2>
+<h2>Moving</h2>
 
 <ol>
-  <li><strong>Toss a coin.</strong> Whoever wins the toss is player &#9312;. Write your names next to &#9312; and &#9313; in the points table at the bottom of the page. Player &#9312; buries the treasure in rounds 1 and 3, player &#9313; in rounds 2 and 4. Each round card shows who is BURIER and who is DIGGER.</li>
-  <li><strong>Bury the treasure.</strong> The burier picks a land square and writes its name, like D7, next to this round on the BURIED AT strip. The treasure can&rsquo;t go in the sea or under a landmark. Cut the dotted top of the strip and fold it behind the page along the dashed line, so the digger can&rsquo;t see it.</li>
-  <li><strong>Dig.</strong> The digger names a land square and points to it on this round&rsquo;s map.</li>
-  <li><strong>Answer.</strong> The burier counts the <strong>paces</strong> from the dig to the treasure and answers out loud:
-    <ul>
-      <li><strong>HOT</strong>: 1 pace away. The digger writes <strong>H</strong> in the square.</li>
-      <li><strong>WARM</strong>: 2 paces away. The digger writes <strong>W</strong>.</li>
-      <li><strong>COLD</strong>: 3 or more paces away. The digger crosses the square out.</li>
-      <li><strong>FOUND</strong>: the treasure is right there. The digger circles the square.</li>
-    </ul>
-  </li>
-  <li><strong>Keep digging</strong> until the treasure is found, or until ten digs are used up. Then the burier unfolds the strip and shows where it was.</li>
+  <li><strong>Start in the boat.</strong> The rowing boat on each island is where you come ashore.</li>
+  <li><strong>Roll the die.</strong> The number is how many squares you move. An odd roll (1, 3, 5) moves you on a <strong>slant</strong>, corner to corner. An even roll (2, 4, 6) moves you <strong>straight</strong>: up, down, left or right.</li>
+  <li><strong>Pick a direction</strong> of that kind and move one square at a time. If some direction lets you make the whole move in a straight line, you must pick one of those.</li>
+  <li><strong>Keep going in a line.</strong> You may only turn when the next square is sea, a rock or a locked gate. Then turn to another direction of the same kind (slant or straight) and carry on. Only go back the way you came if there is no other way.</li>
+  <li><strong>Draw your path</strong> with a pencil line, and put an X where you stop. Your next move starts from the X.</li>
 </ol>
 
-<aside class="callout"><p><strong>Counting paces.</strong> Count how many columns across and how many rows up or down the treasure is from the dig. The bigger number is the paces. A step on a slant counts as one pace, so the eight squares touching the treasure, corners too, are all HOT. Example: the treasure is in D7 and the digger digs F6. That is 2 columns across and 1 row up, so it is 2 paces: WARM.</p></aside>
+<aside class="callout"><p><strong>Example.</strong> You roll a 4, so you move straight. You head east, but after 2 squares a rock is in the way, so you turn south and go 2 more squares. Your 4 squares are done: mark the X.</p></aside>
 
-<h2>Scoring</h2>
+<h2>Everything you cross counts</h2>
+
+<p>Every picture you move over or stop on happens to you, whether you like it or not. Cross each one out once it is used, because it only counts once. Write what you gain in the <strong>+ Gained</strong> column and what you lose in the <strong>&minus; Lost</strong> column at the bottom of the page.</p>
+
+<ul>
+  <li><strong>Piece of eight</strong> (a coin with an 8): +1 gold.</li>
+  <li><strong>Sea chest</strong>: roll the die and gain that much gold.</li>
+  <li><strong>Barrel of provisions</strong> with a number: gain that much life. With dice dots on it: roll for how much life you gain.</li>
+  <li><strong>Pirate flag</strong> with a number: the pirate takes that much life. With dice dots on it: roll for how much.</li>
+  <li><strong>Quicksand</strong>: your move ends here at once. Roll the die and lose that much gold.</li>
+  <li><strong>Key and gate</strong>: a gate blocks you like a rock until you have picked up the key on the same island. With the key, walk straight through.</li>
+  <li><strong>Caves</strong>: the two caves marked A are joined by a tunnel. Go in one and come straight out of the other, carrying on in the same direction for the rest of your move. The first time you reach a cave you must go through; after that it is up to you. Caves are the only pictures you can use more than once.</li>
+  <li><strong>Rocks and sea</strong> block you. You never move onto them.</li>
+</ul>
+
+<p>Don&rsquo;t worry if your life drops low in the middle of an island. Nothing is totted up until you leave, so you may still find provisions in time.</p>
+
+<h2>Leaving an island</h2>
+
+<p>The <strong>anchor</strong> is the ship&rsquo;s anchorage. You can sail on when your move ends on the anchor or on any square touching it, or when your move passes over the anchor. Leaving is up to you: if there is still gold to grab, you may stay and keep rolling. The anchor is the only picture you may pass without using.</p>
+
+<p>When you leave, work out your totals for life and for gold:</p>
 
 <ol>
-  <li><strong>The burier</strong> scores 1 point for every dig, the dig that finds the treasure included. Found on the 5th dig: the burier scores 5.</li>
-  <li><strong>Not found</strong> in ten digs? The burier scores 12.</li>
-  <li><strong>Write it down.</strong> Write the number of digs in FOUND IN and the burier&rsquo;s points in SCORES, then copy the points into the points table at the bottom. Only the burier scores in a round, so the digger&rsquo;s box for that round is crossed through. Player &#9312;&rsquo;s circle is solid and their boxes are shaded, so you can follow them as roles swap.</li>
+  <li>START, plus + Gained, minus &minus; Lost. Write it in END.</li>
+  <li>If your life is more than your max life, lower it to your max life.</li>
+  <li>If your gold is below 0, write 0.</li>
+  <li>Copy your END life, END gold and max life into the next page.</li>
 </ol>
 
-<h2>Winning</h2>
+<h2>Davy Jones&rsquo; locker</h2>
 
-<p>After round 4, add up each player&rsquo;s points in the TOTAL column. The most points wins: circle the winner&rsquo;s name. If it is a tie, the player who found a treasure in the fewest digs wins. Still tied? Play one more round each on the next page.</p>
+<p>If your life ends an island below 0, you&rsquo;ve gone to Davy Jones&rsquo; locker. Turn to the <strong>Ship&rsquo;s Log</strong> at the back and make a mark in the locker. Then wash ashore on the next island with 10 life and 0 gold. Your max life stays as it was, and so do the things you bought. The voyage goes on.</p>
 
-<h2>Bot opponent</h2>
+<h2>Ben Gunn&rsquo;s trading post</h2>
 
-<p>You can summon a virtual opponent by visiting The Game Bureau&rsquo;s Mission Control. Every game page has its own code, printed at the bottom next to a QR code. Scan it, or go to <strong>thegamebureau.com/play</strong> and type the code, and Mission Control shows that very island. It will bury treasure for you to find, and dig for yours.</p>
+<p>After every eighth island you reach Ben Gunn&rsquo;s trading post. Ben Gunn was marooned for three years and is glad of the company, and of your gold. Copy in your life and gold, buy whatever you can afford, and write what you spend in &minus; Lost gold and any life you buy in + Gained life. Then carry the END totals on to the next island.</p>
 
-<h2>Strategy</h2>
+<ul>
+  <li><strong>Provisions, toasted cheese and sea boots</strong> can be bought as often as you like. Tally them in the Bought box.</li>
+  <li><strong>The cutlass</strong> is yours for the rest of the voyage once you buy it: every pirate takes 1 less life from you.</li>
+  <li><strong>The spyglass, compass, shovel and parrot</strong> can each be used once. Tick Bought when you buy one, and tick Used when you use it. You can use it on any island after you buy it.</li>
+</ul>
 
-<p>A COLD answer rules out a big block of squares, and a HOT one narrows the treasure down to eight. Dig near the middle of the squares that are still possible, not at the edges. As the burier, stay away from the middle of the island: that is where most diggers start.</p>
+<h2>The end of the voyage</h2>
+
+<p>When you leave the last island, you have reached <strong>Flint&rsquo;s treasure</strong>. Colour it in, and give it a name. Then fill in the Ship&rsquo;s Log: how many islands you crossed, how many trips you made to the locker, and your final gold and life. Try to beat your best next time.</p>

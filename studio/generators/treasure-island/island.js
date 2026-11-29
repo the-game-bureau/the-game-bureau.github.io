@@ -1,22 +1,27 @@
-/* TREASURE ISLAND maps: TIMap.island(code) draws the same island every time for the same text.
-   Every printed page has its own code (a pirate word and a digit, like SKULL4) and its own island
-   made from it, so Mission Control (thegamebureau.com/play) can show the very island on your page.
-   Used by the page generator (sheet.js here), the notebook's contents.html and sampler.html, and
-   /play/games/treasure-island.js.
-   The map is a 10 x 10 grid: columns A to J left to right, rows 1 to 10 top to bottom. Each square
-   is land or sea. Five landmarks from the book (Spyglass Hill, the tall tree, the stockade, Ben Gunn's
-   cave and the skeleton) stand on land squares; treasure is never buried on a landmark or in the sea.
-   Clues: a dig's distance to the treasure in paces is the larger of the squares across and the squares
-   up or down (a diagonal step is one pace). 1 pace HOT, 2 WARM, 3 COOL, 4 or more COLD. */
+/* TREASURE ISLAND maps: TIMap.island(seed, level) draws the same island every time for the same seed.
+   Every island page of the notebook has its own seed (from the saved edition), so every page is a
+   different island. level is the island's number in the voyage (1, 2, 3...): later islands have more
+   pirates, and from island 3 on, caves and locked gates turn up.
+   Used by the page generator (sheet.js here) and the notebook's contents.html and sampler.html.
+
+   The map is a grid of N x N squares. Each square is sea, rock (both block you) or land. On the land:
+     boat   where you land (you start here)
+     ship   the Hispaniola's anchorage: land on it or next to it to sail on to the next island
+     coin   a piece of eight: +1 gold
+     chest  a sea chest: roll the die, + that much gold
+     pirate a pirate with a strength (v) or a die (v = 0: roll for its strength): - that much life
+     food   ship's biscuit with a number (v) or a die (v = 0: roll): + that much life
+     sand   quicksand: your move stops here, and you roll to see how much gold sinks
+     key / gate   a gate can't be passed until you have picked up the key on the same island
+     cave   two caves (A and A) are joined by a tunnel: go in one, come out of the other */
 (function (root) {
   'use strict';
-  var N = 10, COLS = 'ABCDEFGHIJ';
-  var MARKS = ['hill', 'tree', 'fort', 'cave', 'skull'];
-  var MARK_NAMES = { hill: 'Spyglass Hill', tree: 'The tall tree', fort: 'The stockade', cave: "Ben Gunn's cave", skull: 'The skeleton' };
+  var N = 13;
   var NAME_A = ['Skeleton', 'Spyglass', 'Cutlass', 'Parrot', 'Doubloon', 'Mizzen', 'Foremast', 'Gallows', 'Powder', 'Lantern',
     'Anchor', "Flint's", "Kidd's", "Gunn's", 'Haulbowline', 'Whitecap', 'Black Dog', 'Jolly', 'Silver', 'Hispaniola',
-    'Rum Barrel', 'Gull', 'Crossbones', 'Marooner', 'Spanish', 'Bosun', 'Compass', 'Long John', 'Pieces of Eight', 'Smugglers'];
-  var NAME_B = ['Island', 'Isle', 'Key', 'Cay', 'Rock', 'Atoll'];
+    'Rum Barrel', 'Gull', 'Crossbones', 'Marooner', 'Spanish', 'Bosun', 'Compass', 'Long John', 'Hardtack', 'Smugglers',
+    'Blind Pew', 'Admiral Benbow', 'Coxswain', 'Mainsail', 'Grog', 'Squall', 'Driftwood', 'Barnacle', 'Cannonball', 'Gunpowder'];
+  var NAME_B = ['Island', 'Isle', 'Key', 'Cay', 'Rock', 'Atoll', 'Reef', 'Point'];
 
   // A string -> 32-bit seed (cyrb53), and a seeded random number maker (mulberry32), as in /play/director.js.
   function hash(str) {
@@ -36,20 +41,20 @@
     };
   }
 
-  var at = function (c, r) { return r * N + c; };
   var colOf = function (i) { return i % N; }, rowOf = function (i) { return Math.floor(i / N); };
-  function name(i) { return COLS[colOf(i)] + (rowOf(i) + 1); }
-  // "d7", "D 7" -> the square's index, or -1.
-  function parse(text) {
-    var m = /^\s*([A-Ja-j])\s*(10|[1-9])\s*$/.exec(String(text || ''));
-    return m ? at(COLS.indexOf(m[1].toUpperCase()), Number(m[2]) - 1) : -1;
-  }
-  function paces(a, b) { return Math.max(Math.abs(colOf(a) - colOf(b)), Math.abs(rowOf(a) - rowOf(b))); }
-  // The clue for a dig: 'found', 'hot' (1 pace), 'warm' (2) or 'cold' (3 or more).
-  function clue(treasure, dig) { var p = paces(treasure, dig); return p === 0 ? 'found' : p === 1 ? 'hot' : p === 2 ? 'warm' : 'cold'; }
+  var at = function (c, r) { return r * N + c; };
   function nbrs4(i) {
     var c = colOf(i), r = rowOf(i), o = [];
     if (c > 0) o.push(i - 1); if (c < N - 1) o.push(i + 1); if (r > 0) o.push(i - N); if (r < N - 1) o.push(i + N);
+    return o;
+  }
+  function nbrs8(i) {
+    var c = colOf(i), r = rowOf(i), o = [];
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      var cc = c + dc, rr = r + dr;
+      if (cc >= 0 && rr >= 0 && cc < N && rr < N) o.push(at(cc, rr));
+    }
     return o;
   }
   // Squares reachable from start through squares where ok(i) is true (4 neighbours).
@@ -62,26 +67,31 @@
     }
     return out;
   }
+  // Steps (4 neighbours) from start to every square where ok(i) is true.
+  function dist(start, ok) {
+    var d = {}, list = [start];
+    d[start] = 0;
+    for (var k = 0; k < list.length; k++) nbrs4(list[k]).forEach(function (j) { if (d[j] == null && ok(j)) { d[j] = d[list[k]] + 1; list.push(j); } });
+    return d;
+  }
 
   function shape(r) {
-    var land = new Array(N * N).fill(false), lobes = [];
-    var k = 3 + Math.floor(r() * 3);
-    lobes.push({ x: 5 + (r() - .5) * 1.6, y: 5 + (r() - .5) * 1.6, rx: 2.5 + r() * .9, ry: 2.5 + r() * .9 });
-    for (var j = 1; j < k; j++) lobes.push({ x: 2 + r() * 6, y: 2 + r() * 6, rx: 1.3 + r() * 1.7, ry: 1.3 + r() * 1.7 });
+    var land = new Array(N * N).fill(false), lobes = [], m = N / 2;
+    var k = 4 + Math.floor(r() * 3);
+    lobes.push({ x: m + (r() - .5) * 2, y: m + (r() - .5) * 2, rx: 3.6 + r() * 1.4, ry: 3.6 + r() * 1.4 });
+    for (var j = 1; j < k; j++) lobes.push({ x: 2.4 + r() * (N - 4.8), y: 2.4 + r() * (N - 4.8), rx: 1.8 + r() * 2.2, ry: 1.8 + r() * 2.2 });
     for (var i = 0; i < N * N; i++) {
       var x = colOf(i) + .5, y = rowOf(i) + .5;
       land[i] = lobes.some(function (l) { var dx = (x - l.x) / l.rx, dy = (y - l.y) / l.ry; return dx * dx + dy * dy <= 1; });
     }
-    // Bays: bite one to three round coves out of the coast.
-    var bays = 1 + Math.floor(r() * 3);
+    var bays = 2 + Math.floor(r() * 3);
     for (j = 0; j < bays; j++) {
       var coast = [];
       for (i = 0; i < N * N; i++) if (land[i] && nbrs4(i).some(function (n) { return !land[n]; })) coast.push(i);
       if (!coast.length) break;
-      var b = coast[Math.floor(r() * coast.length)], rad = .8 + r() * .7;
+      var b = coast[Math.floor(r() * coast.length)], rad = .9 + r() * .9;
       for (i = 0; i < N * N; i++) if (Math.hypot(colOf(i) - colOf(b), rowOf(i) - rowOf(b)) <= rad) land[i] = false;
     }
-    // Keep the biggest piece of land, and fill any lake (sea that can't reach the edge of the map).
     var best = [], seen = {};
     for (i = 0; i < N * N; i++) if (land[i] && !seen[i]) { var part = flood(i, function (q) { return land[q]; }); part.forEach(function (q) { seen[q] = 1; }); if (part.length > best.length) best = part; }
     land.fill(false); best.forEach(function (q) { land[q] = true; });
@@ -95,36 +105,71 @@
   }
 
   var cache = {};
-  function island(code) {
-    code = String(code || '').toUpperCase();
-    if (cache[code]) return cache[code];
-    var r = rng('island:' + code), land;
+  function island(seed, level) {
+    level = Math.max(1, Number(level) || 1);
+    var key = seed + '|' + level;
+    if (cache[key]) return cache[key];
+    var r = rng('island:' + seed), land, n, edge;
     for (var t = 0; t < 400; t++) {
       land = shape(r);
-      var n = land.filter(Boolean).length, edge = 0;
+      n = land.filter(Boolean).length; edge = 0;
       for (var i = 0; i < N * N; i++) if (land[i] && (colOf(i) === 0 || rowOf(i) === 0 || colOf(i) === N - 1 || rowOf(i) === N - 1)) edge++;
-      if (n >= 46 && n <= 64 && edge <= 4) break;
+      if (n >= 88 && n <= 118 && edge <= 6) break;
     }
-    // Landmarks: Spyglass Hill on the highest ground (the square with the most land around it), Ben Gunn's
-    // cave on the coast, the rest anywhere, and no two closer than 2 paces.
+    // Rocks: a few blocking squares inland, never cutting the island in two.
+    var rock = {}, open = function (q) { return land[q] && !rock[q]; };
     var cells = [];
     for (i = 0; i < N * N; i++) if (land[i]) cells.push(i);
-    var around = function (q) { var s = 0; for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { var c = colOf(q) + dc, w = rowOf(q) + dr; if (c >= 0 && w >= 0 && c < N && w < N && land[at(c, w)]) s++; } return s; };
-    var coastal = function (q) { return around(q) < 9; };
-    var marks = {}, placed = [];
-    MARKS.forEach(function (m) {
-      var pool = cells.filter(function (q) { return placed.every(function (p) { return paces(p, q) >= 2; }); });
-      if (m === 'hill') { var top = Math.max.apply(null, pool.map(around)); pool = pool.filter(function (q) { return around(q) === top; }); }
-      if (m === 'cave') { var cp = pool.filter(coastal); if (cp.length) pool = cp; }
-      if (m !== 'hill' && m !== 'cave') { var inl = pool.filter(function (q) { return !coastal(q); }); if (inl.length > 4) pool = inl; }
-      if (!pool.length) return;
-      var q = pool[Math.floor(r() * pool.length)];
-      marks[q] = m; placed.push(q);
-    });
-    var spots = cells.filter(function (q) { return !marks[q]; });
+    var want = 10 + Math.floor(r() * 7);
+    for (t = 0; t < 200 && Object.keys(rock).length < want; t++) {
+      var q = cells[Math.floor(r() * cells.length)];
+      if (rock[q]) continue;
+      rock[q] = 1;
+      var free = cells.filter(open);
+      if (flood(free[0], open).length !== free.length) delete rock[q];
+    }
+    var free = cells.filter(open);
+    var coastal = function (q) { return nbrs8(q).length < 8 || nbrs8(q).some(function (j) { return !land[j]; }); };
+    var things = {}, used = {};
+    var take = function (q, obj) { things[q] = obj; used[q] = 1; };
+    // Landing boat on the coast, the ship's anchorage as far from it as the island allows.
+    var shore = free.filter(coastal), boat = shore[Math.floor(r() * shore.length)];
+    take(boat, { t: 'boat' });
+    var d = dist(boat, open), far = Math.max.apply(null, free.map(function (q) { return d[q] || 0; }));
+    var ends = shore.filter(function (q) { return (d[q] || 0) >= far - 2; });
+    if (!ends.length) ends = free.filter(function (q) { return (d[q] || 0) >= far - 1; });
+    take(ends[Math.floor(r() * ends.length)], { t: 'ship' });
+    // Everything else on free squares, not touching the boat, and things spread out a little.
+    var near = function (q, a) { return nbrs8(q).indexOf(a) >= 0; };
+    function spot() {
+      for (var k = 0; k < 200; k++) {
+        var q = free[Math.floor(r() * free.length)];
+        if (used[q] || near(q, boat)) continue;
+        if (k < 120 && nbrs8(q).some(function (j) { return things[j] && things[j].t !== 'coin'; })) continue;
+        return q;
+      }
+      return -1;
+    }
+    var put = function (obj) { var q = spot(); if (q >= 0) take(q, obj); };
+    var hard = Math.min(level, 40), top = level < 6 ? 3 : level < 16 ? 4 : 5;
+    var count = function (lo, hi) { return lo + Math.floor(r() * (hi - lo + 1)); };
+    for (var p = count(3, 4) + Math.floor(hard / 12); p > 0; p--) put({ t: 'pirate', v: 1 + Math.floor(r() * top) });
+    for (p = count(1, 2) + (level > 10 ? 1 : 0); p > 0; p--) put({ t: 'pirate', v: 0 });
+    for (p = count(2, 3) + Math.floor(hard / 15); p > 0; p--) put({ t: 'food', v: 1 + Math.floor(r() * 3) });
+    for (p = count(0, 1) + (level > 10 ? 1 : 0); p > 0; p--) put({ t: 'food', v: 0 });
+    for (p = count(1, 2); p > 0; p--) put({ t: 'chest' });
+    for (p = count(1, 2); p > 0; p--) put({ t: 'sand' });
+    if (level >= 3 && r() < .55) { put({ t: 'cave', v: 'A' }); put({ t: 'cave', v: 'A' }); }
+    if (level >= 4 && r() < .5) {
+      // The gate stands next to the anchorage or a sea chest, so the key is worth fetching.
+      var ship = +Object.keys(things).filter(function (q) { return things[q].t === 'ship'; })[0];
+      var by = nbrs8(ship).filter(function (q) { return open(q) && !used[q]; });
+      if (by.length) { take(by[Math.floor(r() * by.length)], { t: 'gate' }); put({ t: 'key' }); }
+    }
+    for (p = count(7, 10); p > 0; p--) put({ t: 'coin' });
     var nm = NAME_A[Math.floor(r() * NAME_A.length)] + ' ' + NAME_B[Math.floor(r() * NAME_B.length)];
-    return (cache[code] = { code: code, name: nm, land: land, marks: marks, spots: spots });
+    return (cache[key] = { seed: seed, level: level, name: nm, land: land, rock: rock, things: things });
   }
 
-  root.TIMap = { N: N, COLS: COLS, MARKS: MARKS, MARK_NAMES: MARK_NAMES, island: island, name: name, parse: parse, paces: paces, clue: clue, rng: rng, hash: hash };
+  root.TIMap = { N: N, island: island, rng: rng, hash: hash, nbrs8: nbrs8, colOf: colOf, rowOf: rowOf, at: at };
 })(typeof window !== 'undefined' ? window : globalThis);
