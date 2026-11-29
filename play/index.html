@@ -31,11 +31,6 @@ main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:24px 16px 40px}
 .dr-bar a:hover,.dr-bar a:focus-visible{color:var(--accent)}
 /* With a game open, the game's own website header (built by kit.js from its game.json) replaces this bar.
    THE GAME BUREAU · MISSION CONTROL · game · code and NEW GAME sit in their own box under the scores (Kevin, 2026-11-29). */
-.dr-mc{text-align:center;margin-top:14px;padding:12px 14px;border:2px solid var(--brand);border-radius:10px;background:#fff}
-.dr-mc p{margin:0;font:400 18px/1.25 "NB Display",Impact,sans-serif;letter-spacing:.04em;color:var(--brand)}
-.dr-mc i{font-style:normal;opacity:.5}
-.dr-mc a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}
-.dr-mc a:hover,.dr-mc a:focus-visible{color:var(--ink)}
 h1{font-size:clamp(40px,10vw,64px);color:var(--brand);margin:8px 0 10px}
 .dr-lede{font-size:18px;max-width:34em;margin:0 0 22px}
 form.dr-code{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
@@ -193,13 +188,14 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
     <div id="dr-board"></div>
   </section>
 </main>
+<div class="d-poster" id="dr-gamefoot" hidden></div>
 <script src="/play/director.js?v=6"></script>
 <script src="/play/opponents.js?v=5"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var VERSION = '47';
+  var VERSION = '48';
 
   function load(slug) {
     return new Promise(function (ok, bad) {
@@ -215,8 +211,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
 
   // The game's own website header, the same one its notebook pages show: kit.js builds it from the game's
   // game.json, so it has the game's colours and the very same buttons and labels. It shows once a code is in
-  // (name, opponent and game screens), in place of the plain bar.
-  var bars = {}; // folder -> header element, once built
+  // (name, opponent and game screens), in place of the plain bar. The game's website footer, the same one
+  // every page of its site has, shows at the bottom on those screens too (Kevin, 2026-11-29).
+  var bars = {}; // folder -> { h: header element, f: footer element }, once built
   function kit() {
     if (window.NB && NB.header) return Promise.resolve();
     if (!kit.p) kit.p = new Promise(function (ok, bad) {
@@ -229,9 +226,9 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
   }
   function gameBar() {
     var folder = screen !== '#dr-enter' && current && current.p.game.folder;
-    var el = $('#dr-gamebar'), on = !!(folder && bars[folder]);
-    el.hidden = !on; $('#dr-bar').hidden = on;
-    if (on) { if (el.dataset.folder !== folder) { el.replaceChildren(bars[folder]); el.dataset.folder = folder; } return; }
+    var el = $('#dr-gamebar'), ft = $('#dr-gamefoot'), on = !!(folder && bars[folder]);
+    el.hidden = !on; ft.hidden = !on; $('#dr-bar').hidden = on;
+    if (on) { if (el.dataset.folder !== folder) { el.replaceChildren(bars[folder].h); ft.replaceChildren(bars[folder].f); el.dataset.folder = folder; } return; }
     if (!folder || bars[folder] === false) return;
     var base = '/' + folder + '/';
     bars[folder] = false; // building
@@ -244,8 +241,11 @@ button.dt-b:hover,button.dt-b:focus-visible{transform:scale(1.07);outline:3px so
       var nm = h.querySelector('.nb-home');
       if (nm) { var a = document.createElement('a'); a.className = 'nb-home'; a.href = base; a.textContent = nm.textContent; nm.replaceWith(a); }
       NB.applyBrand(g, h);
-      bars[folder] = h;
-      el.replaceChildren(h); el.dataset.folder = folder;
+      box.innerHTML = NB.footer(g, 'play', { base: base });
+      var f = box.firstElementChild;
+      NB.applyBrand(g, f);
+      bars[folder] = { h: h, f: f };
+      el.replaceChildren(h); $('#dr-gamefoot').replaceChildren(f); el.dataset.folder = folder;
       NB.bindShare(g, base);
       gameBar();
     }).catch(function () { delete bars[folder]; }); // no header: the plain bar stays
