@@ -10,7 +10,7 @@
 
 <h2>The game</h2>
 
-<p>You need this notebook and a pencil. Each round has thirteen doughnuts, a baker&rsquo;s dozen, numbered 1 at the bottom to 13 at the top. One player, the hider, secretly fills one of them. The other, the seeker, bites doughnuts one at a time until they find the filled one. Each doughnut is worth its number in points. The seeker scores the numbers on every doughnut they bite, filled one included, and the hider scores the numbers left unbitten. The first player to reach <strong>300 points</strong> wins.</p>
+<p>You need this notebook and a pencil. Each round has thirteen doughnuts, a baker&rsquo;s dozen, numbered 1 at the bottom to 13 at the top. One player, the hider, secretly fills one of them. The other, the seeker, bites doughnuts one at a time until they find the filled one. Every doughnut the seeker bites scores for the seeker, filled one included, and every doughnut left unbitten scores for the hider. The first player to reach <strong>300 points</strong> wins.</p>
 
 <h2>Playing a round</h2>
 
@@ -27,7 +27,7 @@
 <ol>
   <li><strong>The seeker</strong> adds up the numbers of every doughnut they bit, filled one included.</li>
   <li><strong>The hider</strong> adds up the numbers of every doughnut left unbitten.</li>
-  <li><strong>Write it down.</strong> Write the HIDER&rsquo;s and the SEEKER&rsquo;s points in the round&rsquo;s score box. They always add up to 91. Then carry them along the RUNNING TOTAL rows at the bottom of the page, like a Yahtzee card: write this round&rsquo;s points in its ROUND cell and the new TOTAL (the last TOTAL plus this round&rsquo;s points) in its TOTAL cell. The two halves trade places each round, so each TOTAL sits next to the last one. Player &#9312;&rsquo;s circle is solid and their score box and RUNNING TOTAL row are shaded, whether they are hiding or seeking, so you can follow them as roles swap.</li>
+  <li><strong>Write it down.</strong> Write the HIDER&rsquo;s and the SEEKER&rsquo;s points in the round&rsquo;s score box. They always add up to 91. Then carry them along the RUNNING TOTAL rows at the bottom of the page, like a Yahtzee card: write this round&rsquo;s points in its ROUND cell and the new TOTAL (the last TOTAL plus this round&rsquo;s points) in its TOTAL cell. The two cells swap places every other round. Player &#9312;&rsquo;s circle is solid and their score box and RUNNING TOTAL row are shaded, whether they are hiding or seeking, so you can follow them as roles swap.</li>
 </ol>
 
 <aside class="callout"><p><strong>Check your sums.</strong> All thirteen numbers add up to 91, so the two scores in a round always add up to 91. If the seeker scored 43, the hider scored 48.</p></aside>
