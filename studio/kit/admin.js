@@ -2007,6 +2007,7 @@
     const g = draft.game;
     if (needs(g)) { show('content'); updateBar(needs(g), 'bad'); return; }
     busy(true);
+    await takeNewer();
     if (force !== true) {
       updateBar('Checking for newer versions…');
       const warn = (await otherPublish()) || (await otherSave(FOLDER));
@@ -2109,6 +2110,36 @@
     try { d = await GH.readDraft(key); } catch (e) { return ''; }
     if (!d || !d.at || d.at === serverAt) return '';
     return (d.by ? esc(d.by) : 'Someone') + ' saved this notebook in another browser at ' + esc(when(d.at)) + ', after you opened it here.';
+  }
+  // Before PUBLISH: anything published since this tab opened the notebook (a change made on GitHub,
+  // or in another browser) is kept wherever this tab left it alone, so publishing from an old tab
+  // doesn't quietly put back the old text. A whole file is taken when this tab didn't touch it; in
+  // game.json it goes field by field. Where both changed the same thing, nothing is taken and
+  // otherPublish still warns (Kevin, 2026-11-29: a studio publish undid rules and description edits twice).
+  async function takeNewer() {
+    try {
+      const keys = ['game', 'rules', 'cover', 'contents', 'sampler'];
+      const now = await Promise.all(keys.map(k => GH.readTextAt(FOLDER + '/' + FILES[k], GH.BRANCH).catch(() => null)));
+      const J = v => JSON.stringify(v);
+      keys.forEach((k, i) => {
+        let t = now[i]; if (t == null) return;
+        if (k === 'game') {
+          let r; try { r = JSON.parse(t); } catch (e) { return; }
+          const was = saved.game, mine = draft.game; let clash = false;
+          new Set([...Object.keys(r), ...Object.keys(was), ...Object.keys(mine)]).forEach(f => {
+            if (J(r[f]) === J(was[f])) return; // not changed there
+            if (J(mine[f]) === J(was[f])) { if (r[f] === undefined) delete mine[f]; else mine[f] = clone(r[f]); } // changed there only
+            else if (J(mine[f]) !== J(r[f])) clash = true; // changed in both places
+          });
+          if (!clash) saved.game = r;
+          return;
+        }
+        if (k === 'rules' && !NB.isHTML(t)) t = NB.mdSource(t);
+        if (t === saved[k]) return;
+        if (draft[k] === saved[k]) { draft[k] = t; saved[k] = t; }
+        else if (draft[k] === t) saved[k] = t;
+      });
+    } catch (e) { /* publish as before */ }
   }
   async function otherPublish() {
     try {
