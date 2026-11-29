@@ -4,7 +4,7 @@
 
 <h2>About</h2>
 
-<p>Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905). Swapping roles each round and the doughnut analogy are our additions.</p>
+<p>Baker&rsquo;s Dozen comes from <em>Games for Everybody</em> by May C. Hofmann (1905), a book now in the public domain in the United States. Our version adapts the original: swapping roles each round and the doughnut analogy are our additions.</p>
 
 <p>The book, published by the Dodge Publishing Company, is a collection of parlor games, guessing games and pencil games. Baker&rsquo;s Dozen appears in Part II, Games for Adults, as a pencil-and-paper game for two &ldquo;similar to Tit-tat-to.&rdquo; Players drew a stack of twelve blocks topped with a half circle and numbered the spaces 1 to 13, a baker&rsquo;s dozen. The book suggested playing to a set score, such as 300 or 500.</p>
 
