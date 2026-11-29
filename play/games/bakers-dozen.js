@@ -234,7 +234,7 @@
           line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
         } else {
           var pr = points(r);
-          line = 'It took me ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + ' to find that doughnut ' + last + ' was filled.' +
+          line = 'It took me ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + ' to find that you filled doughnut ' + last + '.' +
             (!pr ? '' : pr.opp > pr.you ? ' I win this round ' + pr.opp + ' to ' + pr.you + '.'
               : pr.you > pr.opp ? ' You win this round ' + pr.you + ' to ' + pr.opp + '.' : ' We tie this round ' + pr.you + ' to ' + pr.opp + '.');
         }
