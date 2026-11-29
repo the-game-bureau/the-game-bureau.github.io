@@ -195,8 +195,14 @@
         '<div class="dr-opp-id"><span class="dr-me-face" aria-hidden="true">' + esc((String((opts && opts.name) || '').trim() || 'You').charAt(0).toUpperCase()) + '</span>' +
         '<div><span>' + role.toUpperCase() + ' - ROUND ' + r + '</span><b>' + NAME + '</b><small>Player ' + num('you') + '</small></div></div></aside>';
     }
+    var biteTimer = 0;
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
+      clearTimeout(biteTimer);
+      if (youHide && x.hid && !x.done) biteTimer = setTimeout(function () {
+        if (!root.isConnected || state.round !== r || rd(r).done) return;
+        guess(r); save(); render();
+      }, 1000);
       var line = '', acts = '', mode = '';
       var opening = r === 1 && !x.marks.length;
       // Plain game information, no persona flavor, kept short so the opening fits a laptop screen
@@ -215,17 +221,17 @@
       } else if (!x.hid) {
         // You hide: tell the page your number first.
         mode = 'hide';
-        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press CHOSEN. I won\'t peek, and my guesses are random.'
-          : 'Your turn to hide. Tap a number from 1 to 13, then press CHOSEN. I won\'t peek, and my guesses are random.';
+        line = opening ? NAME + ', you won the coin toss, so you\'re the hider. Tap a doughnut from 1 to 13 to fill, then press HIDE FILLING. I won\'t peek, and my guesses are random.'
+          : 'Your turn to hide. Tap a number from 1 to 13, then press HIDE FILLING. I won\'t peek, and my guesses are random.';
         // The button stays hidden until a doughnut is tapped (Kevin, 2026-11-29).
         acts = pickN ? '<button type="button" class="nb-btn solid big" data-act="hide">HIDE FILLING IN ' + pickN + ', ' + esc((String((opts && opts.name) || '').trim() || 'You').toUpperCase()) + '?</button>' : '';
       } else {
         var last = x.marks[x.marks.length - 1];
         if (!x.done) {
-          line = 'I guess ' + last + '. Not your number, so mark ' + last + ' on your page. Press NEXT GUESS for my next one.';
-          acts = '<button type="button" class="nb-btn solid big" data-act="guess">NEXT GUESS</button>';
+          // No button: the opponent bites the next doughnut every second until it finds the filling (Kevin, 2026-11-29).
+          line = 'I took a bite out of ' + last + ', but it wasn\'t filled.';
         } else {
-          line = 'I guess ' + last + '. That is your number.';
+          line = 'I found the doughnut you filled. Doughnut ' + last + '.';
         }
       }
       if (x.done) {
@@ -238,7 +244,7 @@
       }
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
-        towerHtml(r, x, mode, pickN) + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
+        towerHtml(r, x, mode, pickN) + '<div class="dr-actions">' + (acts || '<span class="nb-btn solid big dr-ghost" aria-hidden="true">&nbsp;</span>') + '</div>' + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
