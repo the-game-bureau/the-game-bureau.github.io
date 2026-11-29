@@ -185,10 +185,12 @@
     var FULL = esc((opp && opp.name) || OPP), TAG = esc((opp && opp.tag) || ''), IMG = esc((opp && opp.img) || '');
     // Everything the opponent tells you is in the bubble. The button sits in the round card's header.
     function oppBox(line, role) {
-      return '<aside class="dr-opp" aria-label="' + role + '"><div class="dr-opp-id">' +
+      // A cartoon speech bubble on top, its tail pointing down at the opponent's photo (Kevin, 2026-11-29).
+      return '<aside class="dr-opp" aria-label="' + role + '">' +
+        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p>' +
+        '<div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
-        '<div><span>' + role.toUpperCase() + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div>' +
-        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p></aside>';
+        '<div><span>' + role.toUpperCase() + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div></aside>';
     }
     function render() {
       var r = state.round, x = rd(r), won = wonIn(), h = hider(r), youHide = h === 'you';
