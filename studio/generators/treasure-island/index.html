@@ -10,21 +10,16 @@
 <link rel="stylesheet" href="/studio/kit/admin.css">
 <link rel="stylesheet" href="/studio/generators/treasure-island/sheet.css">
 <!--
-  TREASURE ISLAND PAGE GENERATOR. It follows the Bulls and Cows generator; the page itself is drawn by
-  sheet.js and styled by sheet.css (shared with the notebook's contents.html and sampler.html), and each
-  page's island is made by island.js.
-  One player buries the treasure on a secret land square of the island; the other digs, one square at a
-  time, and the burier answers HOT (1 pace away), WARM (2) or COLD (3 or more).
-  - Each Letter page is one game of four rounds on that page's own island. Roles swap every round;
-    player 1 buries in rounds 1 and 3. Ten digs a round. The burier scores one point per dig, or 12 if
-    the treasure is not found. Most points after round 4 wins.
-  - EVERY PAGE HAS A DIFFERENT MAP. Each page gets its own Mission Control code (a pirate word and a digit,
-    like SKULL4, from Director.GAMES.TI.words; no two pages of an edition share one), and the island is
-    made from that code. So the edition only stores the codes, and Mission Control
-    (thegamebureau.com/play/?code=SKULL4, the page's QR code) shows the very same island.
-  - The outer column has the answer key and the landmarks, and the BURIED AT strip (cut the dotted top,
-    fold it behind the page). Left-hand pages mirror the layout, so both sides of a sheet of paper share
-    one strip: ?first=<notebook page number of Game 1> (the PDF build passes it).
+  TREASURE ISLAND PAGE GENERATOR. It follows the Bulls and Cows generator; the pages are drawn by sheet.js
+  and styled by sheet.css (shared with the notebook's contents.html and sampler.html), and each island is
+  made by island.js.
+  Treasure Island is a solo pencil-and-die voyage. Each island page is a map to cross: roll the die (odd:
+  move on a slant, even: straight), go that many squares in one line, turning only when the sea or a rock
+  stops you, and pick up or fight everything you cross. Reach the ship's anchorage to sail on.
+  - EVERY ISLAND IS DIFFERENT: each island sheet has its own seed in the edition (<edition>:<n>), and later
+    islands have more pirates (island.js). GENERATE makes a fresh voyage.
+  - An edition is: Sign the Articles, then the islands with Ben Gunn's trading post after every 8th,
+    then Flint's treasure and the ship's log (TISheet.sheets).
   - GAME, SAVE, LOAD, ?game=, ?edition=, &bare=1 and &pdf=1 work as in the Bulls and Cows generator.
     Editions are saved to <notebook folder>/pages/treasure-island-<date>-<time>.json.
 -->
@@ -72,10 +67,10 @@ body.gen-bare .gen-wrap{padding:8px}
   <section class="ad-panel gen-controls">
     <a class="gen-back" id="gen-back" href="/studio/">&larr; BACK TO THE STUDIO</a>
     <h2>Treasure Island pages</h2>
-    <p class="ad-lede">Each page is one game of Treasure Island on its own island: four rounds, each with the map to dig on, the points, an answer key, and a BURIED AT strip the burier folds back. Every page has a different map and its own Mission Control code. Games are numbered from Game 1 on. SAVE keeps the edition on the website, and LOAD opens a saved one again.</p>
+    <p class="ad-lede">A whole voyage of Treasure Island: the articles to sign, then one island per page, every island a different map, with Ben Gunn&rsquo;s trading post after every 8th island, then Flint&rsquo;s treasure and the ship&rsquo;s log. Choose how many islands. SAVE keeps the edition on the website, and LOAD opens a saved one again.</p>
     <div class="gen-row">
       <label>Game <select id="gen-game"><option value="">Loading notebooks…</option></select></label>
-      <label>Pages <input id="gen-count" type="number" min="1" max="200" value="50"></label>
+      <label>Islands <input id="gen-count" type="number" min="1" max="150" value="40"></label>
       <button class="nb-btn solid" id="gen-new" type="button">GENERATE</button>
       <button class="nb-btn" id="gen-save" type="button">SAVE</button>
       <button class="nb-btn" id="gen-load" type="button" aria-expanded="false">LOAD</button>
@@ -87,8 +82,6 @@ body.gen-bare .gen-wrap{padding:8px}
 </div>
 
 <script src="/studio/kit/gh.js"></script>
-<script src="/studio/kit/qrcode.js"></script>
-<script src="/play/director.js?v=8"></script>
 <script src="/studio/generators/treasure-island/island.js"></script>
 <script src="/studio/generators/treasure-island/sheet.js"></script>
 <script>
@@ -109,31 +102,23 @@ body.gen-bare .gen-wrap{padding:8px}
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
-  // Page k (from 0) is game k + 1, with its own code (and so its own island).
-  function createSheets(count, seed) {
-    var codes = TISheet.codes(seed, count, Director.GAMES.TI.words);
-    return Array.from({ length: count }, function (_, k) { return { game: k + 1, code: codes[k] }; });
-  }
+  // The whole voyage: articles, islands (each with its own seed) and shops, treasure, log.
+  function createSheets(count, seed) { return TISheet.sheets(count, seed); }
+  var islandsIn = function (sheets) { return sheets.filter(function (x) { return x.kind === 'island'; }).length; };
   function validateSheets(sheets) {
     if (!Array.isArray(sheets) || !sheets.length || sheets.length > MAX) throw new Error('An edition needs 1 to ' + MAX + ' pages.');
     sheets.forEach(function (sheet, k) {
       if (!sheet || sheet.game !== k + 1) throw new Error('Page ' + (k + 1) + ' is out of order.');
-      var p = Director.parse(sheet.code);
-      if (!p.ok || p.prefix !== 'TI') throw new Error('Page ' + (k + 1) + ' has no Treasure Island code.');
+      if (!/^(hero|island|shop|hoard|log)$/.test(sheet.kind)) throw new Error('Page ' + (k + 1) + ' is not a Treasure Island page.');
+      if (sheet.kind === 'island' && !sheet.seed) throw new Error('Island page ' + (k + 1) + ' has no map seed.');
     });
-    var seen = {};
-    sheets.forEach(function (sheet) { if (seen[sheet.code]) throw new Error('Two pages share the code ' + sheet.code + '.'); seen[sheet.code] = 1; });
   }
 
   var titleCase = function (t) { return String(t).toLowerCase().replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); };
   var siteUrl = function (folder, g) { return String((g && g.url) || 'thegamebureau.com/' + folder).replace(/^https?:\/\//, '').replace(/\/$/, ''); };
 
-  // Each page's QR code goes to MISSION CONTROL with that page's code, so it plays that page's island.
-  // Right-hand (odd) notebook pages have the strip on the right, left-hand (even) ones on the left.
-  var FIRST = Math.max(1, parseInt(Q.get('first'), 10) || 1);
-  function leftPage(index) { return (FIRST + index) % 2 === 0; }
   function renderSheet(sheet, index) {
-    return TISheet.page({ game: sheet.game, code: sheet.code, title: notebook.title, url: notebook.url, left: leftPage(index), qr: TISheet.qr(Director.playUrl(sheet.code)) });
+    return TISheet.page(sheet, { title: notebook.title, url: notebook.url });
   }
 
   var edition = null;
@@ -144,17 +129,17 @@ body.gen-bare .gen-wrap{padding:8px}
     edition = ed;
     if (ed.notebook && ed.notebook.title) setNotebook(ed.notebook);
     ed.notebook = notebook;
-    $('#gen-count').value = ed.sheets.length;
+    $('#gen-count').value = islandsIn(ed.sheets);
     $('#gen-sheets').innerHTML = ed.sheets.map(renderSheet).join('');
     fit();
     try { localStorage.setItem(STORE, JSON.stringify(ed)); } catch (e) { /* storage is optional */ }
     var made = ed.made ? ' Made ' + new Date(ed.made).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + '.' : '';
-    status((note ? note + ' ' : '') + 'Edition ' + String(ed.edition || '').toUpperCase() + ': ' + ed.sheets.length + ' page' + (ed.sheets.length === 1 ? '' : 's') + ', one game and one island each.' + made, 'ok');
+    status((note ? note + ' ' : '') + 'Edition ' + String(ed.edition || '').toUpperCase() + ': ' + ed.sheets.length + ' page' + (ed.sheets.length === 1 ? '' : 's') + ', ' + islandsIn(ed.sheets) + ' islands.' + made, 'ok');
   }
 
   function generate() {
     var n = Math.round(Number($('#gen-count').value));
-    if (!(n >= 1 && n <= MAX)) { status('Choose 1 to ' + MAX + ' pages.', 'bad'); return; }
+    if (!(n >= 1 && n <= 150)) { status('Choose 1 to 150 islands.', 'bad'); return; }
     var d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
     // A fresh shuffle every GENERATE (a new set of islands), kept with the edition through its codes.
     var sheets = createSheets(n, PREFIX + stamp + ':' + Math.random());

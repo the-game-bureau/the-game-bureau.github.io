@@ -41,15 +41,7 @@
     BC: { slug: 'bulls-and-cows', name: 'Bulls and Cows', folder: 'bulls', word: 'BULLS4',
       words: ['BULLS', 'HORNS', 'STALL', 'FIELD', 'GRASS', 'RANCH', 'HERDS', 'BARNS', 'FENCE', 'RODEO',
         'STEER', 'WAGON', 'GRAZE', 'CHUTE', 'LASSO', 'HOOFS', 'CLOVE', 'FARMS', 'BELLS', 'PLOWS'],
-      solo: 'random' },
-    // Treasure Island (play/games/treasure-island.js): every printed page has its OWN code from these words,
-    // and its island is made from that code (studio/generators/treasure-island/island.js), so the page code
-    // plays the very map on the page. The game word ISLAND8 (the notebook's PLAY button) deals a random island.
-    TI: { slug: 'treasure-island', name: 'Treasure Island', folder: 'treasure', word: 'ISLAND8',
-      words: ['FLINT', 'SKULL', 'PLANK', 'CHEST', 'PEARL', 'CORAL', 'SHOAL', 'PALMS', 'GROVE', 'CAVES',
-        'CLIFF', 'BEACH', 'WAVES', 'TIDES', 'KNOTS', 'SAILS', 'MASTS', 'DECKS', 'HELMS', 'HOIST',
-        'BOSUN', 'ROGER', 'JEWEL', 'SWORD', 'ISLES', 'COAST', 'OCEAN', 'STORM', 'CREEK', 'BOOTY'],
-      solo: 'page' }
+      solo: 'random' }
   };
   // The sample code shown on /play. Typing it opens the first game, so it always works.
   var SAMPLE = 'TRAIN7';
