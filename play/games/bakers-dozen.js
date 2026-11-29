@@ -187,7 +187,7 @@
     function oppBox(line, role) {
       // A cartoon speech bubble on top, its tail pointing down at the opponent's photo (Kevin, 2026-11-29).
       return '<aside class="dr-opp" aria-label="' + role + '">' +
-        '<p class="dr-say" aria-live="polite"><span class="dr-who">' + OPP + ' says</span>' + line + '</p>' +
+        '<p class="dr-say" aria-live="polite">' + line + '</p>' +
         '<div class="dr-opp-id">' +
         (IMG ? '<button type="button" class="mc-face" id="mc-face" aria-label="About ' + FULL + '"><img src="' + IMG + '" alt="" width="96" height="96"></button>' : '') +
         '<div><span>' + role.toUpperCase() + '</span><b>' + FULL + '</b>' + (TAG ? '<small>' + TAG + '</small>' : '') + '</div></div></aside>';
