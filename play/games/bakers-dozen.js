@@ -216,7 +216,7 @@
             : x.marks.length ? miss + ' is not the filled doughnut. Keep seeking.'
             : 'I filled a doughnut. Take bites until you find it.';
         } else {
-          line = 'Yes, I put filling in ' + secret(r) + '. Round over.';
+          line = 'Yes, I put filling in ' + secret(r) + ' and you found it in ' + x.marks.length + (x.marks.length === 1 ? ' try' : ' tries') + '. Round over.';
         }
       } else if (!x.hid) {
         // You hide: tell the page your number first.
@@ -237,8 +237,8 @@
       if (x.done) {
         if (won === r) {
           var t = totals(r);
-          var sc = t.you >= t.opp ? NAME + ' ' + t.you + ', ' + OPP + ' ' + t.opp : OPP + ' ' + t.opp + ', ' + NAME + ' ' + t.you;
-          line += ' <b class="dr-win">Game over. Final score: ' + sc + '.</b>';
+          // The winner's score first (Kevin, 2026-11-29).
+          line += ' <b class="dr-win">' + (t.you > t.opp ? 'Congratulations, you beat me ' + t.you + ' to ' + t.opp + '.' : 'I win! ' + t.opp + ' to ' + t.you + '.') + '</b>';
           acts = '<button type="button" class="nb-btn solid big" data-act="new">NEW GAME</button>';
         } else if (r < ROUNDS) acts = '<button type="button" class="nb-btn solid big" data-act="next">START ROUND ' + (r + 1) + '</button>';
       }
