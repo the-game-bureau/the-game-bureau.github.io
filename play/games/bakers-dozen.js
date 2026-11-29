@@ -244,7 +244,7 @@
       }
       root.innerHTML = '<div class="dr-stage">' + oppBox(line, youHide ? 'Seeker' : 'Hider', r) +
         '<section class="dr-round"><div class="dr-rhead"><h2>Round ' + r + '</h2></div>' +
-        towerHtml(r, x, mode, pickN) + (acts ? '<div class="dr-actions">' + acts + '</div>' : '') + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
+        towerHtml(r, x, mode, pickN) + '<div class="dr-actions">' + (acts || '<span class="nb-btn solid big dr-ghost" aria-hidden="true">&nbsp;</span>') + '</div>' + '</section>' + meBox(youHide ? 'Hider' : 'Seeker', r) + '</div>' + strip(r) + scoreBox(r);
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
