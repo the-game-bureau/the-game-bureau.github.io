@@ -135,6 +135,13 @@ async function build(browser, base, folder) {
 
   console.log('Building ' + slug + ' (' + W + ' x ' + H + ' in, bleed ' + P.bleed + ' in)');
 
+  // Two-sided game pages (game.json print.duplexGames, the studio's Game tab; Kevin, 2026-11-29, for
+  // Baker's Dozen): odd games print on the front of a sheet and even games on its back. So in every
+  // PDF Game 1 lands on an odd (right-hand, front) page, with a blank page put in before it if needed.
+  const duplex = !!P.duplexGames;
+  const before = (await load(await render('contents.html', 'bleed=0&only=rules,scoring'))).getPageCount();
+  const lead = duplex && before % 2 ? 1 : 0; // blank page between the rules/scoring pages and Game 1
+
   // The game pages: contents.html's own game sheet (html), or pages from a link or a generator's
   // saved edition (game.json "pages"). Those are placed on notebook-size pages after the scoring pages.
   const src = gameSource(g);
@@ -156,17 +163,20 @@ async function build(browser, base, folder) {
     if (ed) {
       // The notebook page number Game 1 lands on (after the rules and scoring pages), so a generator
       // can tell left-hand pages from right-hand ones (Baker's Dozen mirrors its fold-back strip).
-      const first = (await load(await render('contents.html', 'bleed=0&only=rules,scoring'))).getPageCount() + 1;
+      const first = before + lead + 1;
       gamePdf = await renderUrl(browser, base + '/studio/generators/' + src.generator + '/?pdf=1&first=' + first + '&edition=' + encodeURIComponent(ed), null, true);
     }
   }
   const copies = src.source === 'link' ? Math.max(1, +P.sheets || 1) : 1;
   // contents.html as a PDF, with the game pages from the source when there is one.
   async function inside(bleed) {
-    const own = await render('contents.html', 'bleed=' + bleed + (gamePdf ? '&only=rules,scoring' : ''));
-    if (!gamePdf) return own;
+    const own = await render('contents.html', 'bleed=' + bleed + (gamePdf || lead ? '&only=rules,scoring' : ''));
+    if (!gamePdf && !lead) return own;
     const doc = await load(own);
-    await place(doc, gamePdf, W, H, bleed ? P.bleed : 0, copies);
+    const b = bleed ? P.bleed : 0;
+    if (lead) doc.addPage([(W + 2 * b) * 72, (H + 2 * b) * 72]);
+    if (gamePdf) await place(doc, gamePdf, W, H, b, copies);
+    else { const gs = await load(await render('contents.html', 'bleed=' + bleed + '&only=game')); (await doc.copyPages(gs, gs.getPageIndices())).forEach(pg => doc.addPage(pg)); }
     return doc.save();
   }
 
@@ -223,11 +233,17 @@ async function build(browser, base, folder) {
     return doc.save();
   }
   const samplerParts = [];
+  let samplerPages = 0;
+  const blank = async () => { const d = await PDFDocument.create(); d.addPage([W * 72, H * 72]); return d.save(); };
   for (const k of picked) {
     const n = qty(k);
+    // Two-sided game pages: the first game sheet goes on an odd page (the front of a sheet).
+    if (duplex && /^(game|sampler)$/.test(k) && samplerPages % 2) { samplerParts.push(await blank()); samplerPages++; }
+    const had = samplerParts.length;
     if (k === 'game') samplerParts.push(await gameSheet(n));
     else if (k === 'sampler') samplerParts.push(await render('sampler.html', 'bleed=0&part=sampler&repeat=' + n));
     else { const buf = await render(...SAMPLER_PARTS[k].slice(0, 2)); for (let i = 0; i < n; i++) samplerParts.push(buf); }
+    for (const buf of samplerParts.slice(had)) samplerPages += (await load(buf)).getPageCount();
   }
   async function combine(parts, title) {
     const doc = await PDFDocument.create();
@@ -235,7 +251,8 @@ async function build(browser, base, folder) {
     for (const buf of parts) { const src = await load(buf); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); }
     return doc.save();
   }
-  const full = await combine([front, inner, back], g.title + ' notebook');
+  // Two-sided game pages: a blank inside of the front cover keeps Game 1 on an odd page here too.
+  const full = await combine(duplex ? [front, await blank(), inner, back] : [front, inner, back], g.title + ' notebook');
   const sampler = await combine(samplerParts, g.title + ' free sampler');
 
   // Checks: page sizes in inches and page counts. A failure stops here and keeps the old PDFs.

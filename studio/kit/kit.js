@@ -385,6 +385,8 @@
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', 'Free sampler');
     pop.innerHTML = '<div class="nb-pop-box"><button type="button" class="nb-pop-x" aria-label="Close">&times;</button>' +
       '<h2>Free sampler</h2><p>' + esc(((g && g.title) || 'The game') + ': a few pages to try at home.') + '</p>' +
+      // Notebooks whose game pages go back to back (game.json print.duplexGames) say so.
+      (g && g.print && g.print.duplexGames ? '<p class="nb-pop-note">Print it two-sided (flip on the long edge), so each game sheet has the next game on its back.</p>' : '') +
       '<div class="nb-row"><a class="nb-btn solid" href="' + esc(href) + '" download="' + esc(file) + '" data-pop="dl">DOWNLOAD</a>' +
       '<button type="button" class="nb-btn" data-pop="print">PRINT</button></div></div>';
     document.body.appendChild(pop);
