@@ -2345,9 +2345,16 @@
       const D = window.Director, places = IS_NEW ? [] : [FOLDER].concat(saved.game.formerAddresses || []);
       const g = D && Object.values(D.GAMES).find(x => places.includes(x.folder));
       const code = g && g.word;
+      // The notebook's header and footer get a PLAY button from game.json "play" (kit.js). Keep it in step
+      // with Mission Control: a game with a code gets the button on its next publish, one without loses it.
+      if (D && (draft.game.play || '') !== (code || '')) {
+        if (code) draft.game.play = code; else delete draft.game.play;
+        updateBar();
+      }
       if (code) {
         const url = 'https://thegamebureau.com/play?code=' + encodeURIComponent(code);
-        box.innerHTML = '<p><a class="nb-btn solid" href="' + esc(url) + '" target="_blank" rel="noopener">PLAY ' + esc(code) + ' ↗</a></p><p class="ad-help">' + esc(url) + '</p>';
+        box.innerHTML = '<p><a class="nb-btn solid" href="' + esc(url) + '" target="_blank" rel="noopener">PLAY ' + esc(code) + ' ↗</a></p><p class="ad-help">' + esc(url) + '</p>' +
+          '<p class="ad-help">The notebook\'s website shows a PLAY button first in its header and footer, linking here.' + (unsaved() ? ' Save and publish to put it on the site.' : '') + '</p>';
       } else {
         box.innerHTML = '<p><span class="nb-btn" aria-disabled="true" style="opacity:.45;pointer-events:none">PLAY</span></p><p class="ad-help">' +
           (D ? 'This notebook doesn\'t have a Mission Control game code yet.' : 'Mission Control couldn\'t be reached. Try again in a moment.') + '</p>' +

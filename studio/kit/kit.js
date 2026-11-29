@@ -325,6 +325,9 @@
     return u + (u.includes('?') ? '&' : '?') + 'client_reference_id=qty-' + qty;
   };
 
+  // The notebook's game on Mission Control, opened with its game code.
+  NB.playURL = g => '/play/?code=' + encodeURIComponent(g.play);
+
   // ---------- shared header and footer ----------
   const header = (g, here) =>
     '<header class="nb-bar"><div class="nb-wrap">' +
@@ -333,9 +336,12 @@
     '<a class="nb-tgb" href="/">The Game Bureau</a>' +
     '<span class="nb-home">' + esc((g.title || 'The Game Bureau').toUpperCase()) + '</span>' +
     '<nav>' +
-    // Order: ORDER, SAMPLER, RULES, SHARE (Kevin). RULES shows on every page but the rules page itself.
+    // Order: PLAY, ORDER, SAMPLER, RULES, SHARE (Kevin). RULES shows on every page but the rules page itself.
     // It always says RULES (Kevin); the renamable rules button is the one under the free sampler.
-    '<a class="solid" href="./#order">ORDER</a>' +
+    // PLAY shows only when the game has a Mission Control code (game.json "play", set by the studio's Play
+    // tab). It is then the filled button and ORDER is an outline one (Kevin, 2026-11-29).
+    (g.play ? '<a class="solid nb-play-link" href="' + esc(NB.playURL(g)) + '">PLAY</a>' : '') +
+    '<a' + (g.play ? '' : ' class="solid"') + ' href="./#order">ORDER</a>' +
     // The free download: the sampler.
     (g.pdf && g.pdf.free ? '<a class="nb-sampler-link" href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">' + 'SAMPLER' + '</a>' : '') +
     (here !== 'rules' ? '<a class="nb-rules-link" ' + NB.rulesAttrs(g) + '>RULES</a>' : '') +
@@ -357,6 +363,7 @@
     '<footer class="nb-foot"><div class="nb-wrap">' +
     '<div class="nb-foot-id"><a href="/">The Game Bureau</a><span class="nb-foot-name">' + esc((g.title || 'The Game Bureau').toUpperCase()) + '</span></div>' +
     '<nav>' +
+    (g.play ? '<a href="' + esc(NB.playURL(g)) + '">PLAY</a>' : '') +
     '<a href="./#order">ORDER</a>' +
     (g.pdf && g.pdf.free ? '<a href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">SAMPLER</a>' : '') +
     (here !== 'rules' ? '<a ' + NB.rulesAttrs(g) + '>RULES</a>' : '') +
