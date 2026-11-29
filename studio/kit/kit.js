@@ -424,7 +424,8 @@
     (g.play ? '<a href="' + esc(NB.playURL(g)) + '">PLAY</a>' : '') +
     '<a href="./#order">ORDER</a>' +
     (g.pdf && g.pdf.free ? '<a href="./' + esc(g.pdf.free) + '" target="_blank" rel="noopener">SAMPLER</a>' : '') +
-    (here !== 'rules' ? '<a ' + NB.rulesAttrs(g) + '>RULES</a>' : '') +
+    // RULES is on every page's footer too; on the rules page itself it is grayed out, like the header.
+    (here !== 'rules' ? '<a ' + NB.rulesAttrs(g) + '>RULES</a>' : '<a class="nb-here" aria-current="page" aria-disabled="true">RULES</a>') +
     '<button type="button" class="nb-foot-share">SHARE</button>' +
     '</nav></div></footer>';
 
