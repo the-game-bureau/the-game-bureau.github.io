@@ -158,11 +158,16 @@
           '<tbody><tr><th class="l"><div>' + badge(w) + '<span>' + nm(w) + '</span></div></th>' + cells + '</tr></tbody></table>';
       });
       return '<div class="dr-score"><div class="sc-scroll">' + run + '</div>' +
-        '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p>' +
-        // Mission Control, the code and NEW GAME live here, at the foot of the scores, like the code on the
-        // paper page (Kevin, 2026-11-29: no Mission Control bar any more).
-        '<div class="dr-mc"><span><b>MISSION CONTROL</b> <i>&middot;</i> CODE: ' + esc(Director.pretty(pageCode)) + '</span>' +
-        '<button type="button" class="nb-btn" data-act="newgame">NEW GAME</button></div></div>';
+        '<p>First to ' + WIN + ' wins. Each round has ' + TOTAL + ' points total to share.</p></div>';
+    }
+
+    // Its own box under the scores: THE GAME BUREAU · MISSION CONTROL · the game · CODE, and NEW GAME
+    // (Kevin, 2026-11-29: no Mission Control bar any more).
+    function mcBox() {
+      var dot = ' <i>&middot;</i> ';
+      return '<section class="dr-mc"><p>THE GAME BUREAU' + dot + 'MISSION CONTROL' + dot + esc(Director.parse(pageCode).game.name.toUpperCase()) +
+        dot + 'CODE: ' + esc(Director.pretty(pageCode)) + '</p>' +
+        '<button type="button" class="nb-btn" data-act="newgame">NEW GAME</button></section>';
     }
 
     // The HIDDEN NUMBERS strip, set apart from the scores like the fold-back strip on the page.
@@ -230,7 +235,7 @@
         '<p class="dr-you">Player ' + num('you') + ' &middot; ' + NAME + ' &middot; ' + (youHide ? 'Hider' : 'Seeker') + '</p>' +
         '<dl class="dr-roles"><dt>Hider</dt><dd>' + badge(h) + '<span>' + nm(h) + '</span></dd>' +
         '<dt>Seeker</dt><dd>' + badge(other(h)) + '<span>' + nm(other(h)) + '</span></dd></dl>' +
-        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r);
+        towerHtml(r, x, mode, pickN) + '</section></div>' + strip(r) + scoreBox(r) + mcBox();
     }
 
     // The opponent's next guess when you hide. It comes from seekOrder, never from your number;
