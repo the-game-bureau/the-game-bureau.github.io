@@ -117,7 +117,11 @@
   function mount(el, pageCode, opp, opts) {
     if (!window.TISheet || !window.TIMap) {
       el.innerHTML = '<p class="dr-say">Unrolling the chart&hellip;</p>';
-      loadMaps().then(function () { if (el.isConnected) mount(el, pageCode, opp, opts); }, function (e) { el.innerHTML = '<p class="dr-say">' + esc(e.message) + '</p>'; });
+      loadMaps().then(function () {
+        if (!el.isConnected) return;
+        if (!window.TISheet || !window.TIMap) { el.innerHTML = '<p class="dr-say">Could not load the island maps. Reload the page to try again.</p>'; return; }
+        mount(el, pageCode, opp, opts);
+      }, function (e) { el.innerHTML = '<p class="dr-say">' + esc(e.message) + '</p>'; });
       return;
     }
     style();
@@ -130,11 +134,13 @@
     var KEY = 'director:' + pageCode;
     var S;
     function fresh() {
-      return { v: 1, game: 'TI', seed: Director.newSeed(), rc: 0, phase: 'start', len: 0, n: 0,
+      return { v: 2, game: 'TI', seed: Director.newSeed(), rc: 0, phase: 'start', len: 0, n: 0,
         life: START, max: START, gold: 0, locker: 0, own: {}, once: {}, bought: {}, hist: [], isl: null };
     }
     try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
-    if (S.v !== 1 || S.game !== 'TI' || !S.seed) S = fresh();
+    // A save from the old two-player Treasure Island (PR #412, same code ISLAND8) or a broken one starts a new voyage.
+    var PHASES = ['start', 'roll', 'spy', 'dir', 'move', 'ask', 'left', 'shop', 'end'];
+    if (!S || S.v !== 2 || S.game !== 'TI' || !S.seed || PHASES.indexOf(S.phase) < 0 || (S.phase !== 'start' && !S.isl)) S = fresh();
     function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage is optional */ } }
     function roll() { return 1 + Math.floor(Director.rng(S.seed + ':roll:' + (S.rc++))() * 6); }
 
@@ -589,7 +595,8 @@
     }
     document.addEventListener('keydown', onKey);
     if (S.phase === 'roll' && S.isl && !S.isl.path.length) S.dice = null;
-    render();
+    // If a saved voyage can't be drawn (an old or damaged save), start a new one rather than hang.
+    try { render(); } catch (e) { S = fresh(); save(); render(); }
   }
 
   Director.register('TI', { mount: mount, brand: BRAND });
