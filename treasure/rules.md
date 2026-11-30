@@ -71,3 +71,7 @@
 <h2>The end of the voyage</h2>
 
 <p>When you leave the last island, you have reached <strong>Flint&rsquo;s treasure</strong>. Colour it in, and give it a name. Then fill in the Ship&rsquo;s Log: how many islands you crossed, how many trips you made to the locker, and your final gold and life. Try to beat your best next time.</p>
+
+<h2>No die? Play online</h2>
+
+<p>The Game Bureau&rsquo;s Mission Control will roll the die for you and keep your log. Every voyage there is a fresh set of islands, played by the same rules. Visit <strong>thegamebureau.com/treasure</strong> and press PLAY, or go to <strong>thegamebureau.com/play</strong> and type the code <strong>ISLAND8</strong>.</p>

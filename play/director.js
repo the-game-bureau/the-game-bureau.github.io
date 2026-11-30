@@ -41,6 +41,11 @@
     BC: { slug: 'bulls-and-cows', name: 'Bulls and Cows', folder: 'bulls', word: 'BULLS4',
       words: ['BULLS', 'HORNS', 'STALL', 'FIELD', 'GRASS', 'RANCH', 'HERDS', 'BARNS', 'FENCE', 'RODEO',
         'STEER', 'WAGON', 'GRAZE', 'CHUTE', 'LASSO', 'HOOFS', 'CLOVE', 'FARMS', 'BELLS', 'PLOWS'],
+      solo: 'random' },
+    // Treasure Island (play/games/treasure-island.js): a solo voyage with an on-screen die; ISLAND8 on every page.
+    TI: { slug: 'treasure-island', name: 'Treasure Island', folder: 'treasure', word: 'ISLAND8',
+      words: ['ISLES', 'COAST', 'SHORE', 'SANDS', 'CHART', 'SAILS', 'MASTS', 'DECKS', 'COINS', 'CHEST',
+        'GUNNS', 'FLINT', 'JOLLY', 'ROGER', 'CORAL', 'REEFS', 'PALMS', 'COVES', 'TIDES', 'WAVES'],
       solo: 'random' }
   };
   // The sample code shown on /play. Typing it opens the first game, so it always works.
