@@ -46,6 +46,11 @@
     TI: { slug: 'treasure-island', name: 'Treasure Island', folder: 'treasure', word: 'ISLAND8',
       words: ['ISLES', 'COAST', 'SHORE', 'SANDS', 'CHART', 'SAILS', 'MASTS', 'DECKS', 'COINS', 'CHEST',
         'GUNNS', 'FLINT', 'JOLLY', 'ROGER', 'CORAL', 'REEFS', 'PALMS', 'COVES', 'TIDES', 'WAVES'],
+      solo: 'random' },
+    // Drop Words (play/games/drop-words.js): one code, DROPS8, on every page; a fresh game each time.
+    DW: { slug: 'drop-words', name: 'Drop Words', folder: 'drop', word: 'DROPS8',
+      words: ['DROPS', 'WORDS', 'GRIDS', 'SPELL', 'VOWEL', 'TILES', 'RHYME', 'BLOCK', 'STACK', 'FALLS',
+        'LINES', 'CROSS', 'QUILL', 'INKED', 'PAGES', 'NOTES', 'CLUES', 'LEARN', 'WRITE', 'SCORE'],
       solo: 'random' }
   };
   // The sample code shown on /play. Typing it opens the first game, so it always works.
