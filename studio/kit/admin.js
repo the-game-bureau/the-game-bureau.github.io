@@ -2290,6 +2290,9 @@
     { path: 'bulls-and-cows', title: 'Bulls and Cows pages',
       about: 'Letter-size pages of Bulls and Cows: one game per page, four rounds of up to ten guesses with bulls and cows, points, an answer key, and a fold-back strip for the secret codes.',
       match: /^bulls-and-cows-/ },
+    { path: 'word-bulls', title: 'Word Bulls pages',
+      about: 'Letter-size pages of Word Bulls (Bulls and Cows with words): one game per page, four rounds of up to twelve guessed words with bulls and cows, an alphabet to cross out, points, an answer key, and a fold-back strip for the secret words.',
+      match: /^word-bulls-/ },
     { path: 'treasure-island', title: 'Treasure Island pages',
       about: "Letter-size pages for a solo Treasure Island voyage: the articles to sign, one generated island per page (every island different), Ben Gunn's trading post after every 8th island, Flint's treasure and the ship's log.",
       match: /^treasure-island-/ }
