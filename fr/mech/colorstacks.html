@@ -58,8 +58,10 @@ th.n,td.n{text-align:right}
 <div>
   <div class="card">
     <h2>1. Mark the squares</h2>
-    <p>Pick a square, then drag a box around the area where its stacks stand, as the camera sees it. Leave room above for tall stacks. Keep each square's stacks in one row, side by side, so none hides another.</p>
+    <p>Pick a square, then drag a box around the area where its stacks stand, as the camera sees it. Leave room above for tall stacks. Keep each square's stacks in one row, side by side with a finger's width between them, so none hides another.</p>
     <div class="row"><button class="alt" id="drawRUN">Draw RUN box</button><button class="alt" id="drawPASS">Draw PASS box</button></div>
+    <p>Then, with no chips on the table, click <b>Empty table</b>. The page will ignore anything in the background that was already there.</p>
+    <div class="row"><button class="alt" id="calEmpty">Empty table</button><span class="status" id="emptyState">Not set (recommended)</span></div>
   </div>
   <div class="card">
     <h2>2. Players and colors</h2>
@@ -86,8 +88,8 @@ th.n,td.n{text-align:right}
 const $=id=>document.getElementById(id);
 const video=$('video'),photo=$('photo'),ov=$('overlay'),octx=ov.getContext('2d');
 const work=document.createElement('canvas'),wctx=work.getContext('2d',{willReadFrequently:true});
-const PW=640;const CAL=5; // processing width
-const KEY='fr-mech-colorstacks-v1';
+const MAXW=1920;const CAL=5;let emptyImg=null,hist=[],unsure=false,lastStacks=[]; // processing width
+const KEY='fr-mech-colorstacks-v2';
 let S=load();
 let mode=null,drag=null,locked=null,lastCounts={},lastBlobs=[];
 let source=null; // 'video' | 'photo'
@@ -108,8 +110,8 @@ function classify(h,s,v){let best=-1,bd=20;
 function srcEl(){return source==='video'?video:source==='photo'?photo:null}
 function srcSize(el){return el===video?[video.videoWidth,video.videoHeight]:[photo.naturalWidth,photo.naturalHeight]}
 function grab(){const el=srcEl();if(!el)return null;const[w,h]=srcSize(el);if(!w||!h)return null;
-  const ph=Math.round(PW*h/w);work.width=PW;work.height=ph;wctx.drawImage(el,0,0,PW,ph);
-  return wctx.getImageData(0,0,PW,ph)}
+  const pw=Math.min(MAXW,w),ph=Math.round(pw*h/w);work.width=pw;work.height=ph;wctx.drawImage(el,0,0,pw,ph);
+  return wctx.getImageData(0,0,pw,ph)}
 
 // displayed image rectangle inside the stage (object-fit: contain)
 function fitRect(){const el=srcEl();const W=ov.clientWidth,H=ov.clientHeight;if(!el)return{x:0,y:0,w:W,h:H};
@@ -118,15 +120,36 @@ function toFrac(e){const r=ov.getBoundingClientRect(),f=fitRect();return{x:(e.cl
 
 // ---------- counting ----------
 function boxPx(r,W,H){return[Math.max(0,Math.round(r.x*W)),Math.max(0,Math.round(r.y*H)),Math.min(W,Math.round((r.x+r.w)*W)),Math.min(H,Math.round((r.y+r.h)*H))]}
-function areas(img){const{width:W,height:H,data}=img;const a={};S.players.forEach((p,i)=>a[i]={RUN:0,PASS:0});
-  for(const sq of['RUN','PASS']){const r=S.boxes[sq];if(!r)continue;const[x0,y0,x1,y1]=boxPx(r,W,H);
-    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const p=(y*W+x)*4;const[h,s,v]=hsv(data[p],data[p+1],data[p+2]);if(!isChip(s,v))continue;const c=classify(h,s,v);if(c>=0)a[c][sq]++}}
-  return a}
-function analyse(img){const a=areas(img),counts={},shown=[];
-  S.players.forEach((p,i)=>{counts[i]={RUN:0,PASS:0};if(!p.area)return;for(const sq of['RUN','PASS'])counts[i][sq]=Math.round(a[i][sq]/p.area)});
-  return{counts,shown}}
+// Find each stack in a box, then read it row by row: every pixel row of a stack is one color,
+// so a color's chip count is its number of rows divided by one chip's thickness in pixels.
+// Rows are judged by majority, so white edge spots and chip rotation don't change the count.
+function stacksIn(img,r){const{width:W,height:H,data}=img;const[x0,y0,x1,y1]=boxPx(r,W,H);const w=x1-x0,h=y1-y0;if(w<4||h<4)return[];
+  const lab=new Int8Array(w*h).fill(-1);const e=emptyImg&&emptyImg.width===W&&emptyImg.height===H?emptyImg.data:null;const col=new Uint16Array(w);
+  // compare with the empty table over a 7x7 window (summed-area table), so camera noise doesn't leak the background through
+  let I=null;const w1=w+1;if(e){I=new Float64Array(w1*(h+1)*3);for(let y=0;y<h;y++){let r0=0,g0=0,b0=0;for(let x=0;x<w;x++){const p=((y+y0)*W+x+x0)*4;
+      r0+=data[p]-e[p];g0+=data[p+1]-e[p+1];b0+=data[p+2]-e[p+2];const o=((y+1)*w1+x+1)*3,u=(y*w1+x+1)*3;I[o]=I[u]+r0;I[o+1]=I[u+1]+g0;I[o+2]=I[u+2]+b0}}}
+  for(let y=0;y<h;y++){for(let x=0;x<w;x++){const p=((y+y0)*W+x+x0)*4;
+    if(I){const xa=Math.max(0,x-3),xb=Math.min(w,x+4),ya=Math.max(0,y-3),yb=Math.min(h,y+4),k=(xb-xa)*(yb-ya);let d=0;
+      for(let c=0;c<3;c++)d+=Math.abs(I[(yb*w1+xb)*3+c]-I[(ya*w1+xb)*3+c]-I[(yb*w1+xa)*3+c]+I[(ya*w1+xa)*3+c]);if(d/k<30)continue}
+    const[hh,ss,vv]=hsv(data[p],data[p+1],data[p+2]);if(!isChip(ss,vv))continue;const c=classify(hh,ss,vv);if(c>=0){lab[y*w+x]=c;col[x]++}}}
+  const cw=S.chipW||0,gapMax=cw?cw*0.3:Math.max(6,W/100),minW=cw?cw*0.4:8;const ths=S.players.map(q=>q.th).filter(Boolean),minRows=ths.length?Math.max(3,Math.min(...ths)*0.4):3;const out=[];let a=-1,lastOn=-1;
+  const close=()=>{if(a>=0&&lastOn-a+1>=minW)out.push(readStack(lab,w,h,a,lastOn,x0,y0));a=-1};
+  for(let x=0;x<w;x++){if(col[x]>=minRows){if(a<0)a=x;lastOn=x}else if(a>=0&&x-lastOn>gapMax)close()}close();return out}
+function readStack(lab,w,h,a,b,x0,y0){const n=S.players.length,rows=new Int8Array(h).fill(-1),width=b-a+1;let top=h,bot=-1;
+  for(let y=0;y<h;y++){const t=new Uint16Array(n);let tot=0;for(let x=a;x<=b;x++){const c=lab[y*w+x];if(c>=0){t[c]++;tot++}}
+    if(tot>=width*0.12){let m=0;for(let c=1;c<n;c++)if(t[c]>t[m])m=c;rows[y]=m;if(y<top)top=y;if(y>bot)bot=y}}
+  const cnt=new Array(n).fill(0);for(let y=1;y<h-1;y++){let c=rows[y];if(c<0)continue;if(rows[y-1]>=0&&rows[y-1]===rows[y+1])c=rows[y-1];cnt[c]++}
+  if(rows[0]>=0)cnt[rows[0]]++;if(h>1&&rows[h-1]>=0)cnt[rows[h-1]]++;
+  return{x:a+x0,w:width,top:top+y0,bot:bot+y0,rows:cnt}}
+function analyse(img){const counts={},shown=[];let iffy=false;S.players.forEach((p,i)=>counts[i]={RUN:0,PASS:0});
+  for(const sq of['RUN','PASS']){const r=S.boxes[sq];if(!r)continue;
+    for(const st of stacksIn(img,r)){st.n=[];st.sq=sq;S.players.forEach((p,i)=>{if(!p.th||!st.rows[i]){st.n[i]=0;return}const q=st.rows[i]/p.th;if(q<0.4){st.n[i]=0;return}
+        const k=Math.max(1,Math.round(q));const fr=Math.abs(q-Math.round(q));if(fr>0.35)iffy=true;st.n[i]=k;counts[i][sq]+=k});st.W=img.width;st.H=img.height;shown.push(st)}}
+  return{counts,shown,iffy}}
+// steady the live numbers: each cell is the middle value of the last 5 readings
+function smooth(counts){hist.push(counts);if(hist.length>5)hist.shift();const out={};
+  S.players.forEach((p,i)=>{out[i]={};for(const sq of['RUN','PASS']){const v=hist.map(c=>(c[i]||{})[sq]||0).sort((a,b)=>a-b);out[i][sq]=v[v.length>>1]}});return out}
 
-// calibrate: sample color at a point, flood fill to measure one chip's area
 function calibrate(pt,idx){const img=grab();if(!img)return;const{width:W,height:H,data}=img;
   const cx=Math.round(pt.x*W),cy=Math.round(pt.y*H);const hs=[],vs=[];
   for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){if(x<0||y<0||x>=W||y>=H)continue;const p=(y*W+x)*4;const[h,s,v]=hsv(data[p],data[p+1],data[p+2]);if(isChip(s,v)){hs.push(h);vs.push(v)}}
@@ -135,12 +158,12 @@ function calibrate(pt,idx){const img=grab();if(!img)return;const{width:W,height:
   let sx=0,sy=0;hs.forEach(h=>{sx+=Math.cos(h*Math.PI/180);sy+=Math.sin(h*Math.PI/180)});let h0=Math.atan2(sy,sx)*180/Math.PI;if(h0<0)h0+=360;
   const v0=vs.reduce((a,b)=>a+b,0)/vs.length;
   if(!S.boxes.RUN){status('Draw the RUN box first.');return false}
-  const[bx0,by0,bx1,by1]=boxPx(S.boxes.RUN,W,H);let n=0;
-  for(let y=by0;y<by1;y++)for(let x=bx0;x<bx1;x++){const q=(y*W+x)*4;const[h,s2,v]=hsv(data[q],data[q+1],data[q+2]);if(isChip(s2,v)&&hueDist(h,h0)<=20)n++}
-  if(n<CAL*8){status('Could not see the stack inside the RUN box.');return false}
-  n=n/CAL;
-  const p=S.players[idx];p.h=h0;p.v=v0;p.area=n;
-  const c=hsvToRgb(h0,0.85,Math.min(1,v0));p.rgb=c;save();renderPlayers();status('Color and chip size set for '+(p.name||'player')+'.');return true}
+  const p=S.players[idx],old={h:p.h,th:p.th};p.h=h0;
+  const find=()=>{let b=null;for(const st of stacksIn(img,S.boxes.RUN)){if(cx>=st.x-4&&cx<=st.x+st.w+4&&(!b||st.rows[idx]>b.rows[idx]))b=st}return b};
+  let best=find();if(best&&!S.chipW){S.chipW=best.w;best=find()}
+  if(!best||best.rows[idx]<CAL*2){p.h=old.h;p.th=old.th;status('Could not see a stack there inside the RUN box. Move the camera closer if the chips look very thin.');return false}
+  p.v=v0;p.th=best.rows[idx]/CAL;const ws=S.players.filter(q=>q.w).map(q=>q.w);p.w=best.w;ws.push(best.w);S.chipW=ws.reduce((a,b)=>a+b,0)/ws.length;hist=[];
+  const c=hsvToRgb(h0,0.85,Math.min(1,v0));p.rgb=c;save();renderPlayers();status('Color and chip size set for '+(p.name||'player')+'. One chip is '+p.th.toFixed(1)+' pixels thick'+(p.th<4?', which is thin: move the camera closer for better counts.':'.'));return true}
 function hsvToRgb(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))))};return'rgb('+f(5)+','+f(3)+','+f(1)+')'}
 
 // ---------- drawing ----------
@@ -149,6 +172,8 @@ function draw(){const W=ov.clientWidth,H=ov.clientHeight;if(ov.width!==W||ov.hei
   for(const sq of['RUN','PASS']){const r=S.boxes[sq];if(!r)continue;octx.strokeStyle=sq==='RUN'?'#2BB24C':'#3B82F6';octx.lineWidth=3;
     octx.strokeRect(f.x+r.x*f.w,f.y+r.y*f.h,r.w*f.w,r.h*f.h);octx.fillStyle=octx.strokeStyle;octx.font='bold 18px system-ui';octx.fillText(sq,f.x+r.x*f.w+6,f.y+r.y*f.h+20)}
   if(drag){octx.setLineDash([6,4]);octx.strokeStyle='#f2c200';octx.lineWidth=2;octx.strokeRect(f.x+drag.x0*f.w,f.y+drag.y0*f.h,(drag.x1-drag.x0)*f.w,(drag.y1-drag.y0)*f.h);octx.setLineDash([])}
+  for(const st of lastStacks){octx.strokeStyle='#f2c200';octx.lineWidth=2;octx.strokeRect(f.x+st.x/st.W*f.w,f.y+st.top/st.H*f.h,st.w/st.W*f.w,(st.bot-st.top+1)/st.H*f.h);
+    const t=st.n.reduce((a,b)=>a+b,0);octx.font='bold 14px system-ui';octx.textAlign='center';const tx=f.x+(st.x+st.w/2)/st.W*f.w,ty=f.y+st.top/st.H*f.h-6;octx.lineWidth=4;octx.strokeStyle='#000';octx.strokeText(t,tx,ty);octx.fillStyle='#fff';octx.fillText(t,tx,ty);octx.textAlign='start'}
   const c=locked||lastCounts;for(const sq of['RUN','PASS']){const r=S.boxes[sq];if(!r)continue;let x=f.x+r.x*f.w+6;const y=f.y+(r.y+r.h)*f.h+22;
     S.players.forEach((p,i)=>{const n=(c[i]||{})[sq]||0;octx.beginPath();octx.arc(x+9,y-5,9,0,7);octx.fillStyle=p.rgb||'#888';octx.fill();octx.strokeStyle='#fff';octx.lineWidth=2;octx.stroke();
       octx.font='bold 15px system-ui';octx.lineWidth=4;octx.strokeStyle='#000';octx.strokeText(n,x+23,y);octx.fillStyle='#fff';octx.fillText(n,x+23,y);x+=56})}}
@@ -179,17 +204,17 @@ ov.addEventListener('pointerup',()=>{if(!drag)return;const x=Math.min(drag.x0,dr
   if(w>0.02&&h>0.02){S.boxes[mode.box]={x,y,w,h};save();status(mode.box+' box set.')}drag=null;setMode(null)});
 
 $('lock').onclick=()=>{const img=grab();if(!img){status('Start the camera or load a photo first.');return}
-  const a=analyse(img);locked=a.counts;lastBlobs=a.shown;$('lockState').innerHTML='<span class="locked">Locked</span>';$('lock').disabled=true;
+  const a=analyse(img);locked=hist.length>=3?smooth(a.counts):a.counts;lastStacks=a.shown;$('lockState').innerHTML='<span class="locked">Locked</span>';$('lock').disabled=true;
   $('resRUN').disabled=$('resPASS').disabled=false;renderCounts()};
 function settle(sq){const tb=$('pay').tBodies[0];tb.innerHTML='<tr><th>Play '+S.play+': '+sq+' wins</th><th class="n">Pay</th></tr>';let any=false;
   S.players.forEach((p,i)=>{const bet=(locked[i]||{})[sq]||0;if(!bet)return;any=true;tb.insertAdjacentHTML('beforeend','<tr class="win"><td>'+esc(p.name||'Player '+(i+1))+' bet '+bet+'</td><td class="n">'+(bet*2)+' chips</td></tr>')});
   if(!any)tb.insertAdjacentHTML('beforeend','<tr><td colspan="2">No chips on '+sq+'. Nobody is paid.</td></tr>');
   $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false;result=sq;renderCounts()}
 $('resRUN').onclick=()=>settle('RUN');$('resPASS').onclick=()=>settle('PASS');
-$('next').onclick=()=>{S.play++;save();locked=null;result=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
+$('next').onclick=()=>{S.play++;save();locked=null;hist=[];result=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
 
 // sources
-async function startCam(id){try{const st=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1280},height:{ideal:960}},audio:false});
+async function startCam(id){try{const st=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1920},height:{ideal:1080}},audio:false});
   video.srcObject=st;await video.play();video.hidden=false;photo.hidden=true;$('empty').hidden=true;source='video';
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const sel=$('camList');
   if(devs.length>1){sel.innerHTML=devs.map((d,i)=>'<option value="'+d.deviceId+'">'+esc(d.label||'Camera '+(i+1))+'</option>').join('');sel.hidden=false;sel.value=st.getVideoTracks()[0].getSettings().deviceId||''}
@@ -198,11 +223,12 @@ $('startCam').onclick=()=>startCam();$('camList').onchange=e=>{if(video.srcObjec
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;photo.onload=()=>{photo.hidden=false;video.hidden=true;$('empty').hidden=true;source='photo';status('Photo loaded.')};photo.src=URL.createObjectURL(f)};
 
 // live loop
-setInterval(()=>{if(!locked){const img=grab();if(img){const a=analyse(img);lastCounts=a.counts;lastBlobs=a.shown;renderCounts()}}},400);
+setInterval(()=>{if(!locked){const img=grab();if(img){const a=analyse(img);lastCounts=smooth(a.counts);lastStacks=a.shown;unsure=a.iffy;$('lockState').textContent=unsure?'A stack is hard to read. Straighten it or check the count.':'';renderCounts()}}},400);
 (function loop(){draw();requestAnimationFrame(loop)})();
 $('openDisplay').onclick=()=>window.open('display.html','frBets','width=1280,height=720');
+$('calEmpty').onclick=()=>{const img=grab();if(!img){status('Start the camera or load a photo first.');return}emptyImg=img;hist=[];$('emptyState').textContent='Set';status('Empty table saved.')};
 renderPlayers();status('Play '+S.play+'.');
-window.__parlayCam={get state(){return S},get counts(){return locked||lastCounts}};
+window.__dbg=()=>lastStacks.map(s=>[s.sq,s.x,s.w,s.top,s.bot,s.rows,s.n]);window.__parlayCam={get state(){return S},get counts(){return locked||lastCounts}};
 })();
 </script>
 </main></body></html>
