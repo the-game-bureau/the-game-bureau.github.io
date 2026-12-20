@@ -53,7 +53,7 @@ th.n,td.n{text-align:right}
   <div class="status" id="status"></div>
   <div class="card" style="margin-top:10px">
     <h2>Camera setup</h2>
-    <p>Lay the mat flat and set the webcam low, about 40 to 60 cm in front of the spot row, level with the table and facing it straight on. Every spot should be in view, with room above for the tallest stack. Keep the camera and mat from moving once you calibrate.</p>
+    <p>Lay the mat with its spots along the croupier's edge of the table and set the webcam on that edge, low, about 40 to 60 cm from the spots, level with the table and facing them straight on. From there the camera sees the players' left-to-right order reversed, and the page allows for that. Every spot should be in view, with room above for the tallest stack. Keep the camera and mat from moving once you calibrate.</p>
   </div>
 </div>
 
@@ -68,10 +68,11 @@ th.n,td.n{text-align:right}
     <h2>2. Mark the spot rows</h2>
     <p>For each square, drag one box from the left edge of its first spot to the right edge of its last spot. Put the box's bottom edge on the table line where the chips sit, and its top above the tallest stack.</p>
     <div class="row"><button class="alt" id="drawRUN">Draw RUN row</button><button class="alt" id="drawPASS">Draw PASS row</button></div>
+    <label style="font-size:14px;color:#4b5550"><input type="checkbox" id="mirror"> Camera on the croupier's edge (Player 1 is on the right in the picture)</label>
   </div>
   <div class="card">
     <h2>3. Calibrate</h2>
-    <p>With no chips on the mat, click <b>Empty mat</b>. Then put a stack of exactly 10 chips on RUN's first spot and click <b>10-chip stack</b>.</p>
+    <p>With no chips on the mat, click <b>Empty mat</b>. Then put a stack of exactly 10 chips on Player 1's RUN spot and click <b>10-chip stack</b>.</p>
     <div class="row"><button class="alt" id="calEmpty">Empty mat</button><button class="alt" id="cal10">10-chip stack</button></div>
     <div class="status" id="calState"></div>
   </div>
@@ -110,7 +111,7 @@ function toFrac(e){const r=ov.getBoundingClientRect(),f=fitRect();return{x:(e.cl
 
 // spots: first N are RUN, next N are PASS
 function spots(){const n=S.players.length,out=[];if(!n)return out;
-  for(const sq of['RUN','PASS']){const r=S.rows[sq];if(!r)continue;const w=r.w/n;for(let i=0;i<n;i++)out.push({sq,p:i,x:r.x+i*w,w,r})}return out}
+  for(const sq of['RUN','PASS']){const r=S.rows[sq];if(!r)continue;const w=r.w/n;for(let i=0;i<n;i++)out.push({sq,p:S.mirror===false?i:n-1-i,x:r.x+i*w,w,r})}return out}
 
 // height in processing pixels of whatever stands on a spot, measured against the empty-mat frame
 function stackHeight(img,ref,sp){const W=img.width,H=img.height,r=sp.r;
@@ -156,7 +157,7 @@ ov.addEventListener('pointerup',()=>{if(!drag)return;const x=Math.min(drag.x0,dr
   if(w>0.05&&h>0.03){S.rows[mode]={x,y,w,h};save();status(mode+' row set.')}drag=null;setMode(null)});
 $('calEmpty').onclick=()=>{const img=grab();if(!img){status('Start the camera or load a photo first.');return}emptyImg=img;calState();status('Empty mat saved.')};
 $('cal10').onclick=()=>{const img=grab();if(!img||!emptyImg||!S.rows.RUN){status('Set the RUN row and the empty mat first.');return}
-  const h=stackHeight(img,emptyImg,spots()[0]);if(h<5){status('No stack found on the first RUN spot.');return}S.pxPerChip=h/10;save();calState();status('Calibrated: one chip is '+S.pxPerChip.toFixed(1)+' pixels tall.')};
+  const h=stackHeight(img,emptyImg,spots().find(s=>s.sq==='RUN'&&s.p===0));if(h<5){status('No stack found on the first RUN spot.');return}S.pxPerChip=h/10;save();calState();status('Calibrated: one chip is '+S.pxPerChip.toFixed(1)+' pixels tall.')};
 
 $('lock').onclick=()=>{const img=grab();if(!img){status('Start the camera or load a photo first.');return}if(!emptyImg||!S.pxPerChip){status('Calibrate first.');return}
   last=measure(img);locked=last.res;$('lockState').innerHTML='<span class="warn">Locked</span>';$('lock').disabled=true;$('resRUN').disabled=$('resPASS').disabled=false;renderCounts()};
@@ -177,6 +178,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;photo.onload=()=>{
 
 setInterval(()=>{if(!locked){const img=grab();if(img){last=measure(img);renderCounts()}}},400);
 (function loop(){draw();requestAnimationFrame(loop)})();
+$('mirror').checked=S.mirror!==false;$('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
 renderPlayers();calState();status('Play '+S.play+'.');
 window.__frStacks={get counts(){return locked||(last&&last.res)}};
 })();
