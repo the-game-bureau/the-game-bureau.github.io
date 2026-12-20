@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Football Roulette · Bets</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#0d1410;color:#fff;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:2vh 3vw;font-weight:800}
+#play{font-size:4vh;color:#9db8a5}
+#state{font-size:5vh;padding:.6vh 2.2vw;border-radius:1vh;background:#2E6B3A}
+#state.locked{background:#b3261e}
+#state.win{background:#f2c200;color:#111}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2vw;padding:0 3vw 3vh;min-height:0}
+.sq{background:#16221a;border-radius:2vh;padding:2vh 2vw;display:flex;flex-direction:column;border:.6vh solid transparent;min-height:0}
+.sq.winner{border-color:#f2c200;background:#243a1e}
+.sq.loser{opacity:.35}
+.sq h2{margin:0;font-size:10vh;line-height:1;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:baseline}
+.sq h2 span{font-size:6vh;color:#9db8a5}
+.rows{margin-top:2vh;flex:1;display:flex;flex-direction:column;gap:1vh;overflow:hidden}
+.r{display:flex;align-items:center;gap:1.2vw;font-size:5.2vh;font-weight:700}
+.dot{width:5vh;height:5vh;border-radius:50%;border:.4vh solid #fff;flex:none}
+.r .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .c{font-variant-numeric:tabular-nums}
+.r .pay{color:#f2c200;margin-left:1vw}
+.r.zero{opacity:.3}
+#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:4vh;color:#9db8a5;background:#0d1410;padding:5vw}
+</style></head><body>
+<header><div id="play">Play 1</div><div id="state">BETS OPEN</div></header>
+<main>
+  <section class="sq" id="RUN"><h2>RUN <span></span></h2><div class="rows"></div></section>
+  <section class="sq" id="PASS"><h2>PASS <span></span></h2><div class="rows"></div></section>
+</main>
+<div id="wait">Waiting for the camera page.<br>Open the camera page in this same browser, then move this window to the second screen.</div>
+<script>
+const KEY='fr-mech-live';
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function show(d){if(!d||!d.players)return;document.getElementById('wait').hidden=true;document.getElementById('wait').style.display='none';
+  document.getElementById('play').textContent='Play '+d.play;
+  const st=document.getElementById('state');st.className=d.result?'win':d.locked?'locked':'';st.textContent=d.result?d.result+' WINS':d.locked?'BETS LOCKED':'BETS OPEN';
+  for(const sq of['RUN','PASS']){const el=document.getElementById(sq);el.className='sq'+(d.result?(d.result===sq?' winner':' loser'):'');let tot=0,h='';
+    d.players.forEach((p,i)=>{const c=(d.counts[i]||{})[sq]||0;tot+=c;
+      h+='<div class="r'+(c?'':' zero')+'"><span class="dot" style="background:'+esc(p.rgb||'#888')+'"></span><span class="n">'+esc(p.name||'Player '+(i+1))+'</span><span class="c">'+c+'</span>'+(d.result===sq&&c?'<span class="pay">wins '+c*2+'</span>':'')+'</div>'});
+    el.querySelector('.rows').innerHTML=h;el.querySelector('h2 span').textContent=tot+(tot===1?' chip':' chips')}}
+try{show(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+window.addEventListener('storage',e=>{if(e.key===KEY)try{show(JSON.parse(e.newValue))}catch(x){}});
+if('BroadcastChannel'in window)new BroadcastChannel(KEY).onmessage=e=>show(e.data);
+</script></body></html>

@@ -49,6 +49,7 @@ th.n,td.n{text-align:right}
     <button id="startCam">Start camera</button>
     <select id="camList" hidden></select>
     <label class="lbl">Load photo<input type="file" id="file" accept="image/*" hidden></label>
+    <button class="alt" id="openDisplay" style="margin-left:auto">Open bets screen</button>
   </div>
   <div class="status" id="status"></div>
   <div class="card" style="margin-top:10px">
@@ -139,12 +140,14 @@ function draw(){const W=ov.clientWidth,H=ov.clientHeight;if(ov.width!==W||ov.hei
     octx.font='bold 16px system-ui';for(const sq of['RUN','PASS']){const r=S.rows[sq];if(!r)continue;octx.fillStyle=sq==='RUN'?'#2BB24C':'#3B82F6';octx.fillText(sq,f.x+r.x*f.w+4,f.y+r.y*f.h+18)}}
   if(drag){octx.setLineDash([6,4]);octx.strokeStyle='#f2c200';octx.lineWidth=2;octx.strokeRect(f.x+drag.x0*f.w,f.y+drag.y0*f.h,(drag.x1-drag.x0)*f.w,(drag.y1-drag.y0)*f.h);octx.setLineDash([])}}
 
+let result=null,_last='';const _bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;
+function publish(counts,players){const d={play:S.play,locked:!!locked,result,players,counts};const j=JSON.stringify(d);if(j===_last)return;_last=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(_bc)_bc.postMessage(d)}
 function status(t){$('status').textContent=t}
 function calState(){const a=emptyImg?'<span class="ok">Empty mat set</span>':'<span class="warn">Empty mat not set</span>';
   const b=S.pxPerChip?'<span class="ok">10-chip stack set</span>':'<span class="warn">10-chip stack not set</span>';$('calState').innerHTML=a+' · '+b}
 function renderPlayers(){const el=$('players');el.innerHTML='';S.players.forEach((n,i)=>{const inp=document.createElement('input');inp.value=n;inp.placeholder='Player '+(i+1);
   inp.oninput=()=>{S.players[i]=inp.value;save();renderCounts()};el.appendChild(inp)});renderCounts()}
-function renderCounts(){const c=locked||(last&&last.res)||{};const tb=$('counts').tBodies[0];tb.innerHTML='';
+function renderCounts(){const c=locked||(last&&last.res)||{};publish(c,S.players.map((n,i)=>({name:n,rgb:['#d62828','#1e5bd6','#f2b705','#2e9e4f','#8e44ad','#e67e22'][i%6]})));const tb=$('counts').tBodies[0];tb.innerHTML='';
   S.players.forEach((n,i)=>{const r=c[i]||{RUN:0,PASS:0};tb.insertAdjacentHTML('beforeend','<tr><td>'+esc(n||'Player '+(i+1))+'</td><td class="n">'+r.RUN+'</td><td class="n">'+r.PASS+'</td></tr>')})}
 
 $('addP').onclick=()=>{S.players.push('Player '+(S.players.length+1));S.pxPerChip=S.pxPerChip;save();renderPlayers();status('Spots split again for '+S.players.length+' players. Redo the 10-chip stack if the mat changed.')};
@@ -164,9 +167,9 @@ $('lock').onclick=()=>{const img=grab();if(!img){status('Start the camera or loa
 function settle(sq){const tb=$('pay').tBodies[0];tb.innerHTML='<tr><th>Play '+S.play+': '+sq+' wins</th><th class="n">Pay</th></tr>';let any=false;
   S.players.forEach((n,i)=>{const bet=(locked[i]||{})[sq]||0;if(!bet)return;any=true;tb.insertAdjacentHTML('beforeend','<tr class="win"><td>'+esc(n||'Player '+(i+1))+' bet '+bet+'</td><td class="n">'+bet*2+' chips</td></tr>')});
   if(!any)tb.insertAdjacentHTML('beforeend','<tr><td colspan="2">No chips on '+sq+'. Nobody is paid.</td></tr>');
-  $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false}
+  $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false;result=sq;renderCounts()}
 $('resRUN').onclick=()=>settle('RUN');$('resPASS').onclick=()=>settle('PASS');
-$('next').onclick=()=>{S.play++;save();locked=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
+$('next').onclick=()=>{S.play++;save();locked=null;result=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
 
 async function startCam(id){try{const st=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1280},height:{ideal:960}},audio:false});
   video.srcObject=st;await video.play();video.hidden=false;photo.hidden=true;$('empty').hidden=true;source='video';emptyImg=null;calState();
@@ -179,6 +182,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;photo.onload=()=>{
 setInterval(()=>{if(!locked){const img=grab();if(img){last=measure(img);renderCounts()}}},400);
 (function loop(){draw();requestAnimationFrame(loop)})();
 $('mirror').checked=S.mirror!==false;$('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
+$('openDisplay').onclick=()=>window.open('display.html','frBets','width=1280,height=720');
 renderPlayers();calState();status('Play '+S.play+'.');
 window.__frStacks={get counts(){return locked||(last&&last.res)}};
 })();

@@ -50,6 +50,7 @@ th.n,td.n{text-align:right}
     <button id="startCam">Start camera</button>
     <select id="camList" hidden></select>
     <label class="alt" style="display:inline-block;border:2px solid var(--brand);color:var(--brand);border-radius:4px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer">Load photo<input type="file" id="file" accept="image/*" hidden></label>
+    <button class="alt" id="openDisplay" style="margin-left:auto">Open bets screen</button>
   </div>
   <div class="status" id="status"></div>
 </div>
@@ -159,6 +160,8 @@ function draw(){const W=ov.clientWidth,H=ov.clientHeight;if(ov.width!==W||ov.hei
     octx.fillStyle='#111';octx.font='bold 12px system-ui';octx.textAlign='center';octx.fillText(b.k,f.x+b.x*f.w,f.y+b.y*f.h+4);octx.textAlign='start'}}
 
 // ---------- UI ----------
+let result=null,_last='';const _bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;
+function publish(counts,players){const d={play:S.play,locked:!!locked,result,players,counts};const j=JSON.stringify(d);if(j===_last)return;_last=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(_bc)_bc.postMessage(d)}
 function status(t){$('status').textContent=t}
 function renderPlayers(){const el=$('players');el.innerHTML='';
   S.players.forEach((p,i)=>{const d=document.createElement('div');d.className='p';
@@ -166,7 +169,7 @@ function renderPlayers(){const el=$('players');el.innerHTML='';
     const[sw,inp,setc,del]=d.children;inp.oninput=()=>{p.name=inp.value;save();renderCounts()};
     setc.onclick=()=>setMode({pick:i});if(mode&&mode.pick===i)setc.classList.add('on');
     del.onclick=()=>{S.players.splice(i,1);save();renderPlayers()};el.appendChild(d)});renderCounts()}
-function renderCounts(){const c=locked||lastCounts;const tb=$('counts').tBodies[0];tb.innerHTML='';
+function renderCounts(){const c=locked||lastCounts;publish(c,S.players.map(p=>({name:p.name,rgb:p.rgb})));const tb=$('counts').tBodies[0];tb.innerHTML='';
   S.players.forEach((p,i)=>{const r=c[i]||{RUN:0,PASS:0};tb.insertAdjacentHTML('beforeend','<tr><td><span class="sw" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;background:'+(p.rgb||'#eee')+'"></span> '+esc(p.name||'Player '+(i+1))+'</td><td class="n">'+r.RUN+'</td><td class="n">'+r.PASS+'</td></tr>')})}
 const esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 function setMode(m){mode=m;['drawRUN','drawPASS'].forEach(id=>$(id).classList.toggle('on',!!(m&&m.box&&('draw'+m.box)===id)));renderPlayers();
@@ -187,9 +190,9 @@ $('lock').onclick=()=>{const img=grab();if(!img){status('Start the camera or loa
 function settle(sq){const tb=$('pay').tBodies[0];tb.innerHTML='<tr><th>Play '+S.play+': '+sq+' wins</th><th class="n">Pay</th></tr>';let any=false;
   S.players.forEach((p,i)=>{const bet=(locked[i]||{})[sq]||0;if(!bet)return;any=true;tb.insertAdjacentHTML('beforeend','<tr class="win"><td>'+esc(p.name||'Player '+(i+1))+' bet '+bet+'</td><td class="n">'+(bet*2)+' chips</td></tr>')});
   if(!any)tb.insertAdjacentHTML('beforeend','<tr><td colspan="2">No chips on '+sq+'. Nobody is paid.</td></tr>');
-  $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false}
+  $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false;result=sq;renderCounts()}
 $('resRUN').onclick=()=>settle('RUN');$('resPASS').onclick=()=>settle('PASS');
-$('next').onclick=()=>{S.play++;save();locked=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
+$('next').onclick=()=>{S.play++;save();locked=null;result=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.')};
 
 // sources
 async function startCam(id){try{const st=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1280},height:{ideal:960}},audio:false});
@@ -203,6 +206,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;photo.onload=()=>{
 // live loop
 setInterval(()=>{if(!locked){const img=grab();if(img){const a=analyse(img);lastCounts=a.counts;lastBlobs=a.shown;renderCounts()}}},400);
 (function loop(){draw();requestAnimationFrame(loop)})();
+$('openDisplay').onclick=()=>window.open('display.html','frBets','width=1280,height=720');
 renderPlayers();status('Play '+S.play+'.');
 window.__parlayCam={get state(){return S},get counts(){return locked||lastCounts}};
 })();
