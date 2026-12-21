@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Football Roulette · Electronic mat</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<style>
+:root{--brand:#2E6B3A;--tint:#E6F0E8;--ink:#16181A;--bg:#F4F6F2;--line:#D7DED8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{color:var(--brand);font-size:26px;margin:0 0 2px}
+p.sub{margin:0 0 18px;color:#4b5550}p.sub a{color:var(--brand)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:16px}
+.card p{margin:0 0 10px;font-size:14px;color:#4b5550}
+button,select,input{font:inherit;font-size:14px}
+button{background:var(--brand);color:#fff;border:0;border-radius:4px;padding:8px 12px;font-weight:700;cursor:pointer}
+button.alt{background:#fff;color:var(--brand);border:2px solid var(--brand);padding:6px 10px}
+button.on{outline:3px solid #f2c200}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.status{font-size:13px;color:#4b5550;min-height:20px}
+.locked{color:#a33;font-weight:700}
+.mat{display:grid;grid-template-columns:1fr;gap:14px}
+.sq{background:#1f6b3a;border-radius:10px;padding:12px;color:#fff}
+.sq h3{margin:0 0 10px;font-size:22px;letter-spacing:.05em}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:640px}
+.pad{background:#2a8a4b;border:2px solid #bff0c9;border-radius:50%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;position:relative}
+.pad.has{border-color:#fff;border-width:4px}
+.pad.unsure{border-color:#f2c200}
+.pad .n{font-size:34px;font-weight:800;line-height:1}
+.pad .who{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad .g{opacity:.75;font-size:11px}
+.sim{margin-top:6px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.sim select{width:100%;font-size:12px}.sim div{display:flex;gap:3px}.sim button{padding:1px 8px;font-size:14px}
+.players .p{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.players input[type=text]{flex:1 1 60%;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:4px}
+.players input[type=color]{width:30px;height:30px;padding:0;border:0;background:none;flex:none}
+.x{background:none;color:#a33;padding:2px 6px;font-size:18px;font-weight:400}
+.small{font-size:12px;color:#4b5550}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+th.n,td.n{text-align:right}
+.win td{background:var(--tint);font-weight:700}
+</style></head><body><main>
+<h1>Football Roulette electronic mat</h1>
+<p class="sub">Each pad has a scale that counts the chips by weight, and a reader for the player marker under the stack. Set your marker on a pad, then stack your chips on it. <a href="colorstacks.html">Camera version</a></p>
+
+<div class="grid">
+<div>
+  <div class="row">
+    <button id="connect">Connect mat (USB)</button>
+    <button class="alt" id="simBtn">Use simulator</button>
+    <button class="alt" id="openDisplay" style="margin-left:auto">Open bets screen</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="mat">
+    <div class="sq"><h3>RUN</h3><div class="pads" id="padsRUN"></div></div>
+    <div class="sq"><h3>PASS</h3><div class="pads" id="padsPASS"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Calibrate the mat</h2>
+    <p>Do this once, in order. Use chips of one kind as the reference.</p>
+    <div class="row"><button class="alt" id="calZero">1. All pads empty: zero</button></div>
+    <div class="row"><button class="alt" id="calGain">2. Ten reference chips on a pad: set that pad</button><span class="small" id="gainState"></span></div>
+    <div class="row"><button class="alt" id="calMarker">3. One marker alone on a pad: set marker weight</button><span class="small" id="markerState"></span></div>
+    <p class="small">Step 2 is done once for every pad: move the same ten chips from pad to pad and click each time. Empty pads re-zero themselves during play.</p>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <h2>Players</h2>
+    <p>Add each player. Click <b>Add marker</b>, then set one of their markers on any pad. If their chips are a different kind from the reference chips, put ten on a pad with nothing else and click <b>Chip weight</b>.</p>
+    <div class="players" id="players"></div>
+    <div class="row"><button class="alt" id="addPlayer">Add player</button></div>
+    <label class="small"><input type="checkbox" id="fixed"> No markers: pads 1 to 4 on each square belong to players 1 to 4</label>
+  </div>
+  <div class="card">
+    <h2>Bets</h2>
+    <table id="counts"><thead><tr><th>Player</th><th class="n">RUN</th><th class="n">PASS</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:10px"><button id="lock">LOCK at the snap</button></div>
+    <div class="status" id="lockState"></div>
+  </div>
+  <div class="card">
+    <h2>Result</h2>
+    <p>A play is PASS only when a pass is attempted. Everything else is RUN. A winner gets 2 chips for each chip bet.</p>
+    <div class="row"><button id="resRUN" disabled>RUN</button><button id="resPASS" disabled>PASS</button><button class="alt" id="next" disabled>Next play</button></div>
+    <table id="pay"><tbody></tbody></table>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const NP=8,SQ=i=>i<4?'RUN':'PASS',KEY='fr-mech-pads-v1',COLORS=['#d62828','#1e5bd6','#2e9e4f','#f2b705','#8e44ad','#e67e22'];
+let S=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)return s}catch(e){}
+  return{players:[],zero:Array(NP).fill(0),gain:Array(NP).fill(null),marker:0,fixed:false,play:1}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+// live data from the mat: raw scale reading and marker tag per pad
+let raw=Array(NP).fill(0),tag=Array(NP).fill(''),hist=Array.from({length:NP},()=>[]),emptySince=Array(NP).fill(0),got=false;
+let pads=[],locked=null,lockedCells={},result=null,mode=null,sim=null;
+
+// ---------- reading a pad ----------
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+function steady(i){const h=hist[i];if(h.length<4)return false;return Math.max(...h)-Math.min(...h)<(S.gain[i]||1)*0.25}
+function units(i){return S.gain[i]?(med(hist[i])-S.zero[i])/S.gain[i]:null} // weight in reference chips
+function ownerOf(i){if(S.fixed)return i%4<S.players.length?i%4:-1;if(!tag[i])return-1;return S.players.findIndex(p=>(p.tags||[]).includes(tag[i]))}
+function readPad(i){const u=units(i),o=ownerOf(i);const r={i,sq:SQ(i),owner:o,n:0,unsure:false,u,tag:tag[i],unknown:!S.fixed&&!!tag[i]&&o<0};
+  if(u==null)return r;const w=o>=0?(S.players[o].w||1):1;const q=(u-(S.fixed||!tag[i]?0:S.marker))/w;
+  r.n=Math.max(0,Math.round(q));r.unsure=q>0.3&&(Math.abs(q-Math.round(q))>0.3||!steady(i));r.noOwner=o<0&&r.n>0;return r}
+function onSample(r,t){got=true;const now=Date.now();
+  for(let i=0;i<NP;i++){raw[i]=r[i];tag[i]=t[i]||'';const h=hist[i];h.push(r[i]);if(h.length>5)h.shift();
+    // an empty, steady pad re-zeroes itself, which removes slow drift
+    if(S.gain[i]&&!tag[i]&&Math.abs(med(h)-S.zero[i])<S.gain[i]*0.3&&steady(i)){if(!emptySince[i])emptySince[i]=now;else if(now-emptySince[i]>2000){S.zero[i]=med(h);emptySince[i]=now}}else emptySince[i]=0}
+  if(mode&&mode.addTag!=null){const k=t.findIndex(x=>x&&!S.players.some(p=>(p.tags||[]).includes(x)));
+    if(k>=0){const p=S.players[mode.addTag];(p.tags=p.tags||[]).push(t[k]);save();setMode(null);status('Marker added for '+(p.name||'player')+'.');renderPlayers()}}
+  pads=[];for(let i=0;i<NP;i++)pads.push(readPad(i));if(!locked)render()}
+function tally(){const c={};S.players.forEach((p,i)=>c[i]={RUN:0,PASS:0});const cells={};
+  for(const p of pads)if(p.owner>=0&&p.n){c[p.owner][p.sq]+=p.n;if(p.unsure)cells[p.owner+p.sq]=true}return{c,cells}}
+
+// ---------- screen ----------
+let _last='';const _bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;
+function publish(counts){const d={play:S.play,locked:!!locked,result,players:S.players.map(p=>({name:p.name,rgb:p.rgb})),counts};const j=JSON.stringify(d);if(j===_last)return;_last=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(_bc)_bc.postMessage(d)}
+function status(t){$('status').textContent=t}
+function setMode(m){mode=m;renderPlayers()}
+// pad circles are built once, then only their text changes, so the simulator's controls stay usable
+let padEls=[];
+function buildPads(){padEls=[];for(const sq of['RUN','PASS']){const el=$('pads'+sq);el.innerHTML='';
+  for(let i=sq==='RUN'?0:4;i<(sq==='RUN'?4:8);i++){const d=document.createElement('div');d.innerHTML='<div class="pad"><span class="n"></span><span class="who"></span><span class="g"></span></div>';
+    if(sim){const s=document.createElement('div');s.className='sim';const opts=['<option value="">No marker</option>'].concat(S.players.map((q,k)=>'<option value="'+k+'"'+(sim.owner[i]===k?' selected':'')+'>'+esc(q.name||'Player '+(k+1))+'</option>'));
+      s.innerHTML=(S.fixed?'':'<select>'+opts.join('')+'</select>')+'<div><button class="alt" data-d="-1">−</button><button class="alt" data-d="1">+</button><button class="alt" data-d="5">+5</button></div>';
+      const sel=s.querySelector('select');if(sel)sel.onchange=()=>{sim.owner[i]=sel.value===''?-1:+sel.value};
+      s.querySelectorAll('button').forEach(b=>b.onclick=()=>{sim.chips[i]=Math.max(0,sim.chips[i]+ +b.dataset.d)});d.appendChild(s)}
+    el.appendChild(d);padEls[i]=d.firstChild}}}
+function renderPads(){if(padEls.length!==NP)buildPads();for(let i=0;i<NP;i++){const p=pads[i]||{n:0,owner:-1},o=S.players[p.owner],e=padEls[i];
+  e.className='pad'+(p.n||p.tag?' has':'')+(p.unsure?' unsure':'');e.style.background=o?o.rgb:'';e.children[0].textContent=S.gain[i]?p.n:'?';
+  e.children[1].textContent=o?(o.name||'Player '+(p.owner+1)):p.unknown?'Unknown marker':p.noOwner?'No marker':'Pad '+(i%4+1);e.children[2].textContent=p.u==null?'not set':p.u.toFixed(2)}}
+function renderCounts(){const t=locked?{c:locked,cells:lockedCells}:tally();publish(t.c);const tb=$('counts').tBodies[0];tb.innerHTML='';const edit=locked&&!result;
+  const cell=(i,sq,v)=>edit?'<input type="number" min="0" inputmode="numeric" data-i="'+i+'" data-sq="'+sq+'" value="'+v+'" style="width:64px;text-align:right;padding:2px 4px;border:1px solid #999;border-radius:4px'+(t.cells[i+sq]?';background:#ffe58a':'')+'">':v;
+  S.players.forEach((p,i)=>{const r=t.c[i]||{RUN:0,PASS:0};tb.insertAdjacentHTML('beforeend','<tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;background:'+esc(p.rgb)+'"></span> '+esc(p.name||'Player '+(i+1))+'</td><td class="n">'+cell(i,'RUN',r.RUN)+'</td><td class="n">'+cell(i,'PASS',r.PASS)+'</td></tr>')})}
+function render(){renderPads();renderCounts();$('gainState').textContent=S.gain.filter(Boolean).length+' of '+NP+' pads set';$('markerState').textContent=S.marker?'Set':'Not set'}
+function renderPlayers(){const el=$('players');el.innerHTML='';
+  S.players.forEach((p,i)=>{const d=document.createElement('div');d.className='p';
+    d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name||'')+'" placeholder="Name"><button class="x" title="Remove">×</button><button class="alt">Add marker</button><button class="alt">Chip weight</button>';
+    const[col,inp,del,addT,cw]=d.children;col.oninput=()=>{p.rgb=col.value;save()};inp.oninput=()=>{p.name=inp.value;save()};
+    addT.textContent='Add marker ('+((p.tags||[]).length)+')';if(mode&&mode.addTag===i)addT.classList.add('on');
+    addT.onclick=()=>{setMode({addTag:i});status('Set one of '+(p.name||'this player')+"'s markers on any pad.")};
+    cw.title='Now '+(p.w||1).toFixed(3)+' reference chips';cw.onclick=()=>chipWeight(i);
+    del.onclick=()=>{S.players.splice(i,1);save();renderPlayers()};el.appendChild(d)});buildPads()}
+$('addPlayer').onclick=()=>{S.players.push({name:'',rgb:COLORS[S.players.length%COLORS.length],tags:[],w:1});save();renderPlayers()};
+$('fixed').checked=!!S.fixed;$('fixed').onchange=e=>{S.fixed=e.target.checked;save();buildPads()};
+
+// ---------- calibration ----------
+const loaded=()=>{let b=-1;for(let i=0;i<NP;i++)if(steady(i)&&(b<0||med(hist[i])-S.zero[i]>med(hist[b])-S.zero[b]))b=i;return b};
+$('calZero').onclick=()=>{if(!got){status('Connect the mat or start the simulator first.');return}for(let i=0;i<NP;i++)S.zero[i]=med(hist[i]);save();status('All pads zeroed.')};
+$('calGain').onclick=()=>{const i=loaded();if(i<0){status('Wait for the reading to settle, then click again.');return}const g=(med(hist[i])-S.zero[i])/10;
+  if(!(g>0)){status('No weight found on any pad.');return}S.gain[i]=g;save();status(SQ(i)+' pad '+(i%4+1)+' is set.')};
+$('calMarker').onclick=()=>{const i=loaded();if(i<0||!S.gain[i]){status('Put one marker alone on a pad that is already set.');return}S.marker=units(i);save();status('Marker weighs '+S.marker.toFixed(2)+' reference chips.')};
+function chipWeight(k){const i=loaded();if(i<0||!S.gain[i]){status('Put ten of the chips alone on a pad that is already set.');return}const w=units(i)/10;
+  if(!(w>0.2&&w<5)){status('That reading looks wrong. Use exactly ten chips with no marker.');return}S.players[k].w=w;save();renderPlayers();status('One of '+(S.players[k].name||'this player')+"'s chips weighs "+w.toFixed(3)+' reference chips.')}
+
+// ---------- play ----------
+$('lock').onclick=()=>{if(!got){status('Connect the mat or start the simulator first.');return}const t=tally();locked=t.c;lockedCells=t.cells;const bad=pads.filter(p=>p.noOwner||p.unknown).length;
+  $('lockState').innerHTML='<span class="locked">Locked.</span> Check the counts and fix any that are wrong'+(Object.keys(t.cells).length?' (yellow ones were between two counts)':'')+', then enter the result.'+(bad?' '+bad+' pad'+(bad>1?'s have':' has')+' chips with no known marker, so those chips are not counted.':'');
+  $('lock').disabled=true;$('resRUN').disabled=$('resPASS').disabled=false;render()};
+$('counts').addEventListener('input',e=>{const t=e.target;if(!locked||!t.dataset.sq)return;locked[t.dataset.i][t.dataset.sq]=Math.max(0,parseInt(t.value)||0);publish(locked)});
+function settle(sq){result=sq;const tb=$('pay').tBodies[0];tb.innerHTML='<tr><th>Play '+S.play+': '+sq+' wins</th><th class="n">Pay</th></tr>';let any=false;
+  S.players.forEach((p,i)=>{const bet=(locked[i]||{})[sq]||0;if(!bet)return;any=true;tb.insertAdjacentHTML('beforeend','<tr class="win"><td>'+esc(p.name||'Player '+(i+1))+' bet '+bet+'</td><td class="n">'+bet*2+' chips</td></tr>')});
+  if(!any)tb.insertAdjacentHTML('beforeend','<tr><td colspan="2">No chips on '+sq+'. Nobody is paid.</td></tr>');
+  $('resRUN').disabled=$('resPASS').disabled=true;$('next').disabled=false;renderCounts()}
+$('resRUN').onclick=()=>settle('RUN');$('resPASS').onclick=()=>settle('PASS');
+$('next').onclick=()=>{S.play++;save();locked=null;result=null;$('lock').disabled=false;$('lockState').textContent='';$('next').disabled=true;$('pay').tBodies[0].innerHTML='';status('Play '+S.play+': place your chips.');render()};
+$('openDisplay').onclick=()=>window.open('display.html','frBets','width=1280,height=720');
+
+// ---------- the mat over USB (Web Serial). The mat sends one line about 4 times a second: {"w":[8 numbers],"t":[8 strings]}
+$('connect').onclick=async()=>{if(!('serial'in navigator)){status('This browser cannot use USB devices. Use Chrome, Edge or Firefox on a computer.');return}
+  try{const port=await navigator.serial.requestPort();await port.open({baudRate:115200});stopSim();status('Mat connected.');
+    const rd=port.readable.pipeThrough(new TextDecoderStream()).getReader();let buf='';
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=value;let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);
+      if(line[0]==='{')try{const m=JSON.parse(line);if(Array.isArray(m.w)&&m.w.length>=NP)onSample(m.w,m.t||[])}catch(e){}}}
+    status('Mat disconnected.')}catch(e){status('Could not connect: '+e.message)}};
+
+// ---------- simulator: pretend pads with slightly different scales, drift and noise
+function stopSim(){if(sim){clearInterval(sim.timer);sim=null;buildPads()}}
+function startSim(){stopSim();sim={chips:Array(NP).fill(0),owner:Array(NP).fill(-1),zero:[],gain:[],t0:Date.now()};
+  for(let i=0;i<NP;i++){sim.zero[i]=80000+i*3700;sim.gain[i]=4800*(1+(i-3.5)*0.012)}
+  sim.timer=setInterval(()=>{const r=[],t=[],drift=(Date.now()-sim.t0)/1000*6;
+    for(let i=0;i<NP;i++){const o=sim.owner[i],p=S.players[o];const w=p&&p.simW||1;const mk=!S.fixed&&o>=0?0.62:0;
+      r[i]=Math.round(sim.zero[i]+drift+sim.gain[i]*(sim.chips[i]*w+mk)+(Math.random()-.5)*sim.gain[i]*0.04);t[i]=!S.fixed&&o>=0?'SIM'+o:''}
+    onSample(r,t)},250);
+  // in the simulator every player has one marker already, and pads are calibrated for you
+  S.players.forEach((p,k)=>{if(!(p.tags||[]).includes('SIM'+k))(p.tags=p.tags||[]).push('SIM'+k)});
+  for(let i=0;i<NP;i++){S.zero[i]=sim.zero[i];S.gain[i]=sim.gain[i]}S.marker=0.62;save();renderPlayers();status('Simulator on. Pick a player and add chips under each pad.')}
+$('simBtn').onclick=()=>{if(!S.players.length){for(const n of['Player 1','Player 2','Player 3'])S.players.push({name:n,rgb:COLORS[S.players.length],tags:[],w:1});renderPlayers()}startSim()};
+
+renderPlayers();render();status('Connect the mat, or use the simulator to try it.');
+window.__pads={get counts(){return locked||tally().c},get pads(){return pads},get sim(){return sim},get S(){return S}};
+})();
+</script>
+</main></body></html>
