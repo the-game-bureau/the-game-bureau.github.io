@@ -29,6 +29,9 @@ tr.tot td{opacity:.7;font-size:16px}
 #matchup{font-size:24px;font-weight:800;margin:-4px 0 10px;padding:6px 0;border-bottom:1px solid #2a3138}
 #matchup small{font-size:13px;font-weight:500;opacity:.6;margin-left:8px}
 #teams input{font:inherit;font-size:22px;width:100%;padding:10px;border-radius:10px;border:0;-webkit-user-select:text;user-select:text}
+#plist div{display:flex;gap:8px;margin:8px 0}
+#plist input[type=color]{width:52px;height:46px;border:0;padding:0;background:none}
+#plist input[type=text]{flex:1;font:inherit;font-size:20px;padding:8px;border-radius:10px;border:0;-webkit-user-select:text;user-select:text}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -55,6 +58,15 @@ tr.tot td{opacity:.7;font-size:16px}
   <div class="two"><button id="RUN" disabled>RUN</button><button id="PASS" disabled>PASS</button></div>
   <button class="alt" id="NONE" disabled>No play (chips go back)</button>
   <button id="next" disabled style="background:#ffd84a;font-size:30px;padding:28px 10px">CONFIRM</button>
+  <button class="alt" id="undo" disabled>Undo last chip</button>
+  <button class="alt" id="setupBtn">Players and chips</button>
+  <div id="setup" hidden>
+    <div class="two"><button class="alt" id="fewer">Fewer</button><button class="alt" id="more">More</button></div>
+    <div id="plist"></div>
+    <label style="display:block;margin:10px 0">Everyone starts with <input id="start" inputmode="numeric" style="width:4em;font:inherit;font-size:20px;padding:6px;border-radius:8px;border:0;text-align:center"> chips</label>
+    <button id="savePlayers" style="font-size:20px;padding:14px">Save players</button>
+    <button class="alt" id="rechip">Give everyone their starting chips again</button>
+  </div>
   <button class="alt" id="leave" style="margin-top:26px;font-size:15px;padding:10px">Change code</button>
 </div>
 <script>
@@ -67,6 +79,7 @@ function send(a,v){if(!chan||!ok||!st)return;chan.send({type:'broadcast',event:'
 function show(){
   const live=ok&&st&&Date.now()-lastSeen<12000;
   $('conn').textContent=room?(ok?(live?'Code '+room+', connected':'Code '+room+', no field found'):'Connecting'):'';
+  $('undo').disabled=!live||!st.canUndo;$('setupBtn').disabled=!live;
   $('lock').disabled=!live||!!st.result;$('RUN').disabled=$('PASS').disabled=$('NONE').disabled=!live||!st.locked;$('lock').hidden=!!(live&&st.result);$('next').disabled=!live||!st.result;
   $('game').hidden=!live;if(live){const g=st.game||{};$('matchup').innerHTML=g.away&&g.home?esc(g.away)+' at '+esc(g.home)+'<small>edit</small>':'Tap to name the game'}
   if(!live){$('state').textContent='Waiting for the field';$('detail').textContent='Check the code and that the touch field is open and online.';return}
@@ -88,6 +101,15 @@ function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try
   const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=go;sc.onerror=()=>{$('conn').textContent='No internet'};document.head.appendChild(sc)}
 $('lock').onclick=()=>send(st.locked?'unlock':'lock');
 $('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
+let edit=[];
+function drawPlayers(){const L=$('plist');L.innerHTML='';edit.forEach(q=>{const d=document.createElement('div');d.innerHTML='<input type="color"><input type="text" maxlength="16">';const[c,t]=d.children;c.value=q.rgb;t.value=q.name;c.oninput=()=>q.rgb=c.value;t.oninput=()=>q.name=t.value;L.appendChild(d)})}
+const DEFC=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];
+$('setupBtn').onclick=()=>{if(!st)return;const open=$('setup').hidden;$('setup').hidden=!open;if(open){edit=st.players.map(p=>({name:p.name,rgb:p.rgb}));$('start').value=st.start||20;drawPlayers()}};
+$('fewer').onclick=()=>{if(edit.length>2){edit.pop();drawPlayers()}};
+$('more').onclick=()=>{if(edit.length<(st.max||4)){edit.push({name:'Player '+(edit.length+1),rgb:DEFC[edit.length]});drawPlayers()}};
+$('savePlayers').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'players',players:edit,start:$('start').value}});$('setup').hidden=true};
+$('rechip').onclick=()=>{if(chan&&ok)chan.send({type:'broadcast',event:'cmd',payload:{a:'rechip'}})};
+$('undo').onclick=()=>send('undo');
 $('matchup').onclick=()=>{const g=(st&&st.game)||{};$('away').value=g.away||'';$('home').value=g.home||'';$('teams').hidden=!$('teams').hidden};
 $('saveGame').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'game',away:$('away').value.trim(),home:$('home').value.trim()}});$('teams').hidden=true};
 $('next').onclick=()=>send('confirm');
