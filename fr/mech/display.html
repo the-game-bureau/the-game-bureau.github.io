@@ -37,8 +37,8 @@ const KEY='fr-mech-live';
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function show(d){if(!d||!d.players)return;document.getElementById('wait').hidden=true;document.getElementById('wait').style.display='none';
   document.getElementById('play').textContent='Play '+d.play;
-  const st=document.getElementById('state');st.className=d.result?'win':d.locked?'locked':'';st.textContent=d.result?d.result+' WINS':d.locked?'BETS LOCKED':'BETS OPEN';
-  for(const sq of['RUN','PASS']){const el=document.getElementById(sq);el.className='sq'+(d.result?(d.result===sq?' winner':' loser'):'');let tot=0,h='';
+  const st=document.getElementById('state');st.className=d.result?'win':d.locked?'locked':'';st.textContent=d.result==='NO PLAY'?'NO PLAY, CHIPS RETURNED':d.result?d.result+' WINS':d.locked?'BETS LOCKED':'BETS OPEN';
+  for(const sq of['RUN','PASS']){const el=document.getElementById(sq);el.className='sq'+(d.result&&d.result!=='NO PLAY'?(d.result===sq?' winner':' loser'):'');let tot=0,h='';
     d.players.forEach((p,i)=>{const c=(d.counts[i]||{})[sq]||0;tot+=c;
       h+='<div class="r'+(c?'':' zero')+'"><span class="dot" style="background:'+esc(p.rgb||'#888')+'"></span><span class="n">'+esc(p.name||'Player '+(i+1))+'</span><span class="c">'+c+'</span>'+(d.result===sq&&c?'<span class="pay">wins '+c*2+'</span>':'')+'</div>'});
     el.querySelector('.rows').innerHTML=h;el.querySelector('h2 span').textContent=tot+(tot===1?' chip':' chips')}}
