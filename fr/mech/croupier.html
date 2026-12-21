@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<title>Croupier remote</title>
+<title>Football Roulette Live</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101418;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;max-width:560px;margin:auto;-webkit-user-select:none;user-select:none}
@@ -26,11 +26,23 @@ td{text-align:right;padding:7px 8px;border-top:1px solid #2a3138;font-weight:700
 td.nm{text-align:left;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em}
 td.b{font-size:24px}td.w{color:#ffd84a}td.l{opacity:.35}td small{font-size:13px;font-weight:600}
 tr.tot td{opacity:.7;font-size:16px}
+#matchup{font-size:24px;font-weight:800;margin:-4px 0 10px;padding:6px 0;border-bottom:1px solid #2a3138}
+#matchup small{font-size:13px;font-weight:500;opacity:.6;margin-left:8px}
+#teams input{font:inherit;font-size:22px;width:100%;padding:10px;border-radius:10px;border:0;-webkit-user-select:text;user-select:text}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h1><span>Croupier remote</span><span id="conn"></span></h1>
+<h1><span>Football Roulette Live</span><span id="conn"></span></h1>
+<div id="game" hidden>
+  <div id="matchup"></div>
+  <div id="teams" hidden>
+    <input id="away" placeholder="Away team" maxlength="30" autocomplete="off">
+    <div style="text-align:center;opacity:.7;margin:4px 0">at</div>
+    <input id="home" placeholder="Home team" maxlength="30" autocomplete="off">
+    <button id="saveGame" style="font-size:20px;padding:14px;margin-top:10px">Save</button>
+  </div>
+</div>
 <div id="join">
   <p>Type the remote code shown at the bottom of the touch field.</p>
   <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
@@ -56,6 +68,7 @@ function show(){
   const live=ok&&st&&Date.now()-lastSeen<12000;
   $('conn').textContent=room?(ok?(live?'Code '+room+', connected':'Code '+room+', no field found'):'Connecting'):'';
   $('lock').disabled=!live||!!st.result;$('RUN').disabled=$('PASS').disabled=$('NONE').disabled=!live||!st.locked;$('lock').hidden=!!(live&&st.result);$('next').disabled=!live||!st.result;
+  $('game').hidden=!live;if(live){const g=st.game||{};$('matchup').innerHTML=g.away&&g.home?esc(g.away)+' at '+esc(g.home)+'<small>edit</small>':'Tap to name the game'}
   if(!live){$('state').textContent='Waiting for the field';$('detail').textContent='Check the code and that the touch field is open and online.';return}
   $('lock').textContent=st.locked?'UNLOCK BETS':'LOCK BETS (snap)';
   $('state').textContent='Play '+st.play+': '+(st.result==='NO PLAY'?'no play. Confirm to return chips':st.result?st.result+' wins. Confirm to pay out':st.locked?'bets locked, report the result':'bets open');
@@ -75,6 +88,8 @@ function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try
   const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=go;sc.onerror=()=>{$('conn').textContent='No internet'};document.head.appendChild(sc)}
 $('lock').onclick=()=>send(st.locked?'unlock':'lock');
 $('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
+$('matchup').onclick=()=>{const g=(st&&st.game)||{};$('away').value=g.away||'';$('home').value=g.home||'';$('teams').hidden=!$('teams').hidden};
+$('saveGame').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'game',away:$('away').value.trim(),home:$('home').value.trim()}});$('teams').hidden=true};
 $('next').onclick=()=>send('confirm');
 $('leave').onclick=()=>{try{localStorage.removeItem('fr-mech-room')}catch(e){}location.href=location.pathname};
 $('go').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===4)connect(c)};

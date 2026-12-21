@@ -186,13 +186,15 @@ $('teachCancel').onclick=()=>{teaching=-1;teachEl.hidden=true};
 function name(i){return S.players[i].name||'Player '+(i+1)}
 function status(t){$('status').textContent=t}
 const bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;let lastPub='';
-function publish(){const d={play:S.play,locked,result,players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
+function publish(){const d={play:S.play,locked,result,game:{away:S.away||'',home:S.home||''},players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
   const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d);sendState(d)}
 // ---------- croupier remote on a second device (Supabase Realtime broadcast, same project as the rest of the site) ----------
 const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
 let chan=null,chanOK=false,lastState=null;
 function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
-function onCmd(c){if(!c||c.play!==S.play)return;
+function onCmd(c){if(!c)return;
+  if(c.a==='game'){S.away=String(c.away||'').slice(0,30);S.home=String(c.home||'').slice(0,30);save();render();return}
+  if(c.play!==S.play)return;
   if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
   else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
   if(lastState)sendState(lastState)}
@@ -204,7 +206,7 @@ function connect(){const sc=document.createElement('script');sc.src='https://cdn
   sc.onerror=()=>{$('room').textContent='Remote code '+S.room+' (offline)'};document.head.appendChild(sc);
   setInterval(()=>{if(lastState)sendState(lastState)},4000)}
 function render(){
-  $('playNo').textContent='Play '+S.play;
+  $('playNo').textContent=(S.away&&S.home?S.away+' at '+S.home+' · ':'')+'Play '+S.play;
   // each square shows only the chips: one pile per player, a new pile after every 20 chips
   for(const sq of['RUN','PASS']){const el=$(sq);el.className='sq'+(result&&result!=='NO PLAY'?(result===sq?' winner':' loser'):'');let h='';
     for(let i=0;i<S.n;i++)for(let c=counts[i][sq];c>0;c-=20)h+='<div class="pile">'+('<i style="background:'+esc(S.players[i].rgb)+'"></i>').repeat(Math.min(c,20))+'</div>';
