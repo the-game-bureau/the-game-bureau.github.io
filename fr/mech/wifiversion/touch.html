@@ -153,7 +153,8 @@ const lastPress={};
 // the chosen stack lets go after 5 quiet seconds, so the next player cannot bet with it by mistake
 function armPick(){clearTimeout(pickT);pickT=setTimeout(()=>{pickP=-1;renderRacks()},5000)}
 function renderRacks(){for(const id of['rackL','rackR']){const r=$(id);r.hidden=!S.finger;if(!S.finger)continue;r.innerHTML='';
-  for(let i=0;i<S.n;i++){const d=document.createElement('div');d.className='stack'+(i===pickP?' on':'');d.innerHTML='<i></i><i></i><i></i><i></i><i></i><span></span>';d.querySelectorAll('i').forEach(c=>c.style.background=S.players[i].rgb);d.querySelector('span').textContent=name(i);const b=document.createElement('span');b.style.cssText='font-size:20px;margin-top:0';b.textContent=avail(i);d.appendChild(b);
+  // each player's stack appears once: first half of the players on the left, the rest on the right
+  const half=Math.ceil(S.n/2);for(let i=id==='rackL'?0:half;i<(id==='rackL'?half:S.n);i++){const d=document.createElement('div');d.className='stack'+(i===pickP?' on':'');d.innerHTML='<i></i><i></i><i></i><i></i><i></i><span></span>';d.querySelectorAll('i').forEach(c=>c.style.background=S.players[i].rgb);d.querySelector('span').textContent=name(i);const b=document.createElement('span');b.style.cssText='font-size:20px;margin-top:0';b.textContent=avail(i);d.appendChild(b);
     d.onpointerdown=e=>{e.preventDefault();if(locked){status('Bets are locked.');return}pickP=i;armPick();status(name(i)+': tap RUN or PASS, once per chip.');renderRacks()};r.appendChild(d)}}}
 function place(p,sq,x,y,ids){
   if(locked){status('Bets are locked.');return}
