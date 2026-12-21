@@ -10,7 +10,7 @@
 body{margin:0;background:#101418;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;max-width:560px;margin:auto;-webkit-user-select:none;user-select:none}
 h1{font-size:20px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline}
 #conn{font-size:13px;font-weight:400;opacity:.7}
-#join input{font:inherit;font-size:34px;width:5.2em;text-align:center;text-transform:uppercase;letter-spacing:.15em;padding:10px;border-radius:12px;border:0}
+input.tm{font:inherit;font-size:24px;width:100%;padding:12px;border-radius:12px;border:0;-webkit-user-select:text;user-select:text}
 button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:22px 10px;font-size:26px;width:100%;margin:7px 0;color:#111;background:#e8edf2}
 button:disabled{opacity:.25}
 #lock{background:#ffd84a;font-size:34px;padding:34px 10px}
@@ -47,9 +47,11 @@ tr.tot td{opacity:.7;font-size:16px}
   </div>
 </div>
 <div id="join">
-  <p>Type the remote code shown at the bottom of the touch field.</p>
-  <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
-  <button id="go" style="margin-top:14px">Connect</button>
+  <p>Start a game. Players then open the field on the iPad and pick it from the list.</p>
+  <input id="nAway" class="tm" placeholder="Away team" maxlength="30" autocomplete="off">
+  <div style="text-align:center;opacity:.7;margin:4px 0">at</div>
+  <input id="nHome" class="tm" placeholder="Home team" maxlength="30" autocomplete="off">
+  <button id="go" style="margin-top:14px;background:#ffd84a">Start game</button>
 </div>
 <div id="pad" hidden>
   <div id="state">Waiting for the field</div>
@@ -67,22 +69,29 @@ tr.tot td{opacity:.7;font-size:16px}
     <button id="savePlayers" style="font-size:20px;padding:14px">Save players</button>
     <button class="alt" id="rechip">Give everyone their starting chips again</button>
   </div>
-  <button class="alt" id="leave" style="margin-top:26px;font-size:15px;padding:10px">Change code</button>
+  <button class="alt" id="leave" style="margin-top:26px;font-size:15px;padding:10px">End game</button>
 </div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
-let chan=null,ok=false,st=null,room='',lastSeen=0;
+let chan=null,ok=false,st=null,room='',lastSeen=0,mine={away:'',home:''},sb=null,lobby=null;
+// Games are grouped by the network's public address, which every device on one Wi-Fi shares. A browser cannot look at the local network itself.
+async function lobbyName(){try{const r=await fetch('https://api.ipify.org?format=json',{cache:'no-store'});const j=await r.json();
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fr-mech|'+j.ip));
+  return 'fr-mech-lobby-'+Array.from(new Uint8Array(h)).slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+function loadSB(cb,fail){if(window.supabase)return cb();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=cb;sc.onerror=fail||(()=>{});document.head.appendChild(sc)}
+function sendGame(){if(chan&&ok)chan.send({type:'broadcast',event:'cmd',payload:{a:'game',away:mine.away,home:mine.home}})}
+function advertise(){if(lobby)lobby.track({code:room,away:mine.away,home:mine.home})}
 function send(a,v){if(!chan||!ok||!st)return;chan.send({type:'broadcast',event:'cmd',payload:{a,v,play:st.play}})}
 function show(){
   const live=ok&&st&&Date.now()-lastSeen<12000;
-  $('conn').textContent=room?(ok?(live?'Code '+room+', connected':'Code '+room+', no field found'):'Connecting'):'';
+  $('conn').textContent=room?(ok?(live?'Code '+room+', field connected':'Code '+room+', no field yet'):'Connecting'):'';
   $('undo').disabled=!live||!st.canUndo;$('setupBtn').disabled=!live;
   $('lock').disabled=!live||!!st.result;$('RUN').disabled=$('PASS').disabled=$('NONE').disabled=!live||!st.locked;$('lock').hidden=!!(live&&st.result);$('next').disabled=!live||!st.result;
-  $('game').hidden=!live;if(live){const g=st.game||{};$('matchup').innerHTML=g.away&&g.home?esc(g.away)+' at '+esc(g.home)+'<small>edit</small>':'Tap to name the game'}
-  if(!live){$('state').textContent='Waiting for the field';$('detail').textContent='Check the code and that the touch field is open and online.';return}
+  $('game').hidden=!room;$('matchup').innerHTML=(mine.away&&mine.home?esc(mine.away)+' at '+esc(mine.home):'Tap to name the game')+'<small>edit</small>';
+  if(!live){$('state').textContent='Waiting for the field';$('detail').innerHTML='Open the field on the iPad and pick this game from the list, or type code <b style="font-size:28px;letter-spacing:.1em">'+esc(room)+'</b> there.';return}
   $('lock').textContent=st.locked?'UNLOCK BETS':'LOCK BETS (snap)';
   $('state').textContent='Play '+st.play+': '+(st.result==='NO PLAY'?'no play. Confirm to return chips':st.result?st.result+' wins. Confirm to pay out':st.locked?'bets locked, report the result':'bets open');
   // live table: every player, chips left, and what they have on RUN and PASS right now
@@ -92,13 +101,14 @@ function show(){
     h+='<tr><td class="nm"><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+'</td><td class="b">'+((p.bank==null?0:p.bank)-c.RUN-c.PASS)+'</td>'+cell('RUN')+cell('PASS')+'</tr>'});
   h+='<tr class="tot"><td class="nm">On the field</td><td></td><td>'+tr+'</td><td>'+tp+'</td></tr></table>';
   $('detail').innerHTML=h}
-function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try{localStorage.setItem('fr-mech-room',code)}catch(e){}show();
-  const go=()=>{const sb=window.supabase.createClient(SB_URL,SB_KEY);
+function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try{localStorage.setItem('fr-mech-room',code);localStorage.setItem('fr-mech-game',JSON.stringify(mine))}catch(e){}show();
+  loadSB(async()=>{sb=window.supabase.createClient(SB_URL,SB_KEY);
     chan=sb.channel('fr-mech-'+room,{config:{broadcast:{self:false}}});
-    chan.on('broadcast',{event:'state'},m=>{st=m.payload;lastSeen=Date.now();show()})
-      .subscribe(s=>{ok=s==='SUBSCRIBED';if(ok)chan.send({type:'broadcast',event:'hello',payload:{}});show()})};
-  if(window.supabase)return go();
-  const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=go;sc.onerror=()=>{$('conn').textContent='No internet'};document.head.appendChild(sc)}
+    // the croupier owns the game's name: if the field shows something else, send ours
+    chan.on('broadcast',{event:'state'},m=>{st=m.payload;lastSeen=Date.now();const g=st.game||{};if((mine.away||mine.home)&&(g.away!==mine.away||g.home!==mine.home))sendGame();show()})
+      .subscribe(s=>{ok=s==='SUBSCRIBED';if(ok)chan.send({type:'broadcast',event:'hello',payload:{}});show()});
+    const name=await lobbyName();if(!name)return;   // without it the field joins by typing the code
+    lobby=sb.channel(name);lobby.subscribe(s=>{if(s==='SUBSCRIBED')advertise()})},()=>{$('conn').textContent='No internet'})}
 $('lock').onclick=()=>send(st.locked?'unlock':'lock');
 $('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
 let edit=[];
@@ -110,14 +120,15 @@ $('more').onclick=()=>{if(edit.length<(st.max||4)){edit.push({name:'Player '+(ed
 $('savePlayers').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'players',players:edit,start:$('start').value}});$('setup').hidden=true};
 $('rechip').onclick=()=>{if(chan&&ok)chan.send({type:'broadcast',event:'cmd',payload:{a:'rechip'}})};
 $('undo').onclick=()=>send('undo');
-$('matchup').onclick=()=>{const g=(st&&st.game)||{};$('away').value=g.away||'';$('home').value=g.home||'';$('teams').hidden=!$('teams').hidden};
-$('saveGame').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'game',away:$('away').value.trim(),home:$('home').value.trim()}});$('teams').hidden=true};
+$('matchup').onclick=()=>{$('away').value=mine.away;$('home').value=mine.home;$('teams').hidden=!$('teams').hidden};
+$('saveGame').onclick=()=>{mine={away:$('away').value.trim(),home:$('home').value.trim()};try{localStorage.setItem('fr-mech-game',JSON.stringify(mine))}catch(e){}sendGame();advertise();$('teams').hidden=true;show()};
 $('next').onclick=()=>send('confirm');
-$('leave').onclick=()=>{try{localStorage.removeItem('fr-mech-room')}catch(e){}location.href=location.pathname};
-$('go').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===4)connect(c)};
+$('leave').onclick=()=>{if(!confirm('End this game?'))return;try{localStorage.removeItem('fr-mech-room');localStorage.removeItem('fr-mech-game')}catch(e){}location.href=location.pathname};
+$('go').onclick=()=>{mine={away:$('nAway').value.trim(),home:$('nHome').value.trim()};connect(Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join(''))};
 setInterval(show,3000);
 let pre=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
 if(!pre)try{pre=localStorage.getItem('fr-mech-room')||''}catch(e){}
+try{mine=Object.assign(mine,JSON.parse(localStorage.getItem('fr-mech-game')||'{}'))}catch(e){}
 if(pre.length===4)connect(pre);
 </script>
 </body>
