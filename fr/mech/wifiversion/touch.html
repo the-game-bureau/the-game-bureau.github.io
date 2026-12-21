@@ -36,6 +36,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101418;color:#fff;fon
 button{font:inherit;font-size:17px;font-weight:700;padding:11px 15px;border-radius:10px;border:0;background:#e8edf2;color:#111;cursor:pointer}
 button.alt{background:#2a3138;color:#fff}
 button.go{background:#ffd84a}
+/* the croupier's controls live on croupier.html; the field keeps them only as hidden hooks */
+#lock,#resRUN,#resPASS,#resNONE,#next{display:none!important}
 button:disabled{opacity:.35}
 #panel{position:fixed;inset:0;background:#f4f5f7;color:#111;overflow:auto;padding:18px 18px 60px;z-index:10;-webkit-user-select:text;user-select:text}
 #panel[hidden]{display:none}
@@ -215,10 +217,10 @@ function render(){
   $('resRUN').disabled=$('resPASS').disabled=$('resNONE').disabled=!locked;$('next').disabled=!result;
   renderRacks();
   publish()}
-function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Pick the result.':HINT());render()}
+function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked.':HINT());render()}
 $('lock').onclick=()=>setLock(!locked);
 $('undo').onclick=()=>{const h=history.pop();if(h){counts[h[0]][h[1]]=Math.max(0,counts[h[0]][h[1]]-1);status('Took back 1 chip of '+name(h[0])+' on '+h[1]+'.');render()}};
-function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back. Press CONFIRM.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pays '+w.join(', ')+'.':'Nobody bet on it.')+' Press CONFIRM to pay out.');render()}
+function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins.');render()}
 $('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');$('resNONE').onclick=()=>setResult('NO PLAY');
 function nextPlay(){if(!result)return;
   // pay out: bets leave each player's chips, winners get 2 back per chip; no play returns everything
