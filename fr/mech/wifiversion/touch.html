@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Touch field with player stamps</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101418;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{display:flex;flex-direction:column;height:100%}
+#mid{flex:1;display:flex;min-height:0}
+#field{flex:1;display:flex;position:relative;touch-action:none;min-height:0}
+.rack{width:112px;background:#0b0e11;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;padding:6px 0;touch-action:manipulation}
+.rack[hidden]{display:none}
+.stack{width:96px;padding:8px 4px 6px;border-radius:14px;border:3px solid transparent;text-align:center;font-size:14px;font-weight:700;cursor:pointer}
+.stack.on{border-color:#fff;background:#2a3138}
+.stack i{display:block;width:62px;height:16px;margin:-7px auto 0;border-radius:50%;border:2px solid #0008;box-shadow:inset 0 0 0 4px #fff5}
+.stack i:first-child{margin-top:0}
+.stack span{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{flex:1;display:flex;flex-direction:column;align-items:center;padding:2vh 2vw;border:3px solid #2a3138;position:relative;overflow:hidden}
+#RUN{background:#16321f}#PASS{background:#14263d}
+.sq h2{margin:0;font-size:min(13vw,16vh);letter-spacing:.06em;opacity:.9;pointer-events:none}
+.sq.winner{border-color:#ffd84a;box-shadow:inset 0 0 0 6px #ffd84a}
+.sq.loser{opacity:.4}
+.rows{flex:1;width:100%;display:flex;justify-content:center;align-items:flex-end;gap:2.5vmin;padding-bottom:3vh;pointer-events:none;min-height:0}
+.pile{display:flex;flex-direction:column-reverse;align-items:center}
+.pile i{display:block;width:11vmin;height:2.6vmin;margin-top:-1.55vmin;border-radius:50%;border:2px solid #0009;box-shadow:inset 0 0 0 .7vmin #fff5}
+.ring{position:absolute;border-radius:50%;border:6px solid;pointer-events:none;transform:translate(-50%,-50%);width:150px;height:150px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;text-shadow:0 2px 6px #000;animation:pop .25s ease-out}
+.ring.gone{transition:opacity .5s;opacity:0}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1)}}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0b0e11;flex-wrap:wrap}
+#bar .info{flex:1;min-width:150px;font-size:15px;line-height:1.25}
+#bar .info b{font-size:18px}
+button{font:inherit;font-size:17px;font-weight:700;padding:11px 15px;border-radius:10px;border:0;background:#e8edf2;color:#111;cursor:pointer}
+button.alt{background:#2a3138;color:#fff}
+button.go{background:#ffd84a}
+button:disabled{opacity:.35}
+#panel{position:fixed;inset:0;background:#f4f5f7;color:#111;overflow:auto;padding:18px 18px 60px;z-index:10;-webkit-user-select:text;user-select:text}
+#panel[hidden]{display:none}
+#panel h1{margin:0 0 4px;font-size:24px}
+#panel h3{margin:20px 0 6px}
+#panel p{margin:6px 0;max-width:720px;line-height:1.4}
+#panel button{background:#1b6b3a;color:#fff}
+#panel button.alt{background:#dfe3e8;color:#111}
+.prow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.prow input[type=text]{font:inherit;font-size:17px;padding:8px;width:150px;border:1px solid #999;border-radius:8px}
+.prow input[type=color]{width:44px;height:40px;border:0;padding:0;background:none}
+.prow small{color:#444}
+#teach{position:fixed;inset:0;background:#101418;color:#fff;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none;padding:20px;font-size:24px}
+#teach[hidden]{display:none}
+#teach button{margin-top:30px}
+label.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:17px}
+label.chk input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="mid">
+  <div class="rack" id="rackL" hidden></div>
+  <div id="field">
+    <div class="sq" id="RUN"><h2>RUN</h2><div class="rows"></div></div>
+    <div class="sq" id="PASS"><h2>PASS</h2><div class="rows"></div></div>
+  </div>
+  <div class="rack" id="rackR" hidden></div>
+  </div>
+  <div id="bar">
+    <div class="info"><b id="playNo">Play 1</b> <small id="room" style="opacity:.6"></small><br><span id="status"></span></div>
+    <button class="alt" id="undo">Undo</button>
+    <button class="go" id="lock">LOCK BETS</button>
+    <button id="resRUN" disabled>RUN</button>
+    <button id="resPASS" disabled>PASS</button>
+    <button class="alt" id="resNONE" disabled>No play</button>
+    <button class="go" id="next" disabled>CONFIRM</button>
+    <button class="alt" id="setup">Setup</button>
+  </div>
+</div>
+
+<div id="panel" hidden>
+  <h1>Touch field setup</h1>
+  <p>Each player wears a fingertip cap, or holds a stamp, with three conductive feet. The feet make a triangle that is different for every player, so the screen knows who pressed. Print the <a href="stamps.html">stamp template</a>, and open the <a href="../display.html" target="_blank">bets screen</a> in a second window if you want one.</p>
+  <h3>Players</h3>
+  <div class="prow"><button class="alt" id="fewer">Fewer</button><b id="np"></b><button class="alt" id="more">More</button></div>
+  <div id="plist"></div>
+  <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
+  <h3>Croupier remote</h3>
+  <p>On a phone, open <b>thegamebureau.com/fr/mech/wifiversion/croupier.html</b> and type the code <b id="roomP"></b>. The croupier can then lock bets at the snap and report the result from that phone. Both devices need internet.</p>
+  <h3>Chips</h3>
+  <div class="prow">Everyone starts with <input type="text" id="start" style="width:70px" inputmode="numeric"> chips <button class="alt" id="rechip">Give everyone their starting chips again</button></div>
+  <h3>Options</h3>
+  <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="finger">fingertip caps, 30 mm base (4 players)</option><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
+  <label class="chk"><input type="checkbox" id="finger"> No stamps yet: chip stacks at the sides. Tap your stack, then tap RUN or PASS once per chip</label>
+  <label class="chk"><input type="checkbox" id="hold"> Holding a stamp down keeps adding chips</label>
+  <div class="prow">Screen scale <input type="text" id="ppm" style="width:80px" inputmode="decimal"> points per mm <small>(5.2 for most iPads, 6.4 for iPad mini. Only used for stamps that were not taught.)</small></div>
+  <h3>Tips</h3>
+  <p>On an iPad, use Share, then Add to Home Screen, so the page opens full screen. Turn off Settings, Multitasking and Gestures, "Four and Five Finger Gestures" so several stamps can be down at once.</p>
+  <div class="prow" style="margin-top:22px"><button id="done">Done</button><button class="alt" id="reset">Reset everything</button></div>
+</div>
+
+<div id="teach" hidden><div id="teachMsg"></div><button class="alt" id="teachCancel">Cancel</button></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// stamp feet triangles from the template, side lengths in mm (shortest first)
+const SETS={finger:[[11,11,11],[11,11,20],[11,20,20],[20,20,20]],chip:[[13,13,13],[13,13,24],[13,24,24],[26,26,26],[19.5,19.5,19.5]],puck:[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]]};
+const COLORS=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];
+const KEY='fr-mech-touch-v3';
+const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,start:20,set:'finger',finger:true,hold:true,play:1});
+let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.room){S.room=Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');save()}
+let counts,locked=false,result=null,history=[],pickP=-1,pickT=0;
+const HINT=()=>S.finger?'Tap your chip stack at the side, then tap RUN or PASS. Each tap is one chip.':'Press your stamp on RUN or PASS. Each press is one chip.';
+const bank=i=>{const b=S.players[i].bank;return b==null?S.start:b};
+const avail=i=>bank(i)-counts[i].RUN-counts[i].PASS;
+function freshCounts(){counts=S.players.map(()=>({RUN:0,PASS:0}));history=[]}
+const shapes=()=>SETS[S.set]||SETS.finger;if(S.n>shapes().length)S.n=shapes().length;
+freshCounts();
+
+// ---------- stamp recognition ----------
+function tri(i){const p=S.players[i];return p.tri||shapes()[i].map(v=>v*S.ppm)}
+function sides(a,b,c){const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);return[d(a,b),d(b,c),d(a,c)].sort((x,y)=>x-y)}
+// returns {p, err} for the best matching player, or null
+function match(sd){let best=-1,be=1e9,second=1e9;
+  for(let i=0;i<S.n;i++){const t=tri(i);const e=Math.max(Math.abs(sd[0]-t[0]),Math.abs(sd[1]-t[1]),Math.abs(sd[2]-t[2]));
+    if(e<be){second=be;be=e;best=i}else if(e<second)second=e}
+  if(best<0)return null;const tol=Math.max(2.6*S.ppm,tri(best)[2]*0.09);
+  if(be>tol||second<be*1.6+1)return null;return{p:best,err:be}}
+const pts=new Map(),stamps=[];let scanT=0,teaching=-1,teachPts=new Map(),teachT=0;
+const field=$('field');
+function squareAt(x){const r=$('PASS').getBoundingClientRect();return x>=r.left?'PASS':'RUN'}
+function scan(){
+  const free=[...pts.values()].filter(p=>!p.claimed);
+  if(S.finger){for(const p of free){p.claimed=true;if(locked){status('Bets are locked.');continue}if(pickP<0||pickP>=S.n){status('Tap your chip stack at the side first.');continue}place(pickP,squareAt(p.x),p.x,p.y,[p.id]);armPick()}return}
+  let found=true;
+  while(found&&free.length>=3){found=false;let best=null;
+    for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)for(let k=j+1;k<free.length;k++){
+      const m=match(sides(free[i],free[j],free[k]));if(m&&(!best||m.err<best.m.err))best={m,ids:[i,j,k]}}
+    if(best){found=true;const t=best.ids.map(i=>free[i]);t.forEach(p=>p.claimed=true);
+      const cx=(t[0].x+t[1].x+t[2].x)/3,cy=(t[0].y+t[1].y+t[2].y)/3;
+      place(best.m.p,squareAt(cx),cx,cy,t.map(p=>p.id));best.ids.reverse().forEach(i=>free.splice(i,1))}}
+  if(free.length>=3&&!locked)status('Stamp not recognized. Lift it and press it flat, or teach it in Setup.');
+}
+const lastPress={};
+// the chosen stack lets go after 5 quiet seconds, so the next player cannot bet with it by mistake
+function armPick(){clearTimeout(pickT);pickT=setTimeout(()=>{pickP=-1;renderRacks()},5000)}
+function renderRacks(){for(const id of['rackL','rackR']){const r=$(id);r.hidden=!S.finger;if(!S.finger)continue;r.innerHTML='';
+  for(let i=0;i<S.n;i++){const d=document.createElement('div');d.className='stack'+(i===pickP?' on':'');d.innerHTML='<i></i><i></i><i></i><i></i><i></i><span></span>';d.querySelectorAll('i').forEach(c=>c.style.background=S.players[i].rgb);d.querySelector('span').textContent=name(i);const b=document.createElement('span');b.style.cssText='font-size:20px;margin-top:0';b.textContent=avail(i);d.appendChild(b);
+    d.onpointerdown=e=>{e.preventDefault();if(locked){status('Bets are locked.');return}pickP=i;armPick();status(name(i)+': tap RUN or PASS, once per chip.');renderRacks()};r.appendChild(d)}}}
+function place(p,sq,x,y,ids){
+  if(locked){status('Bets are locked.');return}
+  if(avail(p)<=0){status(name(p)+' is out of chips.');return}
+  const now=performance.now();if(!S.finger&&lastPress[p]&&now-lastPress[p]<250)return;lastPress[p]=now;
+  const el=document.createElement('div');el.className='ring';el.style.borderColor=S.players[p].rgb;
+  const fr=field.getBoundingClientRect();el.style.left=(x-fr.left)+'px';el.style.top=(y-fr.top)+'px';field.appendChild(el);
+  const st={p,sq,ids,el,added:0,timer:0};stamps.push(st);
+  const add=()=>{if(locked||avail(p)<=0)return;counts[p][sq]++;history.push([p,sq]);st.added++;if(!S.finger)el.textContent='+'+st.added;status(name(p)+' put '+st.added+' on '+sq+'.');render()};
+  add();
+  if(S.hold&&!S.finger)st.timer=setTimeout(()=>{st.timer=setInterval(add,450)},900);
+}
+function endStamp(st){clearTimeout(st.timer);clearInterval(st.timer);st.el.classList.add('gone');setTimeout(()=>st.el.remove(),500);stamps.splice(stamps.indexOf(st),1)}
+field.addEventListener('pointerdown',e=>{if(e.target.tagName==='INPUT')return;e.preventDefault();
+  pts.set(e.pointerId,{id:e.pointerId,x:e.clientX,y:e.clientY,claimed:false});if(S.finger){scan();return}clearTimeout(scanT);scanT=setTimeout(scan,90)});
+field.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(p&&!p.claimed){p.x=e.clientX;p.y=e.clientY}});
+function up(e){if(!pts.delete(e.pointerId))return;const st=stamps.find(s=>s.ids.includes(e.pointerId));if(st)endStamp(st)}
+field.addEventListener('pointerup',up);field.addEventListener('pointercancel',up);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- teach ----------
+const teachEl=$('teach');
+function startTeach(i){teaching=i;teachPts.clear();teachEl.hidden=false;$('teachMsg').innerHTML='Press <b style="color:'+esc(S.players[i].rgb)+'">'+esc(name(i))+'</b>\'s stamp flat anywhere on the screen and hold it for a moment.'}
+teachEl.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;e.preventDefault();teachPts.set(e.pointerId,{x:e.clientX,y:e.clientY});clearTimeout(teachT);
+  teachT=setTimeout(()=>{const a=[...teachPts.values()];
+    if(a.length!==3){$('teachMsg').textContent='Saw '+a.length+' touch point'+(a.length===1?'':'s')+', need exactly 3. Lift the stamp and press again.';return}
+    const sd=sides(a[0],a[1],a[2]);
+    for(let k=0;k<S.n;k++){if(k===teaching)continue;const t=tri(k);if(Math.max(Math.abs(sd[0]-t[0]),Math.abs(sd[1]-t[1]),Math.abs(sd[2]-t[2]))<5*S.ppm){$('teachMsg').textContent='This stamp is too close to '+name(k)+'\'s. Check you have the right stamp, or move a foot.';return}}
+    S.players[teaching].tri=sd;save();teaching=-1;teachEl.hidden=true;renderPanel()},350)});
+const tUp=e=>teachPts.delete(e.pointerId);teachEl.addEventListener('pointerup',tUp);teachEl.addEventListener('pointercancel',tUp);
+$('teachCancel').onclick=()=>{teaching=-1;teachEl.hidden=true};
+
+// ---------- game ----------
+function name(i){return S.players[i].name||'Player '+(i+1)}
+function status(t){$('status').textContent=t}
+const bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;let lastPub='';
+function publish(){const d={play:S.play,locked,result,game:{away:S.away||'',home:S.home||''},players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
+  const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d);sendState(d)}
+// ---------- croupier remote on a second device (Supabase Realtime broadcast, same project as the rest of the site) ----------
+const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
+let chan=null,chanOK=false,lastState=null;
+function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
+function onCmd(c){if(!c)return;
+  if(c.a==='game'){S.away=String(c.away||'').slice(0,30);S.home=String(c.home||'').slice(0,30);save();render();return}
+  if(c.play!==S.play)return;
+  if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
+  else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
+  if(lastState)sendState(lastState)}
+function connect(){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  sc.onload=()=>{try{const sb=window.supabase.createClient(SB_URL,SB_KEY);
+    chan=sb.channel('fr-mech-'+S.room,{config:{broadcast:{self:false}}});
+    chan.on('broadcast',{event:'cmd'},m=>onCmd(m.payload)).on('broadcast',{event:'hello'},()=>{if(lastState)sendState(lastState)})
+      .subscribe(st=>{chanOK=st==='SUBSCRIBED';$('room').textContent='Remote code '+S.room+(chanOK?'':' (offline)');if(chanOK&&lastState)sendState(lastState)})}catch(e){}};
+  sc.onerror=()=>{$('room').textContent='Remote code '+S.room+' (offline)'};document.head.appendChild(sc);
+  setInterval(()=>{if(lastState)sendState(lastState)},4000)}
+function render(){
+  $('playNo').textContent=(S.away&&S.home?S.away+' at '+S.home+' · ':'')+'Play '+S.play;
+  // each square shows only the chips: one pile per player, a new pile after every 20 chips
+  for(const sq of['RUN','PASS']){const el=$(sq);el.className='sq'+(result&&result!=='NO PLAY'?(result===sq?' winner':' loser'):'');let h='';
+    for(let i=0;i<S.n;i++)for(let c=counts[i][sq];c>0;c-=20)h+='<div class="pile">'+('<i style="background:'+esc(S.players[i].rgb)+'"></i>').repeat(Math.min(c,20))+'</div>';
+    el.querySelector('.rows').innerHTML=h}
+  $('lock').textContent=locked?'UNLOCK':'LOCK BETS';$('lock').disabled=!!result;$('lock').hidden=!!result;$('undo').disabled=locked||!history.length;
+  $('resRUN').disabled=$('resPASS').disabled=$('resNONE').disabled=!locked;$('next').disabled=!result;
+  renderRacks();
+  publish()}
+function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Pick the result.':HINT());render()}
+$('lock').onclick=()=>setLock(!locked);
+$('undo').onclick=()=>{const h=history.pop();if(h){counts[h[0]][h[1]]=Math.max(0,counts[h[0]][h[1]]-1);status('Took back 1 chip of '+name(h[0])+' on '+h[1]+'.');render()}};
+function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back. Press CONFIRM.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pays '+w.join(', ')+'.':'Nobody bet on it.')+' Press CONFIRM to pay out.');render()}
+$('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');$('resNONE').onclick=()=>setResult('NO PLAY');
+function nextPlay(){if(!result)return;
+  // pay out: bets leave each player's chips, winners get 2 back per chip; no play returns everything
+  if(result!=='NO PLAY')for(let i=0;i<S.n;i++)S.players[i].bank=bank(i)-counts[i].RUN-counts[i].PASS+2*counts[i][result];
+  S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()}
+$('next').onclick=nextPlay;
+
+// ---------- setup panel ----------
+function renderPanel(){$('start').value=S.start;$('roomP').textContent=S.room;$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
+  const L=$('plist');L.innerHTML='';
+  for(let i=0;i<S.n;i++){const p=S.players[i],d=document.createElement('div');d.className='prow';
+    d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+shapes()[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
+    const[col,txt]=d.querySelectorAll('input'),bs=d.querySelectorAll('button');
+    col.oninput=()=>{p.rgb=col.value;save()};txt.oninput=()=>{p.name=txt.value;save()};bs[0].onclick=()=>startTeach(i);if(bs[1])bs[1].onclick=()=>{p.tri=null;save();renderPanel()};
+    L.appendChild(d)}}
+$('setup').onclick=()=>{renderPanel();$('panel').hidden=false};
+$('done').onclick=()=>{$('panel').hidden=true;pickP=-1;if(!locked)status(HINT());render()};
+$('start').onchange=e=>{const v=parseInt(e.target.value);if(v>0&&v<10000){S.start=v;save()}renderPanel()};
+$('rechip').onclick=()=>{S.players.forEach(p=>delete p.bank);save();renderPanel()};
+$('fewer').onclick=()=>{if(S.n>2){S.n--;save();renderPanel()}};
+$('more').onclick=()=>{if(S.n<shapes().length){S.n++;save();renderPanel()}};
+$('set').onchange=e=>{S.set=e.target.value;if(S.n>shapes().length)S.n=shapes().length;save();renderPanel()};
+$('finger').onchange=e=>{S.finger=e.target.checked;save()};
+$('hold').onchange=e=>{S.hold=e.target.checked;save()};
+$('ppm').onchange=e=>{const v=parseFloat(e.target.value);if(v>2&&v<20){S.ppm=v;save()}renderPanel()};
+$('reset').onclick=()=>{if(confirm('Forget all players, stamps and the play number?')){S=DEF();save();locked=false;result=null;freshCounts();renderPanel()}};
+status(HINT());render();$('room').textContent='Remote code '+S.room;connect();
+window.__touch={S:()=>S,counts:()=>counts,tri};
+</script>
+</body>
+</html>
