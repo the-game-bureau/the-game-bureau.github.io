@@ -71,11 +71,12 @@ label.chk input{width:22px;height:22px}
   <div class="rack" id="rackR" hidden></div>
   </div>
   <div id="bar">
-    <div class="info"><b id="playNo">Play 1</b><br><span id="status"></span></div>
+    <div class="info"><b id="playNo">Play 1</b> <small id="room" style="opacity:.6"></small><br><span id="status"></span></div>
     <button class="alt" id="undo">Undo</button>
     <button class="go" id="lock">LOCK BETS</button>
     <button id="resRUN" disabled>RUN</button>
     <button id="resPASS" disabled>PASS</button>
+    <button class="alt" id="resNONE" disabled>No play</button>
     <button class="alt" id="next" disabled>Next play</button>
     <button class="alt" id="setup">Setup</button>
   </div>
@@ -88,6 +89,8 @@ label.chk input{width:22px;height:22px}
   <div class="prow"><button class="alt" id="fewer">Fewer</button><b id="np"></b><button class="alt" id="more">More</button></div>
   <div id="plist"></div>
   <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
+  <h3>Croupier remote</h3>
+  <p>On a phone, open <b>thegamebureau.com/fr/mech/croupier.html</b> and type the code <b id="roomP"></b>. The croupier can then lock bets at the snap and report the result from that phone. Both devices need internet.</p>
   <h3>Options</h3>
   <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="finger">fingertip caps, 30 mm base (4 players)</option><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
   <label class="chk"><input type="checkbox" id="finger"> No stamps yet: chip stacks at the sides. Tap your stack, then tap RUN or PASS once per chip</label>
@@ -111,6 +114,7 @@ const KEY='fr-mech-touch-v3';
 const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,set:'finger',finger:true,hold:true,play:1});
 let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.room){S.room=Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');save()}
 let counts,locked=false,result=null,history=[],pickP=-1,pickT=0;
 const HINT=()=>S.finger?'Tap your chip stack at the side, then tap RUN or PASS. Each tap is one chip.':'Press your stamp on RUN or PASS. Each press is one chip.';
 function freshCounts(){counts=S.players.map(()=>({RUN:0,PASS:0}));history=[]}
@@ -131,7 +135,7 @@ const field=$('field');
 function squareAt(x){const r=$('PASS').getBoundingClientRect();return x>=r.left?'PASS':'RUN'}
 function scan(){
   const free=[...pts.values()].filter(p=>!p.claimed);
-  if(S.finger){for(const p of free){p.claimed=true;if(pickP<0||pickP>=S.n){status('Tap your chip stack at the side first.');continue}place(pickP,squareAt(p.x),p.x,p.y,[p.id]);armPick()}return}
+  if(S.finger){for(const p of free){p.claimed=true;if(locked){status('Bets are locked.');continue}if(pickP<0||pickP>=S.n){status('Tap your chip stack at the side first.');continue}place(pickP,squareAt(p.x),p.x,p.y,[p.id]);armPick()}return}
   let found=true;
   while(found&&free.length>=3){found=false;let best=null;
     for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++)for(let k=j+1;k<free.length;k++){
@@ -183,7 +187,22 @@ function name(i){return S.players[i].name||'Player '+(i+1)}
 function status(t){$('status').textContent=t}
 const bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;let lastPub='';
 function publish(){const d={play:S.play,locked,result,players:S.players.slice(0,S.n).map(p=>({name:p.name,rgb:p.rgb})),counts:counts.slice(0,S.n)};
-  const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d)}
+  const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d);sendState(d)}
+// ---------- croupier remote on a second device (Supabase Realtime broadcast, same project as the rest of the site) ----------
+const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
+let chan=null,chanOK=false,lastState=null;
+function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
+function onCmd(c){if(!c||c.play!==S.play)return;
+  if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
+  else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next')nextPlay();
+  if(lastState)sendState(lastState)}
+function connect(){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  sc.onload=()=>{try{const sb=window.supabase.createClient(SB_URL,SB_KEY);
+    chan=sb.channel('fr-mech-'+S.room,{config:{broadcast:{self:false}}});
+    chan.on('broadcast',{event:'cmd'},m=>onCmd(m.payload)).on('broadcast',{event:'hello'},()=>{if(lastState)sendState(lastState)})
+      .subscribe(st=>{chanOK=st==='SUBSCRIBED';$('room').textContent='Remote code '+S.room+(chanOK?'':' (offline)');if(chanOK&&lastState)sendState(lastState)})}catch(e){}};
+  sc.onerror=()=>{$('room').textContent='Remote code '+S.room+' (offline)'};document.head.appendChild(sc);
+  setInterval(()=>{if(lastState)sendState(lastState)},4000)}
 function render(){
   $('playNo').textContent='Play '+S.play;
   for(const sq of['RUN','PASS']){const el=$(sq);el.className='sq'+(result?(result===sq?' winner':' loser'):'');let h='';
@@ -194,17 +213,19 @@ function render(){
     el.querySelector('.rows').innerHTML=h}
   document.querySelectorAll('.row input').forEach(inp=>inp.oninput=()=>{counts[+inp.dataset.p][inp.dataset.sq]=Math.max(0,Math.floor(+inp.value||0));publish()});
   $('lock').textContent=locked?'UNLOCK':'LOCK BETS';$('lock').disabled=!!result;$('undo').disabled=locked||!history.length;
-  $('resRUN').disabled=$('resPASS').disabled=!locked||!!result;$('next').disabled=!result;
+  $('resRUN').disabled=$('resPASS').disabled=$('resNONE').disabled=!locked||!!result;$('next').disabled=!result;
   renderRacks();
   publish()}
-$('lock').onclick=()=>{locked=!locked;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Fix any count by tapping it, then press the result.':HINT());render()};
+function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Fix any count by tapping it, then press the result.':HINT());render()}
+$('lock').onclick=()=>setLock(!locked);
 $('undo').onclick=()=>{const h=history.pop();if(h){counts[h[0]][h[1]]=Math.max(0,counts[h[0]][h[1]]-1);status('Took back 1 chip of '+name(h[0])+' on '+h[1]+'.');render()}};
-function setResult(sq){result=sq;const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pay out: '+w.join(', ')+'.':'Nobody bet on it.'));render()}
-$('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');
-$('next').onclick=()=>{S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()};
+function setResult(sq){if(!locked||result)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back to the players.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pay out: '+w.join(', ')+'.':'Nobody bet on it.'));render()}
+$('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');$('resNONE').onclick=()=>setResult('NO PLAY');
+function nextPlay(){if(!result)return;S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()}
+$('next').onclick=nextPlay;
 
 // ---------- setup panel ----------
-function renderPanel(){$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
+function renderPanel(){$('roomP').textContent=S.room;$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
   const L=$('plist');L.innerHTML='';
   for(let i=0;i<S.n;i++){const p=S.players[i],d=document.createElement('div');d.className='prow';
     d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+shapes()[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
@@ -220,7 +241,7 @@ $('finger').onchange=e=>{S.finger=e.target.checked;save()};
 $('hold').onchange=e=>{S.hold=e.target.checked;save()};
 $('ppm').onchange=e=>{const v=parseFloat(e.target.value);if(v>2&&v<20){S.ppm=v;save()}renderPanel()};
 $('reset').onclick=()=>{if(confirm('Forget all players, stamps and the play number?')){S=DEF();save();locked=false;result=null;freshCounts();renderPanel()}};
-status(HINT());render();
+status(HINT());render();$('room').textContent='Remote code '+S.room;connect();
 window.__touch={S:()=>S,counts:()=>counts,tri};
 </script>
 </body>
