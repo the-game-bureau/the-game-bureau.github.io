@@ -20,6 +20,12 @@ button:disabled{opacity:.25}
 #state{font-size:22px;font-weight:800;margin:8px 0 2px}
 #detail{font-size:16px;line-height:1.45;min-height:5em;margin-bottom:8px;opacity:.9}
 .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;opacity:.6;text-align:right;padding:2px 8px}
+td{text-align:right;padding:7px 8px;border-top:1px solid #2a3138;font-weight:700}
+td.nm{text-align:left;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em}
+td.b{font-size:24px}td.w{color:#ffd84a}td.l{opacity:.35}td small{font-size:13px;font-weight:600}
+tr.tot td{opacity:.7;font-size:16px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -53,9 +59,12 @@ function show(){
   if(!live){$('state').textContent='Waiting for the field';$('detail').textContent='Check the code and that the touch field is open and online.';return}
   $('lock').textContent=st.locked?'UNLOCK BETS':'LOCK BETS (snap)';
   $('state').textContent='Play '+st.play+': '+(st.result==='NO PLAY'?'no play. Confirm to return chips':st.result?st.result+' wins. Confirm to pay out':st.locked?'bets locked, report the result':'bets open');
-  let h='';st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};
-    h+='<div><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+' ('+((p.bank==null?0:p.bank)-c.RUN-c.PASS)+' chips): '+(c.RUN?'RUN '+c.RUN+' ':'')+(c.PASS?'PASS '+c.PASS:'')+
-      (st.result&&st.result!=='NO PLAY'&&c[st.result]?' <b style="color:#ffd84a">pay '+c[st.result]*2+'</b>':'')+'</div>'});
+  // live table: every player, chips left, and what they have on RUN and PASS right now
+  let h='<table><tr><th></th><th>Chips</th><th>RUN</th><th>PASS</th></tr>',tr=0,tp=0;const win=st.result&&st.result!=='NO PLAY'?st.result:'';
+  st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};tr+=c.RUN;tp+=c.PASS;
+    const cell=sq=>'<td class="'+(win===sq&&c[sq]?'w':win&&c[sq]?'l':'')+'">'+(c[sq]||'')+(win===sq&&c[sq]?'<small> pays '+c[sq]*2+'</small>':'')+'</td>';
+    h+='<tr><td class="nm"><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+'</td><td class="b">'+((p.bank==null?0:p.bank)-c.RUN-c.PASS)+'</td>'+cell('RUN')+cell('PASS')+'</tr>'});
+  h+='<tr class="tot"><td class="nm">On the field</td><td></td><td>'+tr+'</td><td>'+tp+'</td></tr></table>';
   $('detail').innerHTML=h}
 function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try{localStorage.setItem('fr-mech-room',code)}catch(e){}show();
   const go=()=>{const sb=window.supabase.createClient(SB_URL,SB_KEY);
