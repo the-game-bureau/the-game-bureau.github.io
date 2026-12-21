@@ -37,7 +37,9 @@ button{font:inherit;font-size:17px;font-weight:700;padding:11px 15px;border-radi
 button.alt{background:#2a3138;color:#fff}
 button.go{background:#ffd84a}
 /* the croupier's controls live on croupier.html; the field keeps them only as hidden hooks */
-#lock,#resRUN,#resPASS,#resNONE,#next{display:none!important}
+#lock,#resRUN,#resPASS,#resNONE,#next,#undo,#setup{display:none!important}
+#room{font-size:15px;text-align:right;line-height:1.1;opacity:.9}
+#room b{display:block;font-size:46px;letter-spacing:.12em;font-weight:800}
 button:disabled{opacity:.35}
 #panel{position:fixed;inset:0;background:#f4f5f7;color:#111;overflow:auto;padding:18px 18px 60px;z-index:10;-webkit-user-select:text;user-select:text}
 #panel[hidden]{display:none}
@@ -68,7 +70,7 @@ label.chk input{width:22px;height:22px}
   <div class="rack" id="rackR" hidden></div>
   </div>
   <div id="bar">
-    <div class="info"><b id="playNo">Play 1</b> <small id="room" style="opacity:.6"></small><br><span id="status"></span></div>
+    <div class="info"><b id="playNo">Play 1</b><br><span id="status"></span></div>
     <button class="alt" id="undo">Undo</button>
     <button class="go" id="lock">LOCK BETS</button>
     <button id="resRUN" disabled>RUN</button>
@@ -76,6 +78,7 @@ label.chk input{width:22px;height:22px}
     <button class="alt" id="resNONE" disabled>No play</button>
     <button class="go" id="next" disabled>CONFIRM</button>
     <button class="alt" id="setup">Setup</button>
+    <div id="room"></div>
   </div>
 </div>
 
@@ -188,15 +191,23 @@ $('teachCancel').onclick=()=>{teaching=-1;teachEl.hidden=true};
 function name(i){return S.players[i].name||'Player '+(i+1)}
 function status(t){$('status').textContent=t}
 const bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;let lastPub='';
-function publish(){const d={play:S.play,locked,result,game:{away:S.away||'',home:S.home||''},players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
+function publish(){const d={play:S.play,locked,result,game:{away:S.away||'',home:S.home||''},start:S.start,max:shapes().length,canUndo:!locked&&history.length>0,players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
   const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d);sendState(d)}
 // ---------- croupier remote on a second device (Supabase Realtime broadcast, same project as the rest of the site) ----------
 const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
 let chan=null,chanOK=false,lastState=null;
 function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
+function showRoom(ok){$('room').innerHTML='Croupier code'+(ok?'':' (offline)')+'<b>'+esc(S.room)+'</b>'}
+// three quick taps on the code open this screen's own settings (stamps, screen scale)
+let roomTaps=[];$('room').onpointerdown=()=>{const t=Date.now();roomTaps=roomTaps.filter(x=>t-x<1500);roomTaps.push(t);if(roomTaps.length>=3){roomTaps=[];renderPanel();$('panel').hidden=false}};
 function onCmd(c){if(!c)return;
+  if(c.a==='players'&&Array.isArray(c.players)){S.n=Math.max(2,Math.min(shapes().length,c.players.length));
+    c.players.slice(0,S.n).forEach((q,i)=>{S.players[i].name=String(q.name||'').slice(0,16);if(/^#[0-9a-f]{6}$/i.test(q.rgb))S.players[i].rgb=q.rgb});
+    const st=parseInt(c.start);if(st>0&&st<10000)S.start=st;save();if(counts.slice(S.n).some(x=>x.RUN||x.PASS))freshCounts();render();return}
+  if(c.a==='rechip'){S.players.forEach(q=>delete q.bank);save();render();return}
   if(c.a==='game'){S.away=String(c.away||'').slice(0,30);S.home=String(c.home||'').slice(0,30);save();render();return}
   if(c.play!==S.play)return;
+  if(c.a==='undo'){$('undo').onclick();return}
   if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
   else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
   if(lastState)sendState(lastState)}
@@ -204,8 +215,8 @@ function connect(){const sc=document.createElement('script');sc.src='https://cdn
   sc.onload=()=>{try{const sb=window.supabase.createClient(SB_URL,SB_KEY);
     chan=sb.channel('fr-mech-'+S.room,{config:{broadcast:{self:false}}});
     chan.on('broadcast',{event:'cmd'},m=>onCmd(m.payload)).on('broadcast',{event:'hello'},()=>{if(lastState)sendState(lastState)})
-      .subscribe(st=>{chanOK=st==='SUBSCRIBED';$('room').textContent='Remote code '+S.room+(chanOK?'':' (offline)');if(chanOK&&lastState)sendState(lastState)})}catch(e){}};
-  sc.onerror=()=>{$('room').textContent='Remote code '+S.room+' (offline)'};document.head.appendChild(sc);
+      .subscribe(st=>{chanOK=st==='SUBSCRIBED';showRoom(chanOK);if(chanOK&&lastState)sendState(lastState)})}catch(e){}};
+  sc.onerror=()=>{showRoom(false)};document.head.appendChild(sc);
   setInterval(()=>{if(lastState)sendState(lastState)},4000)}
 function render(){
   $('playNo').textContent=(S.away&&S.home?S.away+' at '+S.home+' · ':'')+'Play '+S.play;
@@ -247,7 +258,7 @@ $('finger').onchange=e=>{S.finger=e.target.checked;save()};
 $('hold').onchange=e=>{S.hold=e.target.checked;save()};
 $('ppm').onchange=e=>{const v=parseFloat(e.target.value);if(v>2&&v<20){S.ppm=v;save()}renderPanel()};
 $('reset').onclick=()=>{if(confirm('Forget all players, stamps and the play number?')){S=DEF();save();locked=false;result=null;freshCounts();renderPanel()}};
-status(HINT());render();$('room').textContent='Remote code '+S.room;connect();
+status(HINT());render();showRoom(true);connect();
 window.__touch={S:()=>S,counts:()=>counts,tri};
 </script>
 </body>
