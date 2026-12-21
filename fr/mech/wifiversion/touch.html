@@ -54,6 +54,15 @@ button:disabled{opacity:.35}
 .prow small{color:#444}
 #teach{position:fixed;inset:0;background:#101418;color:#fff;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none;padding:20px;font-size:24px}
 #teach[hidden]{display:none}
+#pick{position:fixed;inset:0;background:#101418;z-index:15;overflow:auto;padding:28px;display:flex;flex-direction:column;align-items:center}
+#pick[hidden]{display:none}
+#pick h1{font-size:34px;margin:0 0 16px}
+#games{width:100%;max-width:560px}
+#games button{display:block;width:100%;text-align:left;font-size:28px;padding:20px;margin:10px 0}
+#games small{display:block;font-size:15px;font-weight:500;opacity:.7}
+#games p{font-size:18px;opacity:.8;text-align:center}
+.codeRow{display:flex;gap:10px;margin-top:22px}
+.codeRow input{font:inherit;font-size:26px;width:5em;text-align:center;text-transform:uppercase;letter-spacing:.12em;border-radius:10px;border:0;padding:8px;-webkit-user-select:text;user-select:text}
 #teach button{margin-top:30px}
 label.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:17px}
 label.chk input{width:22px;height:22px}
@@ -90,7 +99,7 @@ label.chk input{width:22px;height:22px}
   <div id="plist"></div>
   <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
   <h3>Croupier remote</h3>
-  <p>On a phone, open <b>thegamebureau.com/fr/mech/wifiversion/croupier.html</b> and type the code <b id="roomP"></b>. The croupier can then lock bets at the snap and report the result from that phone. Both devices need internet.</p>
+  <p>The croupier starts the game on their own device at <b>thegamebureau.com/fr/mech/wifiversion/croupier.html</b>. This screen joined game <b id="roomP"></b>. <button class="alt" id="change">Change game</button></p>
   <h3>Chips</h3>
   <div class="prow">Everyone starts with <input type="text" id="start" style="width:70px" inputmode="numeric"> chips <button class="alt" id="rechip">Give everyone their starting chips again</button></div>
   <h3>Options</h3>
@@ -103,6 +112,11 @@ label.chk input{width:22px;height:22px}
   <div class="prow" style="margin-top:22px"><button id="done">Done</button><button class="alt" id="reset">Reset everything</button></div>
 </div>
 
+<div id="pick" hidden>
+  <h1>Choose a game</h1>
+  <div id="games"></div>
+  <div class="codeRow"><input id="pickCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="pickGo">Join by code</button><button class="alt" id="pickCancel" hidden>Cancel</button></div>
+</div>
 <div id="teach" hidden><div id="teachMsg"></div><button class="alt" id="teachCancel">Cancel</button></div>
 
 <script>
@@ -116,7 +130,6 @@ const KEY='fr-mech-touch-v3';
 const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,start:20,set:'finger',finger:true,hold:true,play:1});
 let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-if(!S.room){S.room=Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');save()}
 let counts,locked=false,result=null,history=[],pickP=-1,pickT=0;
 const HINT=()=>S.finger?'Tap your chip stack at the side, then tap RUN or PASS. Each tap is one chip.':'Press your stamp on RUN or PASS. Each press is one chip.';
 const bank=i=>{const b=S.players[i].bank;return b==null?S.start:b};
@@ -198,7 +211,7 @@ function publish(){const d={play:S.play,locked,result,game:{away:S.away||'',home
 const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
 let chan=null,chanOK=false,lastState=null;
 function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
-function showRoom(ok){$('room').innerHTML='Croupier code'+(ok?'':' (offline)')+'<b>'+esc(S.room)+'</b>'}
+function showRoom(ok){$('room').innerHTML=S.room?'Game code'+(ok?'':' (offline)')+'<b>'+esc(S.room)+'</b>':'No game'}
 // three quick taps on the code open this screen's own settings (stamps, screen scale)
 let roomTaps=[];$('room').onpointerdown=()=>{const t=Date.now();roomTaps=roomTaps.filter(x=>t-x<1500);roomTaps.push(t);if(roomTaps.length>=3){roomTaps=[];renderPanel();$('panel').hidden=false}};
 function onCmd(c){if(!c)return;
@@ -212,13 +225,31 @@ function onCmd(c){if(!c)return;
   if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
   else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
   if(lastState)sendState(lastState)}
-function connect(){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-  sc.onload=()=>{try{const sb=window.supabase.createClient(SB_URL,SB_KEY);
+// Games are grouped by the network's public address, which every device on one Wi-Fi shares. A browser cannot look at the local network itself.
+async function lobbyName(){try{const r=await fetch('https://api.ipify.org?format=json',{cache:'no-store'});const j=await r.json();
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fr-mech|'+j.ip));
+  return 'fr-mech-lobby-'+Array.from(new Uint8Array(h)).slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+function loadSB(cb,fail){if(window.supabase)return cb();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=cb;sc.onerror=fail||(()=>{});document.head.appendChild(sc)}
+let sb=null,lobby=null;
+function joinRoom(code){code=String(code||'').toUpperCase();if(code.length!==4)return;
+  if(code!==S.room){S.room=code;S.away=S.home='';S.play=1;S.players.forEach(q=>delete q.bank);save();locked=false;result=null;freshCounts()}
+  $('pick').hidden=true;showRoom(false);render();
+  loadSB(()=>{try{sb=sb||window.supabase.createClient(SB_URL,SB_KEY);if(chan)sb.removeChannel(chan);chanOK=false;
     chan=sb.channel('fr-mech-'+S.room,{config:{broadcast:{self:false}}});
     chan.on('broadcast',{event:'cmd'},m=>onCmd(m.payload)).on('broadcast',{event:'hello'},()=>{if(lastState)sendState(lastState)})
-      .subscribe(st=>{chanOK=st==='SUBSCRIBED';showRoom(chanOK);if(chanOK&&lastState)sendState(lastState)})}catch(e){}};
-  sc.onerror=()=>{showRoom(false)};document.head.appendChild(sc);
-  setInterval(()=>{if(lastState)sendState(lastState)},4000)}
+      .subscribe(st=>{chanOK=st==='SUBSCRIBED';showRoom(chanOK);if(chanOK&&lastState)sendState(lastState)})}catch(e){}},()=>showRoom(false))}
+// the list of games that croupiers on this Wi-Fi have started
+function drawGames(){const L=$('games');if(!lobby){return}const seen={};let h='';
+  Object.values(lobby.presenceState()).forEach(a=>a.forEach(g=>{if(!g.code||seen[g.code])return;seen[g.code]=1;
+    h+='<button data-c="'+esc(g.code)+'">'+esc(g.away&&g.home?g.away+' at '+g.home:'Game '+g.code)+'<small>Code '+esc(g.code)+'</small></button>'}));
+  L.innerHTML=h||'<p>No games found on this Wi-Fi yet. Ask the croupier to start one, or type their code below.</p>';
+  L.querySelectorAll('button').forEach(b=>b.onclick=()=>joinRoom(b.dataset.c))}
+function pickGame(){$('pick').hidden=false;$('pickCancel').hidden=!S.room;$('games').innerHTML='<p>Looking for games on this Wi-Fi…</p>';
+  loadSB(async()=>{try{sb=sb||window.supabase.createClient(SB_URL,SB_KEY);if(lobby){drawGames();return}
+    const name=await lobbyName();if(!name){$('games').innerHTML='<p>Could not check this Wi-Fi. Type the croupier\'s code below.</p>';return}
+    lobby=sb.channel(name);lobby.on('presence',{event:'sync'},drawGames).subscribe(st=>{if(st==='SUBSCRIBED')drawGames()})}catch(e){}},
+    ()=>{$('games').innerHTML='<p>No internet. Connect this screen to Wi-Fi and try again.</p>'})}
+setInterval(()=>{if(lastState)sendState(lastState)},4000);
 function render(){
   $('playNo').textContent=(S.away&&S.home?S.away+' at '+S.home+' · ':'')+'Play '+S.play;
   // each square shows only the chips: one pile per player, a new pile after every 20 chips
@@ -241,7 +272,7 @@ function nextPlay(){if(!result)return;
 $('next').onclick=nextPlay;
 
 // ---------- setup panel ----------
-function renderPanel(){$('start').value=S.start;$('roomP').textContent=S.room;$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
+function renderPanel(){$('start').value=S.start;$('roomP').textContent=S.room||'none';$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
   const L=$('plist');L.innerHTML='';
   for(let i=0;i<S.n;i++){const p=S.players[i],d=document.createElement('div');d.className='prow';
     d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+shapes()[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
@@ -249,6 +280,7 @@ function renderPanel(){$('start').value=S.start;$('roomP').textContent=S.room;$(
     col.oninput=()=>{p.rgb=col.value;save()};txt.oninput=()=>{p.name=txt.value;save()};bs[0].onclick=()=>startTeach(i);if(bs[1])bs[1].onclick=()=>{p.tri=null;save();renderPanel()};
     L.appendChild(d)}}
 $('setup').onclick=()=>{renderPanel();$('panel').hidden=false};
+$('change').onclick=()=>{$('panel').hidden=true;pickGame()};
 $('done').onclick=()=>{$('panel').hidden=true;pickP=-1;if(!locked)status(HINT());render()};
 $('start').onchange=e=>{const v=parseInt(e.target.value);if(v>0&&v<10000){S.start=v;save()}renderPanel()};
 $('rechip').onclick=()=>{S.players.forEach(p=>delete p.bank);save();renderPanel()};
@@ -259,7 +291,8 @@ $('finger').onchange=e=>{S.finger=e.target.checked;save()};
 $('hold').onchange=e=>{S.hold=e.target.checked;save()};
 $('ppm').onchange=e=>{const v=parseFloat(e.target.value);if(v>2&&v<20){S.ppm=v;save()}renderPanel()};
 $('reset').onclick=()=>{if(confirm('Forget all players, stamps and the play number?')){S=DEF();save();locked=false;result=null;freshCounts();renderPanel()}};
-status(HINT());render();showRoom(true);connect();
+status(HINT());render();showRoom(false);$('pickGo').onclick=()=>joinRoom($('pickCode').value.trim());$('pickCancel').onclick=()=>{$('pick').hidden=true};
+if(S.room)joinRoom(S.room);if(!S.room||new URLSearchParams(location.search).has('pick'))pickGame();
 window.__touch={S:()=>S,counts:()=>counts,tri};
 </script>
 </body>
