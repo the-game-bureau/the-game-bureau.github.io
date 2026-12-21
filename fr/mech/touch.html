@@ -81,6 +81,7 @@ label.chk input{width:22px;height:22px}
   <div id="plist"></div>
   <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
   <h3>Options</h3>
+  <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
   <label class="chk"><input type="checkbox" id="finger"> No stamps yet: pick a player in the bottom bar, then tap with a finger</label>
   <label class="chk"><input type="checkbox" id="hold"> Holding a stamp down keeps adding chips</label>
   <div class="prow">Screen scale <input type="text" id="ppm" style="width:80px" inputmode="decimal"> points per mm <small>(5.2 for most iPads, 6.4 for iPad mini. Only used for stamps that were not taught.)</small></div>
@@ -96,18 +97,19 @@ label.chk input{width:22px;height:22px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // stamp feet triangles from the template, side lengths in mm (shortest first)
-const SHAPES=[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]];
+const SETS={chip:[[13,13,13],[13,13,24],[13,24,24],[26,26,26],[19.5,19.5,19.5]],puck:[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]]};
 const COLORS=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00'];
 const KEY='fr-mech-touch-v1';
-const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,finger:false,hold:true,play:1});
+const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,set:'chip',finger:false,hold:true,play:1});
 let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let counts,locked=false,result=null,history=[],pickP=0;
 function freshCounts(){counts=S.players.map(()=>({RUN:0,PASS:0}));history=[]}
+const shapes=()=>SETS[S.set]||SETS.chip;if(S.n>shapes().length)S.n=shapes().length;
 freshCounts();
 
 // ---------- stamp recognition ----------
-function tri(i){const p=S.players[i];return p.tri||SHAPES[i].map(v=>v*S.ppm)}
+function tri(i){const p=S.players[i];return p.tri||shapes()[i].map(v=>v*S.ppm)}
 function sides(a,b,c){const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);return[d(a,b),d(b,c),d(a,c)].sort((x,y)=>x-y)}
 // returns {p, err} for the best matching player, or null
 function match(sd){let best=-1,be=1e9,second=1e9;
@@ -188,17 +190,18 @@ $('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PAS
 $('next').onclick=()=>{S.play++;save();locked=false;result=null;freshCounts();status('Press your stamp on RUN or PASS. Each press is one chip.');render()};
 
 // ---------- setup panel ----------
-function renderPanel(){$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('hold').checked=S.hold;$('ppm').value=S.ppm;
+function renderPanel(){$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
   const L=$('plist');L.innerHTML='';
   for(let i=0;i<S.n;i++){const p=S.players[i],d=document.createElement('div');d.className='prow';
-    d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+SHAPES[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
+    d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+shapes()[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
     const[col,txt]=d.querySelectorAll('input'),bs=d.querySelectorAll('button');
     col.oninput=()=>{p.rgb=col.value;save()};txt.oninput=()=>{p.name=txt.value;save()};bs[0].onclick=()=>startTeach(i);if(bs[1])bs[1].onclick=()=>{p.tri=null;save();renderPanel()};
     L.appendChild(d)}}
 $('setup').onclick=()=>{renderPanel();$('panel').hidden=false};
 $('done').onclick=()=>{$('panel').hidden=true;render()};
 $('fewer').onclick=()=>{if(S.n>2){S.n--;save();renderPanel()}};
-$('more').onclick=()=>{if(S.n<6){S.n++;save();renderPanel()}};
+$('more').onclick=()=>{if(S.n<shapes().length){S.n++;save();renderPanel()}};
+$('set').onchange=e=>{S.set=e.target.value;if(S.n>shapes().length)S.n=shapes().length;save();renderPanel()};
 $('finger').onchange=e=>{S.finger=e.target.checked;save()};
 $('hold').onchange=e=>{S.hold=e.target.checked;save()};
 $('ppm').onchange=e=>{const v=parseFloat(e.target.value);if(v>2&&v<20){S.ppm=v;save()}renderPanel()};
