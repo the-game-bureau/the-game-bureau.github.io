@@ -24,14 +24,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101418;color:#fff;fon
 .sq h2{margin:0;font-size:min(13vw,16vh);letter-spacing:.06em;opacity:.9;pointer-events:none}
 .sq.winner{border-color:#ffd84a;box-shadow:inset 0 0 0 6px #ffd84a}
 .sq.loser{opacity:.4}
-.rows{width:100%;max-width:520px;margin-top:1vh;pointer-events:none}
-.row{display:flex;align-items:center;gap:12px;font-size:min(4.2vw,5vh);padding:.5vh 0}
-.row.zero{opacity:.3}
-.dot{width:1em;height:1em;border-radius:50%;border:2px solid #fff8;flex:none}
-.row .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .c{font-weight:800;font-variant-numeric:tabular-nums}
-.row .pay{color:#ffd84a;font-weight:700;font-size:.8em}
-.row input{width:3.2em;font:inherit;font-weight:800;text-align:center;border-radius:8px;border:2px solid #fff;background:#fff;color:#000;pointer-events:auto;-webkit-user-select:text;user-select:text}
+.rows{flex:1;width:100%;display:flex;justify-content:center;align-items:flex-end;gap:2.5vmin;padding-bottom:3vh;pointer-events:none;min-height:0}
+.pile{display:flex;flex-direction:column-reverse;align-items:center}
+.pile i{display:block;width:11vmin;height:2.6vmin;margin-top:-1.55vmin;border-radius:50%;border:2px solid #0009;box-shadow:inset 0 0 0 .7vmin #fff5}
 .ring{position:absolute;border-radius:50%;border:6px solid;pointer-events:none;transform:translate(-50%,-50%);width:150px;height:150px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;text-shadow:0 2px 6px #000;animation:pop .25s ease-out}
 .ring.gone{transition:opacity .5s;opacity:0}
 @keyframes pop{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1)}}
@@ -77,7 +72,7 @@ label.chk input{width:22px;height:22px}
     <button id="resRUN" disabled>RUN</button>
     <button id="resPASS" disabled>PASS</button>
     <button class="alt" id="resNONE" disabled>No play</button>
-    <button class="alt" id="next" disabled>Next play</button>
+    <button class="go" id="next" disabled>CONFIRM</button>
     <button class="alt" id="setup">Setup</button>
   </div>
 </div>
@@ -91,6 +86,8 @@ label.chk input{width:22px;height:22px}
   <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
   <h3>Croupier remote</h3>
   <p>On a phone, open <b>thegamebureau.com/fr/mech/croupier.html</b> and type the code <b id="roomP"></b>. The croupier can then lock bets at the snap and report the result from that phone. Both devices need internet.</p>
+  <h3>Chips</h3>
+  <div class="prow">Everyone starts with <input type="text" id="start" style="width:70px" inputmode="numeric"> chips <button class="alt" id="rechip">Give everyone their starting chips again</button></div>
   <h3>Options</h3>
   <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="finger">fingertip caps, 30 mm base (4 players)</option><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
   <label class="chk"><input type="checkbox" id="finger"> No stamps yet: chip stacks at the sides. Tap your stack, then tap RUN or PASS once per chip</label>
@@ -111,12 +108,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const SETS={finger:[[11,11,11],[11,11,20],[11,20,20],[20,20,20]],chip:[[13,13,13],[13,13,24],[13,24,24],[26,26,26],[19.5,19.5,19.5]],puck:[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]]};
 const COLORS=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];
 const KEY='fr-mech-touch-v3';
-const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,set:'finger',finger:true,hold:true,play:1});
+const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,start:20,set:'finger',finger:true,hold:true,play:1});
 let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.room){S.room=Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');save()}
 let counts,locked=false,result=null,history=[],pickP=-1,pickT=0;
 const HINT=()=>S.finger?'Tap your chip stack at the side, then tap RUN or PASS. Each tap is one chip.':'Press your stamp on RUN or PASS. Each press is one chip.';
+const bank=i=>{const b=S.players[i].bank;return b==null?S.start:b};
+const avail=i=>bank(i)-counts[i].RUN-counts[i].PASS;
 function freshCounts(){counts=S.players.map(()=>({RUN:0,PASS:0}));history=[]}
 const shapes=()=>SETS[S.set]||SETS.finger;if(S.n>shapes().length)S.n=shapes().length;
 freshCounts();
@@ -149,15 +148,16 @@ const lastPress={};
 // the chosen stack lets go after 5 quiet seconds, so the next player cannot bet with it by mistake
 function armPick(){clearTimeout(pickT);pickT=setTimeout(()=>{pickP=-1;renderRacks()},5000)}
 function renderRacks(){for(const id of['rackL','rackR']){const r=$(id);r.hidden=!S.finger;if(!S.finger)continue;r.innerHTML='';
-  for(let i=0;i<S.n;i++){const d=document.createElement('div');d.className='stack'+(i===pickP?' on':'');d.innerHTML='<i></i><i></i><i></i><i></i><i></i><span></span>';d.querySelectorAll('i').forEach(c=>c.style.background=S.players[i].rgb);d.lastChild.textContent=name(i);
+  for(let i=0;i<S.n;i++){const d=document.createElement('div');d.className='stack'+(i===pickP?' on':'');d.innerHTML='<i></i><i></i><i></i><i></i><i></i><span></span>';d.querySelectorAll('i').forEach(c=>c.style.background=S.players[i].rgb);d.querySelector('span').textContent=name(i);const b=document.createElement('span');b.style.cssText='font-size:20px;margin-top:0';b.textContent=avail(i);d.appendChild(b);
     d.onpointerdown=e=>{e.preventDefault();if(locked){status('Bets are locked.');return}pickP=i;armPick();status(name(i)+': tap RUN or PASS, once per chip.');renderRacks()};r.appendChild(d)}}}
 function place(p,sq,x,y,ids){
   if(locked){status('Bets are locked.');return}
+  if(avail(p)<=0){status(name(p)+' is out of chips.');return}
   const now=performance.now();if(!S.finger&&lastPress[p]&&now-lastPress[p]<250)return;lastPress[p]=now;
   const el=document.createElement('div');el.className='ring';el.style.borderColor=S.players[p].rgb;
   const fr=field.getBoundingClientRect();el.style.left=(x-fr.left)+'px';el.style.top=(y-fr.top)+'px';field.appendChild(el);
   const st={p,sq,ids,el,added:0,timer:0};stamps.push(st);
-  const add=()=>{if(locked)return;counts[p][sq]++;history.push([p,sq]);st.added++;el.textContent='+'+st.added;status(name(p)+' put '+st.added+' on '+sq+'.');render()};
+  const add=()=>{if(locked||avail(p)<=0)return;counts[p][sq]++;history.push([p,sq]);st.added++;if(!S.finger)el.textContent='+'+st.added;status(name(p)+' put '+st.added+' on '+sq+'.');render()};
   add();
   if(S.hold&&!S.finger)st.timer=setTimeout(()=>{st.timer=setInterval(add,450)},900);
 }
@@ -186,7 +186,7 @@ $('teachCancel').onclick=()=>{teaching=-1;teachEl.hidden=true};
 function name(i){return S.players[i].name||'Player '+(i+1)}
 function status(t){$('status').textContent=t}
 const bc='BroadcastChannel'in window?new BroadcastChannel('fr-mech-live'):null;let lastPub='';
-function publish(){const d={play:S.play,locked,result,players:S.players.slice(0,S.n).map(p=>({name:p.name,rgb:p.rgb})),counts:counts.slice(0,S.n)};
+function publish(){const d={play:S.play,locked,result,players:S.players.slice(0,S.n).map((p,i)=>({name:p.name,rgb:p.rgb,bank:bank(i)})),counts:counts.slice(0,S.n)};
   const j=JSON.stringify(d);if(j===lastPub)return;lastPub=j;try{localStorage.setItem('fr-mech-live',j)}catch(e){}if(bc)bc.postMessage(d);sendState(d)}
 // ---------- croupier remote on a second device (Supabase Realtime broadcast, same project as the rest of the site) ----------
 const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
@@ -194,7 +194,7 @@ let chan=null,chanOK=false,lastState=null;
 function sendState(d){lastState=d;if(chan&&chanOK)chan.send({type:'broadcast',event:'state',payload:d})}
 function onCmd(c){if(!c||c.play!==S.play)return;
   if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
-  else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next')nextPlay();
+  else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
   if(lastState)sendState(lastState)}
 function connect(){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   sc.onload=()=>{try{const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -205,27 +205,27 @@ function connect(){const sc=document.createElement('script');sc.src='https://cdn
   setInterval(()=>{if(lastState)sendState(lastState)},4000)}
 function render(){
   $('playNo').textContent='Play '+S.play;
-  for(const sq of['RUN','PASS']){const el=$(sq);el.className='sq'+(result?(result===sq?' winner':' loser'):'');let h='';
-    for(let i=0;i<S.n;i++){const c=counts[i][sq];
-      h+='<div class="row'+(c||(locked&&!result)?'':' zero')+'"><span class="dot" style="background:'+esc(S.players[i].rgb)+'"></span><span class="n">'+esc(name(i))+'</span>'+
-        (locked&&!result?'<input type="number" min="0" inputmode="numeric" data-p="'+i+'" data-sq="'+sq+'" value="'+c+'">':'<span class="c">'+c+'</span>')+
-        (result===sq&&c?'<span class="pay">wins '+c*2+'</span>':'')+'</div>'}
+  // each square shows only the chips: one pile per player, a new pile after every 20 chips
+  for(const sq of['RUN','PASS']){const el=$(sq);el.className='sq'+(result&&result!=='NO PLAY'?(result===sq?' winner':' loser'):'');let h='';
+    for(let i=0;i<S.n;i++)for(let c=counts[i][sq];c>0;c-=20)h+='<div class="pile">'+('<i style="background:'+esc(S.players[i].rgb)+'"></i>').repeat(Math.min(c,20))+'</div>';
     el.querySelector('.rows').innerHTML=h}
-  document.querySelectorAll('.row input').forEach(inp=>inp.oninput=()=>{counts[+inp.dataset.p][inp.dataset.sq]=Math.max(0,Math.floor(+inp.value||0));publish()});
-  $('lock').textContent=locked?'UNLOCK':'LOCK BETS';$('lock').disabled=!!result;$('undo').disabled=locked||!history.length;
-  $('resRUN').disabled=$('resPASS').disabled=$('resNONE').disabled=!locked||!!result;$('next').disabled=!result;
+  $('lock').textContent=locked?'UNLOCK':'LOCK BETS';$('lock').disabled=!!result;$('lock').hidden=!!result;$('undo').disabled=locked||!history.length;
+  $('resRUN').disabled=$('resPASS').disabled=$('resNONE').disabled=!locked;$('next').disabled=!result;
   renderRacks();
   publish()}
-function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Fix any count by tapping it, then press the result.':HINT());render()}
+function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked. Pick the result.':HINT());render()}
 $('lock').onclick=()=>setLock(!locked);
 $('undo').onclick=()=>{const h=history.pop();if(h){counts[h[0]][h[1]]=Math.max(0,counts[h[0]][h[1]]-1);status('Took back 1 chip of '+name(h[0])+' on '+h[1]+'.');render()}};
-function setResult(sq){if(!locked||result)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back to the players.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pay out: '+w.join(', ')+'.':'Nobody bet on it.'));render()}
+function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back. Press CONFIRM.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins. '+(w.length?'Pays '+w.join(', ')+'.':'Nobody bet on it.')+' Press CONFIRM to pay out.');render()}
 $('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');$('resNONE').onclick=()=>setResult('NO PLAY');
-function nextPlay(){if(!result)return;S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()}
+function nextPlay(){if(!result)return;
+  // pay out: bets leave each player's chips, winners get 2 back per chip; no play returns everything
+  if(result!=='NO PLAY')for(let i=0;i<S.n;i++)S.players[i].bank=bank(i)-counts[i].RUN-counts[i].PASS+2*counts[i][result];
+  S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()}
 $('next').onclick=nextPlay;
 
 // ---------- setup panel ----------
-function renderPanel(){$('roomP').textContent=S.room;$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
+function renderPanel(){$('start').value=S.start;$('roomP').textContent=S.room;$('np').textContent=S.n+' players';$('finger').checked=S.finger;$('set').value=S.set;$('hold').checked=S.hold;$('ppm').value=S.ppm;
   const L=$('plist');L.innerHTML='';
   for(let i=0;i<S.n;i++){const p=S.players[i],d=document.createElement('div');d.className='prow';
     d.innerHTML='<input type="color" value="'+esc(p.rgb)+'"><input type="text" value="'+esc(p.name)+'" maxlength="16"><button>Teach stamp</button><small>'+(p.tri?'Taught on this screen':'Template stamp '+(i+1)+' ('+shapes()[i].join(', ')+' mm)')+'</small>'+(p.tri?'<button class="alt">Forget</button>':'');
@@ -234,6 +234,8 @@ function renderPanel(){$('roomP').textContent=S.room;$('np').textContent=S.n+' p
     L.appendChild(d)}}
 $('setup').onclick=()=>{renderPanel();$('panel').hidden=false};
 $('done').onclick=()=>{$('panel').hidden=true;pickP=-1;if(!locked)status(HINT());render()};
+$('start').onchange=e=>{const v=parseInt(e.target.value);if(v>0&&v<10000){S.start=v;save()}renderPanel()};
+$('rechip').onclick=()=>{S.players.forEach(p=>delete p.bank);save();renderPanel()};
 $('fewer').onclick=()=>{if(S.n>2){S.n--;save();renderPanel()}};
 $('more').onclick=()=>{if(S.n<shapes().length){S.n++;save();renderPanel()}};
 $('set').onchange=e=>{S.set=e.target.value;if(S.n>shapes().length)S.n=shapes().length;save();renderPanel()};

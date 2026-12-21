@@ -36,7 +36,7 @@ button:disabled{opacity:.25}
   <button id="lock" disabled>LOCK BETS (snap)</button>
   <div class="two"><button id="RUN" disabled>RUN</button><button id="PASS" disabled>PASS</button></div>
   <button class="alt" id="NONE" disabled>No play (chips go back)</button>
-  <button class="alt" id="next" disabled>Next play</button>
+  <button id="next" disabled style="background:#ffd84a;font-size:30px;padding:28px 10px">CONFIRM</button>
   <button class="alt" id="leave" style="margin-top:26px;font-size:15px;padding:10px">Change code</button>
 </div>
 <script>
@@ -49,14 +49,14 @@ function send(a,v){if(!chan||!ok||!st)return;chan.send({type:'broadcast',event:'
 function show(){
   const live=ok&&st&&Date.now()-lastSeen<12000;
   $('conn').textContent=room?(ok?(live?'Code '+room+', connected':'Code '+room+', no field found'):'Connecting'):'';
-  $('lock').disabled=!live||!!st.result;$('RUN').disabled=$('PASS').disabled=$('NONE').disabled=!live||!st.locked||!!st.result;$('next').disabled=!live||!st.result;
+  $('lock').disabled=!live||!!st.result;$('RUN').disabled=$('PASS').disabled=$('NONE').disabled=!live||!st.locked;$('lock').hidden=!!(live&&st.result);$('next').disabled=!live||!st.result;
   if(!live){$('state').textContent='Waiting for the field';$('detail').textContent='Check the code and that the touch field is open and online.';return}
   $('lock').textContent=st.locked?'UNLOCK BETS':'LOCK BETS (snap)';
-  $('state').textContent='Play '+st.play+': '+(st.result==='NO PLAY'?'no play, chips go back':st.result?st.result+' wins':st.locked?'bets locked, report the result':'bets open');
-  let h='';st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};if(!c.RUN&&!c.PASS)return;
-    h+='<div><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+': '+(c.RUN?'RUN '+c.RUN+' ':'')+(c.PASS?'PASS '+c.PASS:'')+
+  $('state').textContent='Play '+st.play+': '+(st.result==='NO PLAY'?'no play. Confirm to return chips':st.result?st.result+' wins. Confirm to pay out':st.locked?'bets locked, report the result':'bets open');
+  let h='';st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};
+    h+='<div><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+' ('+((p.bank==null?0:p.bank)-c.RUN-c.PASS)+' chips): '+(c.RUN?'RUN '+c.RUN+' ':'')+(c.PASS?'PASS '+c.PASS:'')+
       (st.result&&st.result!=='NO PLAY'&&c[st.result]?' <b style="color:#ffd84a">pay '+c[st.result]*2+'</b>':'')+'</div>'});
-  $('detail').innerHTML=h||'No bets yet.'}
+  $('detail').innerHTML=h}
 function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try{localStorage.setItem('fr-mech-room',code)}catch(e){}show();
   const go=()=>{const sb=window.supabase.createClient(SB_URL,SB_KEY);
     chan=sb.channel('fr-mech-'+room,{config:{broadcast:{self:false}}});
@@ -66,7 +66,7 @@ function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try
   const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=go;sc.onerror=()=>{$('conn').textContent='No internet'};document.head.appendChild(sc)}
 $('lock').onclick=()=>send(st.locked?'unlock':'lock');
 $('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
-$('next').onclick=()=>send('next');
+$('next').onclick=()=>send('confirm');
 $('leave').onclick=()=>{try{localStorage.removeItem('fr-mech-room')}catch(e){}location.href=location.pathname};
 $('go').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===4)connect(c)};
 setInterval(show,3000);
