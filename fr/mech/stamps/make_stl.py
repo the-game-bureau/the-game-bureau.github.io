@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Writes chip-1.stl .. chip-5.stl: 40 mm player chips with three 7 mm feet.
-The feet triangles match the "chip" set in ../touch.html. Units are mm.
+"""Writes chip-1.stl .. chip-5.stl: 40 mm player chips with three 7 mm feet,
+finger-1.stl .. finger-4.stl: fingertip caps (a sleeve on a 30 mm base with
+three 6 mm feet; print with the open end of the sleeve on the bed), and
+finger-ring.stl: a color ring that slides over the sleeve (ordinary plastic).
+The feet triangles match the "chip" and "finger" sets in ../touch.html. Units are mm.
 Print in conductive PLA with the feet facing up."""
 import math, os
 SHAPES = [[13, 13, 13], [13, 13, 24], [13, 24, 24], [26, 26, 26], [19.5, 19.5, 19.5]]
@@ -45,3 +48,28 @@ for i, s in enumerate(SHAPES):
         assert math.hypot(fx, fy) + FOOT_R <= R - 0.5, s
         tris += cyl(fx, fy, FOOT_R, H - 0.3, H + FOOT_H)
     write(os.path.join(here, "chip-%d.stl" % (i + 1)), tris)
+
+# ---------- fingertip caps ----------
+FINGER = [[11, 11, 11], [11, 11, 20], [11, 20, 20], [20, 20, 20]]
+BASE_R, BASE_H, F_R, IN_R, OUT_R, SLEEVE_H = 15.0, 2.0, 3.0, 9.0, 11.0, 16.0   # sleeve fits an 18 mm fingertip
+
+def tube(ri, ro, z0, z1):
+    t = []
+    for i in range(SEG):
+        a0, a1 = 2 * math.pi * i / SEG, 2 * math.pi * (i + 1) / SEG
+        c0, s0, c1, s1 = math.cos(a0), math.sin(a0), math.cos(a1), math.sin(a1)
+        o0, o1, i0, i1 = (ro * c0, ro * s0), (ro * c1, ro * s1), (ri * c0, ri * s0), (ri * c1, ri * s1)
+        t += [((*o0, z0), (*o1, z0), (*o1, z1)), ((*o0, z0), (*o1, z1), (*o0, z1)),      # outside wall
+              ((*i0, z0), (*i1, z1), (*i1, z0)), ((*i0, z0), (*i0, z1), (*i1, z1)),      # inside wall
+              ((*i0, z1), (*o0, z1), (*o1, z1)), ((*i0, z1), (*o1, z1), (*i1, z1)),      # top
+              ((*i0, z0), (*o1, z0), (*o0, z0)), ((*i0, z0), (*i1, z0), (*o1, z0))]      # bottom
+    return t
+
+for i, s in enumerate(FINGER):
+    # built upside down: sleeve opening at z=0 on the bed, base above it, feet on top
+    tris = tube(IN_R, OUT_R, 0, SLEEVE_H + 0.3) + cyl(0, 0, BASE_R, SLEEVE_H, SLEEVE_H + BASE_H)
+    for fx, fy in feet(*s):
+        assert math.hypot(fx, fy) + F_R <= BASE_R - 0.4, s
+        tris += cyl(fx, fy, F_R, SLEEVE_H + BASE_H - 0.3, SLEEVE_H + BASE_H + FOOT_H)
+    write(os.path.join(here, "finger-%d.stl" % (i + 1)), tris)
+write(os.path.join(here, "finger-ring.stl"), tube(OUT_R + 0.2, BASE_R, 0, 6.0))

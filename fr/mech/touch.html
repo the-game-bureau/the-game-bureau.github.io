@@ -75,13 +75,13 @@ label.chk input{width:22px;height:22px}
 
 <div id="panel" hidden>
   <h1>Touch field setup</h1>
-  <p>Each player has a stamp with three soft conductive feet. The feet make a triangle that is different for every player, so the screen knows who pressed. Print the <a href="stamps.html">stamp template</a>, and open the <a href="display.html" target="_blank">bets screen</a> in a second window if you want one.</p>
+  <p>Each player wears a fingertip cap, or holds a stamp, with three conductive feet. The feet make a triangle that is different for every player, so the screen knows who pressed. Print the <a href="stamps.html">stamp template</a>, and open the <a href="display.html" target="_blank">bets screen</a> in a second window if you want one.</p>
   <h3>Players</h3>
   <div class="prow"><button class="alt" id="fewer">Fewer</button><b id="np"></b><button class="alt" id="more">More</button></div>
   <div id="plist"></div>
   <p><b>Teach</b> each stamp once on this screen: it is more reliable than the built in sizes, and it is needed if your stamps are not made from the template.</p>
   <h3>Options</h3>
-  <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
+  <div class="prow">Stamps are <select id="set" style="font:inherit;font-size:17px;padding:8px"><option value="finger">fingertip caps, 30 mm base (4 players)</option><option value="chip">chip size, 40 mm (up to 5 players)</option><option value="puck">puck size, 56 mm (up to 6 players)</option></select></div>
   <label class="chk"><input type="checkbox" id="finger"> No stamps yet: pick a player in the bottom bar, then tap with a finger</label>
   <label class="chk"><input type="checkbox" id="hold"> Holding a stamp down keeps adding chips</label>
   <div class="prow">Screen scale <input type="text" id="ppm" style="width:80px" inputmode="decimal"> points per mm <small>(5.2 for most iPads, 6.4 for iPad mini. Only used for stamps that were not taught.)</small></div>
@@ -97,15 +97,15 @@ label.chk input{width:22px;height:22px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // stamp feet triangles from the template, side lengths in mm (shortest first)
-const SETS={chip:[[13,13,13],[13,13,24],[13,24,24],[26,26,26],[19.5,19.5,19.5]],puck:[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]]};
-const COLORS=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00'];
-const KEY='fr-mech-touch-v1';
-const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,set:'chip',finger:false,hold:true,play:1});
+const SETS={finger:[[11,11,11],[11,11,20],[11,20,20],[20,20,20]],chip:[[13,13,13],[13,13,24],[13,24,24],[26,26,26],[19.5,19.5,19.5]],puck:[[20,20,20],[20,30,30],[20,20,32],[30,30,38],[20,32,38],[30,30,30]]};
+const COLORS=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];
+const KEY='fr-mech-touch-v2';
+const DEF=()=>({n:4,players:COLORS.map((c,i)=>({name:'Player '+(i+1),rgb:c,tri:null})),ppm:5.2,set:'finger',finger:false,hold:true,play:1});
 let S=DEF();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.players&&j.players.length===6)S=Object.assign(S,j)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let counts,locked=false,result=null,history=[],pickP=0;
 function freshCounts(){counts=S.players.map(()=>({RUN:0,PASS:0}));history=[]}
-const shapes=()=>SETS[S.set]||SETS.chip;if(S.n>shapes().length)S.n=shapes().length;
+const shapes=()=>SETS[S.set]||SETS.finger;if(S.n>shapes().length)S.n=shapes().length;
 freshCounts();
 
 // ---------- stamp recognition ----------
