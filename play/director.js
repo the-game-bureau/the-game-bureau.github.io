@@ -42,6 +42,11 @@
       words: ['BULLS', 'HORNS', 'STALL', 'FIELD', 'GRASS', 'RANCH', 'HERDS', 'BARNS', 'FENCE', 'RODEO',
         'STEER', 'WAGON', 'GRAZE', 'CHUTE', 'LASSO', 'HOOFS', 'CLOVE', 'FARMS', 'BELLS', 'PLOWS'],
       solo: 'random' },
+    // Word Bulls (play/games/word-bulls.js): Bulls and Cows with five-letter words; WORDS5 on every page, a fresh random game each time.
+    WB: { slug: 'word-bulls', name: 'Word Bulls', folder: 'wordbulls', word: 'WORDS5',
+      words: ['WORDS', 'SPELL', 'VOWEL', 'NOUNS', 'VERBS', 'QUILL', 'CHALK', 'SLATE', 'BOOKS', 'PROSE',
+        'RHYME', 'POEMS', 'LINES', 'TILES', 'GUESS', 'CLUES', 'HINTS', 'ESSAY', 'TALES', 'PUNCH'],
+      solo: 'random' },
     // Treasure Island (play/games/treasure-island.js): a solo voyage with an on-screen die; ISLAND8 on every page.
     TI: { slug: 'treasure-island', name: 'Treasure Island', folder: 'treasure', word: 'ISLAND8',
       words: ['ISLES', 'COAST', 'SHORE', 'SANDS', 'CHART', 'SAILS', 'MASTS', 'DECKS', 'COINS', 'CHEST',
