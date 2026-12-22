@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Football Roulette Live</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#101418;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 16px 40px;max-width:520px;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+header{text-align:center;margin-bottom:14px}
+.brand{font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.55}
+#matchup{font-size:28px;font-weight:800;line-height:1.15;margin-top:4px}
+#conn{font-size:13px;opacity:.7;margin-top:4px}
+#conn i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5a100;margin-right:6px;vertical-align:1px}
+#conn.on i{background:#3ecf6e}
+.card{background:#181d23;border-radius:16px;padding:14px;margin-bottom:14px}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+input.tm{font-size:22px;width:100%;padding:12px;border-radius:12px;border:0}
+.at{text-align:center;opacity:.6;margin:6px 0;font-size:14px}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:20px 10px;font-size:24px;width:100%;margin:0 0 10px;color:#111;background:#e8edf2}
+button:disabled{opacity:.25}
+button.big{background:#ffd84a;font-size:30px;padding:30px 10px}
+#RUN{background:#3ecf6e}#PASS{background:#5aa9ff}
+#RUN,#PASS,#NONE{border:4px solid transparent}
+.dim{opacity:.35}.sel{border-color:#fff!important}
+.two{display:flex;gap:10px}
+.alt{background:#2a3138;color:#fff;font-size:17px;padding:14px 10px}
+.link{background:none;color:#fff;opacity:.7;font-size:15px;font-weight:600;padding:8px;text-decoration:underline}
+#state{font-size:20px;font-weight:800;margin-bottom:8px}
+#state small{font-weight:600;opacity:.6;font-size:14px;margin-right:8px;text-transform:uppercase;letter-spacing:.08em}
+#wait{text-align:center;font-size:16px;line-height:1.5}
+#wait b{display:block;font-size:52px;letter-spacing:.14em;margin:6px 0}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:8px}
+table{width:100%;border-collapse:collapse;font-size:19px;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;opacity:.55;text-align:right;padding:2px 6px;text-transform:uppercase;letter-spacing:.06em}
+td{text-align:right;padding:8px 6px;border-top:1px solid #2a3138;font-weight:700}
+td.nm{text-align:left;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:8.5em}
+td.w{color:#ffd84a}td.l{opacity:.35}td small{display:block;font-size:12px;font-weight:600}
+tr.tot td{opacity:.6;font-size:15px}
+.tools{display:flex;gap:8px;margin-top:6px}
+.tools button{margin:0}
+#plist div{display:flex;gap:8px;margin:8px 0}
+#plist input[type=color]{width:50px;height:44px;border:0;padding:0;background:none}
+#plist input[type=text]{flex:1;font-size:19px;padding:8px;border-radius:10px;border:0}
+h2{font-size:15px;margin:0 0 10px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Football Roulette Live</div>
+  <div id="matchup"></div>
+  <div id="conn"></div>
+</header>
+
+<div id="join" class="card">
+  <h2>Start a game</h2>
+  <input id="nAway" class="tm" placeholder="Away team" maxlength="30" autocomplete="off">
+  <div class="at">at</div>
+  <input id="nHome" class="tm" placeholder="Home team" maxlength="30" autocomplete="off">
+  <button id="go" class="big" style="margin:14px 0 0;font-size:24px;padding:20px">Start game</button>
+</div>
+
+<div id="pad" hidden>
+  <div id="wait" class="card"></div>
+  <div id="live">
+    <div class="card"><div id="state"></div><div id="detail"></div></div>
+    <button id="lock" class="big">LOCK BETS</button>
+    <div id="result">
+      <div class="two"><button id="RUN">RUN</button><button id="PASS">PASS</button></div>
+      <button class="alt" id="NONE">No play, chips go back</button>
+      <button id="next" class="big">CONFIRM</button>
+      <button class="link" id="unlock">Unlock bets</button>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="alt" id="undo" disabled>Undo chip</button>
+    <button class="alt" id="setupBtn">Players</button>
+    <button class="alt" id="gameBtn">Teams</button>
+  </div>
+  <div id="teams" class="card" hidden style="margin-top:12px">
+    <h2>Teams</h2>
+    <input id="away" class="tm" placeholder="Away team" maxlength="30" autocomplete="off">
+    <div class="at">at</div>
+    <input id="home" class="tm" placeholder="Home team" maxlength="30" autocomplete="off">
+    <button id="saveGame" class="alt" style="margin:12px 0 0;background:#e8edf2;color:#111">Save teams</button>
+  </div>
+  <div id="setup" class="card" hidden style="margin-top:12px">
+    <h2>Players and chips</h2>
+    <div id="plist"></div>
+    <div class="two"><button class="alt" id="fewer">Remove player</button><button class="alt" id="more">Add player</button></div>
+    <label style="display:block;margin:6px 0 12px">Everyone starts with <input id="start" inputmode="numeric" style="width:4em;font-size:19px;padding:6px;border-radius:8px;border:0;text-align:center"> chips</label>
+    <button id="savePlayers" class="alt" style="background:#e8edf2;color:#111">Save players</button>
+    <button class="link" id="rechip">Give everyone their starting chips again</button>
+  </div>
+  <button class="link" id="leave" style="margin-top:18px">End game</button>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SB_URL='https://qmaafbncpzrdmqapkkgr.supabase.co',SB_KEY='sb_publishable_6a9XqxYa0-AZtyrwz4ZeUg_aiMsVH-3';
+let chan=null,ok=false,st=null,room='',lastSeen=0,mine={away:'',home:''},sb=null,lobby=null;
+// Games are grouped by the network's public address, which every device on one Wi-Fi shares. A browser cannot look at the local network itself.
+async function lobbyName(){try{const r=await fetch('https://api.ipify.org?format=json',{cache:'no-store'});const j=await r.json();
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fr-mech|'+j.ip));
+  return 'fr-mech-lobby-'+Array.from(new Uint8Array(h)).slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+function loadSB(cb,fail){if(window.supabase)return cb();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.onload=cb;sc.onerror=fail||(()=>{});document.head.appendChild(sc)}
+function sendGame(){if(chan&&ok)chan.send({type:'broadcast',event:'cmd',payload:{a:'game',away:mine.away,home:mine.home}})}
+function advertise(){if(lobby)lobby.track({code:room,away:mine.away,home:mine.home})}
+function send(a,v){if(!chan||!ok||!st)return;chan.send({type:'broadcast',event:'cmd',payload:{a,v,play:st.play}})}
+function show(){
+  const live=ok&&st&&Date.now()-lastSeen<12000;
+  $('matchup').textContent=room?(mine.away&&mine.home?mine.away+' at '+mine.home:'Unnamed game'):'';
+  $('conn').className=live?'on':'';$('conn').innerHTML=room?'<i></i>Code '+esc(room)+' · '+(ok?(live?'field connected':'waiting for the field'):'connecting'):'';
+  $('wait').hidden=live;$('live').hidden=!live;$('undo').disabled=!live||!st.canUndo;$('setupBtn').disabled=!live;
+  if(!live){$('wait').innerHTML='On the iPad, open the field and pick this game from the list, or type this code<b>'+esc(room)+'</b>';return}
+  // one step at a time: lock at the snap, then the result, then confirm
+  $('lock').hidden=st.locked;$('result').hidden=!st.locked;$('next').disabled=!st.result;$('unlock').hidden=!!st.result;
+  for(const[id,v]of[['RUN','RUN'],['PASS','PASS'],['NONE','NO PLAY']])$(id).className=($(id).className.replace(/ ?(sel|dim)/g,'')+(st.result?(st.result===v?' sel':' dim'):'')).trim();
+  $('next').textContent=st.result==='NO PLAY'?'CONFIRM, RETURN CHIPS':st.result?'CONFIRM, PAY OUT':'CONFIRM';
+  $('state').innerHTML='<small>Play '+st.play+'</small>'+(st.result==='NO PLAY'?'No play':st.result?esc(st.result)+' wins':st.locked?'Bets locked. What was the play?':'Bets open');
+  // live table: every player, chips left, and what they have on RUN and PASS right now
+  let h='<table><tr><th></th><th>Chips</th><th>RUN</th><th>PASS</th></tr>',tr=0,tp=0;const win=st.result&&st.result!=='NO PLAY'?st.result:'';
+  st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};tr+=c.RUN;tp+=c.PASS;
+    const cell=sq=>'<td class="'+(win===sq&&c[sq]?'w':win&&c[sq]?'l':'')+'">'+(c[sq]||'')+(win===sq&&c[sq]?'<small>pays '+c[sq]*2+'</small>':'')+'</td>';
+    h+='<tr><td class="nm"><span class="dot" style="background:'+esc(p.rgb)+'"></span>'+esc(p.name||'Player '+(i+1))+'</td><td class="b">'+((p.bank==null?0:p.bank)-c.RUN-c.PASS)+'</td>'+cell('RUN')+cell('PASS')+'</tr>'});
+  h+='<tr class="tot"><td class="nm">On the field</td><td></td><td>'+tr+'</td><td>'+tp+'</td></tr></table>';
+  $('detail').innerHTML=h}
+function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try{localStorage.setItem('fr-mech-room',code);localStorage.setItem('fr-mech-game',JSON.stringify(mine))}catch(e){}show();
+  loadSB(async()=>{sb=window.supabase.createClient(SB_URL,SB_KEY);
+    chan=sb.channel('fr-mech-'+room,{config:{broadcast:{self:false}}});
+    // the croupier owns the game's name: if the field shows something else, send ours
+    chan.on('broadcast',{event:'state'},m=>{st=m.payload;lastSeen=Date.now();const g=st.game||{};if((mine.away||mine.home)&&(g.away!==mine.away||g.home!==mine.home))sendGame();show()})
+      .subscribe(s=>{ok=s==='SUBSCRIBED';if(ok)chan.send({type:'broadcast',event:'hello',payload:{}});show()});
+    const name=await lobbyName();if(!name)return;   // without it the field joins by typing the code
+    lobby=sb.channel(name);lobby.subscribe(s=>{if(s==='SUBSCRIBED')advertise()})},()=>{$('conn').textContent='No internet'})}
+$('lock').onclick=()=>send('lock');$('unlock').onclick=()=>send('unlock');
+$('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
+let edit=[];
+function drawPlayers(){const L=$('plist');L.innerHTML='';edit.forEach(q=>{const d=document.createElement('div');d.innerHTML='<input type="color"><input type="text" maxlength="16">';const[c,t]=d.children;c.value=q.rgb;t.value=q.name;c.oninput=()=>q.rgb=c.value;t.oninput=()=>q.name=t.value;L.appendChild(d)})}
+const DEFC=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];
+$('setupBtn').onclick=()=>{if(!st)return;const open=$('setup').hidden;$('teams').hidden=true;$('setup').hidden=!open;if(open){edit=st.players.map(p=>({name:p.name,rgb:p.rgb}));$('start').value=st.start||20;drawPlayers()}};
+$('fewer').onclick=()=>{if(edit.length>2){edit.pop();drawPlayers()}};
+$('more').onclick=()=>{if(edit.length<(st.max||4)){edit.push({name:'Player '+(edit.length+1),rgb:DEFC[edit.length]});drawPlayers()}};
+$('savePlayers').onclick=()=>{if(!chan||!ok)return;chan.send({type:'broadcast',event:'cmd',payload:{a:'players',players:edit,start:$('start').value}});$('setup').hidden=true};
+$('rechip').onclick=()=>{if(chan&&ok)chan.send({type:'broadcast',event:'cmd',payload:{a:'rechip'}})};
+$('undo').onclick=()=>send('undo');
+$('gameBtn').onclick=()=>{$('away').value=mine.away;$('home').value=mine.home;$('setup').hidden=true;$('teams').hidden=!$('teams').hidden};
+$('saveGame').onclick=()=>{mine={away:$('away').value.trim(),home:$('home').value.trim()};try{localStorage.setItem('fr-mech-game',JSON.stringify(mine))}catch(e){}sendGame();advertise();$('teams').hidden=true;show()};
+$('next').onclick=()=>send('confirm');
+$('leave').onclick=()=>{if(!confirm('End this game?'))return;try{localStorage.removeItem('fr-mech-room');localStorage.removeItem('fr-mech-game')}catch(e){}location.href=location.pathname};
+$('go').onclick=()=>{mine={away:$('nAway').value.trim(),home:$('nHome').value.trim()};connect(Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(Math.random()*23)]).join(''))};
+setInterval(show,3000);
+let pre=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+if(!pre)try{pre=localStorage.getItem('fr-mech-room')||''}catch(e){}
+try{mine=Object.assign(mine,JSON.parse(localStorage.getItem('fr-mech-game')||'{}'))}catch(e){}
+if(pre.length===4)connect(pre);
+</script>
+</body>
+</html>
