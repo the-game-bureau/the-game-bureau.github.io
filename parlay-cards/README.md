@@ -33,3 +33,4 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
 - `tools/build-turf.js`: draws `images/turf-1.webp`, the grass behind the hero and on the share card.
+- `images/tv-touchdown-1.webp`: the TV on the SCORING card. Kevin made the picture (2026-12-28). Only its edges were cleaned up.
