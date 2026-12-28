@@ -8,7 +8,7 @@ A touchdown by the offense counts as a Touchdown, and so does a kickoff returned
 
 ## Points
 
-Set by Kevin: any result 5, any detail 10, odd or even 20, so a parlay with all three right scores 35. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points.
+Set by Kevin: any result 1, any detail 2, odd or even 3, the same as the number on the card's back, so a parlay with all three right scores 6. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points.
 
 ## Files
 
