@@ -15,13 +15,16 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.
 
 - **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS and the section headings, at 40 px or taller.
-- **Short Deck** (`.short-deck`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
+- **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
+
+On the cards, `cards.js` draws both styles from the letter outlines in `letters.js`. Card names and points on the colors are in Short Stack, black with a white edge. The big words and numbers on white faces are in black Full Deck, because green means Touchdown on a face. PARLAY CARDS on the back is in green Full Deck.
 
 ## Files
 
 - `index.html`: how to play, printing tips and the download.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
+- `letters.js`: the letter outlines for the cards, made by `tools/build-letters.py`. Only needs making again if the font changes.
 - `header.html`: the navigation header for every Parlay Cards page except the home page, and its only copy. It is one style block and one `<header>`, with no script and full addresses. The shop fetches it from `https://thegamebureau.com/parlay-cards/header.html` each time a page opens and puts it at the top, so a change here shows up there. The home page has the same two buttons in its hero, so change those in `index.html` too.
 - `download.html`: the words and printing tips on the shop's download page. The shop pulls it in the same way, so a change here shows up there.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
