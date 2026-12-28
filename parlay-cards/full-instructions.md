@@ -46,7 +46,7 @@ There are no turns. Whenever you're ready, lay down one parlay, face up in front
 
 ### Beat the start of the drive
 
-Your cards have to be on the table before the kickoff or first snap that starts the drive. If you miss it, you sit out that drive.
+Your cards have to be on the table before the kickoff. If the drive has no kickoff, like after a punt or turnover, they have to be down before the first snap. If you miss it, you sit out that drive.
 
 ### Score your own parlay
 
