@@ -22,11 +22,10 @@
     return wrap(3, `<div class="bd"><div class="big h ${v}">${v.toUpperCase()}</div><div class="dig h">${v === 'odd' ? '1 3 5 7 9' : '0 2 4 6 8'}</div><div class="ft">Last digit of the jersey number,<br>kick distance or game clock</div></div>`);
   };
   // The top third is the pile's own color and number, and the bottom third is the same upside down.
-  // The other two colors share the middle, so the back looks the same either way up.
+  // The middle is the same on every card: green, yellow and orange squares between two PARLAY CARDS lines.
   const back = pile => {
-    const [a, b] = [1, 2, 3].filter(n => n !== pile);
-    const half = flip => `<div class="half${flip}"><div class="own h"><span class="n">${pile}</span><span class="w">${PILES[pile]}</span></div><div class="t h p${a}">PARLAY CARDS</div></div>`;
-    return `<div class="card back p${pile}"><div class="face">${half('')}<div class="p${b} core"></div>${half(' flip')}</div></div>`;
+    const half = flip => `<div class="half${flip}"><div class="own h"><span class="n">${pile}</span><span class="w">${PILES[pile]}</span></div><div class="t h">PARLAY CARDS</div></div>`;
+    return `<div class="card back p${pile}"><div class="face">${half('')}<div class="sq"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>${half(' flip')}</div></div>`;
   };
 
   // 12 of each color: exactly enough to build all 12 parlays once.
