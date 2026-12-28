@@ -17,7 +17,7 @@ Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles a
 - **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS and the section headings, at 40 px or taller.
 - **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
 
-On the cards, `cards.js` draws both styles from the letter outlines in `letters.js`. Card names and points on the colors are in Short Stack, black with a white edge. The big words and numbers on white faces are in black Full Deck, because green means Touchdown on a face. PARLAY CARDS on the back is in green Full Deck.
+On the cards, `cards.js` draws both styles from the letter outlines in `letters.js`. Card names and points on the colors are in Short Stack, black with a white edge. The number cards and the joker go with any Result, so their headers fade through all three colors, also with Short Stack names. The big numbers on the white part are in black Full Deck, because green means Touchdown on a face. PARLAY CARDS on the back is in green Full Deck.
 
 ## Files
 
