@@ -6,5 +6,5 @@ A parlay is one green card (the ending), one yellow card (how it happened) and o
 
 - `index.html`: instructions and downloads.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
-- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs.
+- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs and `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. Its README explains the points, which this version also uses.

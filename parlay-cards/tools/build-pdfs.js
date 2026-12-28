@@ -7,6 +7,7 @@
 //   node parlay-cards/tools/build-pdfs.js   (needs playwright)
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 
@@ -37,4 +38,11 @@ const JOBS = [
     console.log(name, pages, 'pages', Math.round(pdf.length / 1024) + ' KB');
   }
   await browser.close();
+
+  // The site is served with a 4-hour cache. Stamp each link in index.html with a hash of its file,
+  // so a changed card or PDF shows up right away.
+  const index = path.join(ROOT, 'index.html');
+  const html = fs.readFileSync(index, 'utf8').replace(/"\.\/((?:pdf\/)?[\w.-]+\.(?:pdf|js|css))(?:\?v=\w+)?"/g, (_, f) =>
+    `"./${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 8)}"`);
+  fs.writeFileSync(index, html);
 })().catch(e => { console.error(e.message); process.exit(1); });
