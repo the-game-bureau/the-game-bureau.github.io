@@ -27,7 +27,7 @@
 
 **Good or miss.** Use the official kick distance in yards to decide odd or even.
 
-A block counts as a miss, even if it's returned for a touchdown.
+A block counts as a miss, even if either team picks it up and scores.
 
 ### Turn over
 
@@ -35,4 +35,4 @@ A block counts as a miss, even if it's returned for a touchdown.
 
 Use the last two digits on the game clock when the drive ends. **00 is even.**
 
-**Unusual plays.** Before kickoff, agree how to handle fake punts and kicks, and penalties.
+**Unusual plays.** If the offense gets the ball right back on the same play, such as on a muffed punt, the drive continues. On a fake punt or field goal, a touchdown counts as a Touchdown, a first down continues the drive, and a failed fake is a Turn over, Other. Before kickoff, agree how to handle penalties.
