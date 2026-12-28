@@ -61,13 +61,11 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   // The score sheet: nine score cards, one per player, laid out like the game's cards. White, with thin black lines, so it uses little
   // ink and works in black and white. The only four scores a drive can give are these, since each card counts only if the one before it is right.
   const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
-  const INK = '#16181A', X0 = 30, Y0 = 118, CARDW = 257.5, CARDH = 313, GAP = 8.75, HEAD = 46, ROW = 16.2, DRIVES = 30, BLOCK = 3, BLOCKGAP = 3.2;
+  const INK = '#16181A', X0 = 30, Y0 = 118, CARDW = 257.5, CARDH = 313, GAP = 8.75, HEAD = 46, ROW = 16.6, DRIVES = 30, BLOCK = 5, BLOCKGAP = 4.4;
   const word = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" class="h" font-size="${size}" fill="${INK}" ${more}>${s}</text>`;
   const bubble = (x, y, n) => `<rect x="${x - 10.5}" y="${y - 7.2}" width="21" height="14.4" rx="7.2" fill="#fff" stroke="${INK}" stroke-width=".55"/>` + text(x, y + 3.6, 10, n, `class="h" fill="${INK}"`);
-  // The number of a drive that groups of 7 or more deal before sits on a little card.
-  const drive = (x, y, n) => (n % 2 ? `<rect x="${x - 7.5}" y="${y - 7.2}" width="15" height="14.4" rx="2.2" fill="#fff" stroke="${INK}" stroke-width="1"/>` : '') + text(x, y + 3.7, 10.5, n, `class="h" fill="${INK}"`);
   const scoreCard = (x, y) => {
-    const half = DRIVES / 2, colW = CARDW / 2, top = y + HEAD + 5.6;
+    const half = DRIVES / 2, colW = CARDW / 2, top = y + HEAD + 4.6;
     let s = `<rect x="${x}" y="${y}" width="${CARDW}" height="${CARDH}" rx="11" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`
       + rect(x + .8, y + HEAD - 5, CARDW - 1.6, 5, 'url(#fade)') + `<path d="M${x} ${y + HEAD - 5}h${CARDW}M${x} ${y + HEAD}h${CARDW}M${x + 187} ${y}v${HEAD - 5}" stroke="${INK}" stroke-width="1"/>`
       + word(x + 9, y + 12.5, 9, 'NAME') + word(x + 194, y + 12.5, 9, 'TOTAL')
@@ -75,7 +73,7 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     for (let i = 0; i < DRIVES; i++) {
       const cx = x + Math.floor(i / half) * colW, r = i % half, block = Math.floor(r / BLOCK), cy = top + r * ROW + block * BLOCKGAP + ROW / 2;
       if (r && r % BLOCK === 0) s += `<path d="M${cx} ${cy - ROW / 2 - BLOCKGAP / 2}h${colW}" stroke="${INK}" stroke-width=".8"/>`;
-      s += drive(cx + 14, cy, i + 1) + SCORES.map((n, k) => bubble(cx + 38.5 + k * 24.7, cy, n)).join('');
+      s += text(cx + 14, cy + 3.8, 11, i + 1, `class="h" fill="${INK}"`) + SCORES.map((n, k) => bubble(cx + 38.5 + k * 24.7, cy, n)).join('');
     }
     return s;
   };
@@ -90,10 +88,8 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     <defs><linearGradient id="fade"><stop offset=".18" stop-color="#2BB24C"/><stop offset=".42" stop-color="#FFCC00"/><stop offset=".58" stop-color="#FFCC00"/><stop offset=".82" stop-color="#FF6B1A"/></linearGradient></defs>
     <image href="./images/logo-overlap.svg" x="30" y="41" width="122" height="57.8"/>
     ${deckTitle(171, 44, 29.5)}${word(169, 98, 17, 'SCORE SHEET', 'letter-spacing="2.4"')}
-    ${word(488, 49, 13, 'AFTER EACH DRIVE, FILL IN YOUR SCORE')}
-    ${key.map(([s, x], i) => bubble(499 + x, 64, SCORES[i]) + word(513 + x, 68, 11, s)).join('')}
-    ${word(488, 88, 11, '1 TO 6 PLAYERS: DEAL EVERY 3 DRIVES, AT EACH LINE')}
-    ${word(488, 104, 11, '7 OR MORE: DEAL EVERY 2 DRIVES, AT EACH BOXED NUMBER')}${drive(733, 100.3, 3)}
+    ${word(488, 64, 16.5, 'AFTER EACH DRIVE, FILL IN YOUR SCORE')}
+    ${key.map(([s, x], i) => bubble(499 + x, 86, SCORES[i]) + word(513 + x, 90, 11, s)).join('')}
     ${Array.from({ length: 9 }, (_, i) => scoreCard(X0 + i % 3 * (CARDW + GAP), Y0 + Math.floor(i / 3) * (CARDH + GAP))).join('')}
   </svg></div>`;
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
