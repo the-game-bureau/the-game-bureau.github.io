@@ -23,7 +23,8 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:20px 10p
 button:disabled{opacity:.25}
 button.big{background:#ffd84a;font-size:30px;padding:30px 10px}
 #RUN{background:#3ecf6e}#PASS{background:#5aa9ff}
-#RUN,#PASS,#NONE{border:4px solid transparent}
+#FLAG{background:#ffd400}
+#RUN,#PASS,#FLAG,#NONE{border:4px solid transparent}
 .dim{opacity:.35}.sel{border-color:#fff!important}
 .two{display:flex;gap:10px}
 .alt{background:#2a3138;color:#fff;font-size:17px;padding:14px 10px}
@@ -69,7 +70,8 @@ h2{font-size:15px;margin:0 0 10px;opacity:.7;text-transform:uppercase;letter-spa
     <button id="lock" class="big">LOCK BETS</button>
     <div id="result">
       <div class="two"><button id="RUN">RUN</button><button id="PASS">PASS</button></div>
-      <button class="alt" id="NONE">No play, chips go back</button>
+      <button id="FLAG">FLAG, bank takes all</button>
+      <button class="alt" id="NONE">Kick or no play, chips go back</button>
       <button id="next" class="big">CONFIRM</button>
       <button class="link" id="unlock">Unlock bets</button>
     </div>
@@ -118,9 +120,9 @@ function show(){
   if(!live){$('wait').innerHTML='On the iPad, open the field and pick this game from the list, or type this code<b>'+esc(room)+'</b>';return}
   // one step at a time: lock at the snap, then the result, then confirm
   $('lock').hidden=st.locked;$('result').hidden=!st.locked;$('next').disabled=!st.result;$('unlock').hidden=!!st.result;
-  for(const[id,v]of[['RUN','RUN'],['PASS','PASS'],['NONE','NO PLAY']])$(id).className=($(id).className.replace(/ ?(sel|dim)/g,'')+(st.result?(st.result===v?' sel':' dim'):'')).trim();
-  $('next').textContent=st.result==='NO PLAY'?'CONFIRM, RETURN CHIPS':st.result?'CONFIRM, PAY OUT':'CONFIRM';
-  $('state').innerHTML='<small>Play '+st.play+'</small>'+(st.result==='NO PLAY'?'No play':st.result?esc(st.result)+' wins':st.locked?'Bets locked. What was the play?':'Bets open');
+  for(const[id,v]of[['RUN','RUN'],['PASS','PASS'],['FLAG','FLAG'],['NONE','NO PLAY']])$(id).className=($(id).className.replace(/ ?(sel|dim)/g,'')+(st.result?(st.result===v?' sel':' dim'):'')).trim();
+  $('next').textContent=st.result==='NO PLAY'?'CONFIRM, RETURN CHIPS':st.result==='FLAG'?'CONFIRM, BANK TAKES ALL':st.result?'CONFIRM, PAY OUT':'CONFIRM';
+  $('state').innerHTML='<small>Play '+st.play+'</small>'+(st.result==='NO PLAY'?'Chips go back':st.result==='FLAG'?'Flag. The bank takes all bets.':st.result?esc(st.result)+' wins':st.locked?'Bets locked. What was the play?':'Bets open');
   // live table: every player, chips left, and what they have on RUN and PASS right now
   let h='<table><tr><th></th><th>Chips</th><th>RUN</th><th>PASS</th></tr>',tr=0,tp=0;const win=st.result&&st.result!=='NO PLAY'?st.result:'';
   st.players.forEach((p,i)=>{const c=st.counts[i]||{RUN:0,PASS:0};tr+=c.RUN;tp+=c.PASS;
@@ -137,7 +139,7 @@ function connect(code){room=code;$('join').hidden=true;$('pad').hidden=false;try
     const name=await lobbyName();if(!name)return;   // without it the field joins by typing the code
     lobby=sb.channel(name);lobby.subscribe(s=>{if(s==='SUBSCRIBED')advertise()})},()=>{$('conn').textContent='No internet'})}
 $('lock').onclick=()=>send('lock');$('unlock').onclick=()=>send('unlock');
-$('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('NONE').onclick=()=>send('result','NO PLAY');
+$('RUN').onclick=()=>send('result','RUN');$('PASS').onclick=()=>send('result','PASS');$('FLAG').onclick=()=>send('result','FLAG');$('NONE').onclick=()=>send('result','NO PLAY');
 let edit=[];
 function drawPlayers(){const L=$('plist');L.innerHTML='';edit.forEach(q=>{const d=document.createElement('div');d.innerHTML='<input type="color"><input type="text" maxlength="16">';const[c,t]=d.children;c.value=q.rgb;t.value=q.name;c.oninput=()=>q.rgb=c.value;t.oninput=()=>q.name=t.value;L.appendChild(d)})}
 const DEFC=['#e53935','#43a047','#1e88e5','#fdd835','#8e24aa','#fb8c00'];

@@ -223,7 +223,7 @@ function onCmd(c){if(!c)return;
   if(c.play!==S.play)return;
   if(c.a==='undo'){$('undo').onclick();return}
   if(c.a==='lock')setLock(true);else if(c.a==='unlock')setLock(false);
-  else if(c.a==='result'&&['RUN','PASS','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
+  else if(c.a==='result'&&['RUN','PASS','FLAG','NO PLAY'].includes(c.v))setResult(c.v);else if(c.a==='next'||c.a==='confirm')nextPlay();
   if(lastState)sendState(lastState)}
 // Games are grouped by the network's public address, which every device on one Wi-Fi shares. A browser cannot look at the local network itself.
 async function lobbyName(){try{const r=await fetch('https://api.ipify.org?format=json',{cache:'no-store'});const j=await r.json();
@@ -263,11 +263,11 @@ function render(){
 function setLock(v){if(result||locked===v)return;locked=v;pickP=-1;[...stamps].forEach(endStamp);status(locked?'Bets locked.':HINT());render()}
 $('lock').onclick=()=>setLock(!locked);
 $('undo').onclick=()=>{const h=history.pop();if(h){counts[h[0]][h[1]]=Math.max(0,counts[h[0]][h[1]]-1);status('Took back 1 chip of '+name(h[0])+' on '+h[1]+'.');render()}};
-function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins.');render()}
+function setResult(sq){if(!locked)return;result=sq;if(sq==='NO PLAY'){status('No play. All chips go back.');render();return}if(sq==='FLAG'){status('Flag. The bank takes all bets.');render();return}const w=[];for(let i=0;i<S.n;i++)if(counts[i][sq])w.push(name(i)+' '+counts[i][sq]*2);status(sq+' wins.');render()}
 $('resRUN').onclick=()=>setResult('RUN');$('resPASS').onclick=()=>setResult('PASS');$('resNONE').onclick=()=>setResult('NO PLAY');
 function nextPlay(){if(!result)return;
   // pay out: bets leave each player's chips, winners get 2 back per chip; no play returns everything
-  if(result!=='NO PLAY')for(let i=0;i<S.n;i++)S.players[i].bank=bank(i)-counts[i].RUN-counts[i].PASS+2*counts[i][result];
+  if(result!=='NO PLAY')for(let i=0;i<S.n;i++)S.players[i].bank=bank(i)-counts[i].RUN-counts[i].PASS+2*(counts[i][result]||0);
   S.play++;save();locked=false;result=null;freshCounts();pickP=-1;status(HINT());render()}
 $('next').onclick=nextPlay;
 
