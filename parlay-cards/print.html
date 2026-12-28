@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Parlay Cards print sheets</title>
+<!-- Source for the PDFs. tools/build-pdfs.js opens it as ?what=deck|fronts|score&paper=letter|a4 -->
+<link rel="stylesheet" href="./cards.css">
+<style>
+body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
+.sheet{position:relative;width:var(--w);height:var(--h);break-after:page;overflow:hidden}
+.sheet:last-child{break-after:auto}
+.grid{position:absolute;left:calc((var(--w) - 7.5in)/2);top:calc((var(--h) - 10.5in)/2);display:grid;grid-template-columns:repeat(3,2.5in)}
+.cut{position:absolute;background:#9AA0A6}
+.note{position:absolute;font-size:6pt;color:var(--gray);white-space:nowrap;writing-mode:vertical-rl;left:.14in;top:50%;transform:translateY(-50%) rotate(180deg)}
+.score{padding:.5in;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.score h1{font:400 30pt/1 "Head";color:var(--brand);margin:0;letter-spacing:.02em}
+.score p{font-size:9pt;line-height:1.4;margin:.06in 0 .14in}
+.score table{border-collapse:collapse;width:100%;table-layout:fixed;flex:1}
+.score td,.score th{border:.75pt solid #9DB8A3;padding:0;text-align:center;font:400 11pt "Head"}
+.score th{background:var(--brand-tint);color:var(--brand);font-size:10pt}
+.score .names td{height:.95in}
+.score tr:nth-child(odd) .d{background:#F4F8F5}
+.score .tot td{height:.42in;border-top:2pt solid var(--brand);color:var(--brand)}
+</style>
+</head>
+<body>
+<script src="./cards.js"></script>
+<script>
+const q = new URLSearchParams(location.search), what = q.get('what') || 'deck', a4 = q.get('paper') === 'a4';
+const W = a4 ? '210mm' : '8.5in', H = a4 ? '297mm' : '11in';
+document.documentElement.style.cssText = `--w:${W};--h:${H}`;
+document.head.insertAdjacentHTML('beforeend', `<style>@page{size:${W} ${H};margin:0}</style>`);
+// Cut lines run the full sheet so a ruler can line up on the margins.
+const lines = [0, 1, 2, 3].map(n => `<div class="cut" style="width:.4pt;top:0;height:100%;left:calc((var(--w) - 7.5in)/2 + ${n * 2.5}in - .2pt)"></div>`
+  + `<div class="cut" style="height:.4pt;left:0;width:100%;top:calc((var(--h) - 10.5in)/2 + ${n * 3.5}in - .2pt)"></div>`).join('');
+const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${cards.join('')}</div>${cut ? lines : ''}<div class="note">${note}</div></div>`;
+const { fronts, BACK } = ParlayCards;
+let out = '';
+if (what === 'score') {
+  const cells = Array(12).fill('<td></td>').join('');
+  out = `<div class="sheet"><div class="score"><h1>PARLAY CARDS SCORE SHEET</h1>
+    <p>Write each player's name at the top of a column. After every drive, write the winning card's points in the winner's column.<br>If the Sideline wins, write the points under RIDING and add them to the next winner's score.</p>
+    <table><colgroup><col style="width:.55in"><col style="width:.7in"></colgroup>
+    <tr class="names"><th>DRIVE</th><th>RIDING</th>${cells}</tr>
+    ${Array.from({ length: 28 }, (_, i) => `<tr><td class="d">${i + 1}</td><td></td>${cells}</tr>`).join('')}
+    <tr class="tot"><td colspan="2">TOTAL</td>${cells}</tr></table></div></div>`;
+} else {
+  for (let s = 0; s < 2; s++) {
+    out += sheet(fronts.slice(s * 9, s * 9 + 9), `PARLAY CARDS  |  Sheet ${s + 1} of 2, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+    if (what === 'deck') out += sheet(Array(9).fill(BACK), `PARLAY CARDS  |  Sheet ${s + 1} of 2, backs`, false);
+  }
+}
+document.body.insertAdjacentHTML('beforeend', out);
+</script>
+</body>
+</html>
