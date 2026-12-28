@@ -3,9 +3,9 @@
 (function () {
   const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#1B7A33" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#fff" stroke-width="5" d="M48 73v18"/></svg>';
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', art: '<img src="./images/icon-td.png" alt="">' },
-    fg: { name: 'FIELD GOAL', art: POST },
-    to: { name: 'TURN OVER', art: '<img src="./images/icon-to.png" alt="">' },
+    td: { name: 'TOUCHDOWN', means: 'Result of the drive is a touchdown by the offense', art: '<img src="./images/icon-td.png" alt="">' },
+    fg: { name: 'FIELD GOAL', means: 'Result of the drive is a field goal attempt', art: POST },
+    to: { name: 'TURN OVER', means: 'Result of the drive is no touchdown for the offense and no field goal attempt', art: '<img src="./images/icon-to.png" alt="">' },
   };
   // A yellow card has one band for each result, so any green, yellow and orange card make a real parlay.
   const HOWS = [
@@ -29,7 +29,7 @@
     if (pile === 0) return `<div class="card p0"><div class="face"><div class="top h">JOKER</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
     // Every front has the same header: the name on the left and the points on the right. The plus shows that a card adds to the one above it.
     const [name, points, body] = {
-      1: () => [RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div>`],
+      1: () => [RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div><div class="means">${RESULTS[v].means}</div>`],
       2: () => ['DETAIL', '+' + DETAIL, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g]}</span></div><div class="pt">+${DETAIL}<small>POINTS</small></div></div>`).join('')],
       3: () => [v.toUpperCase(), '+' + NUMBER, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${v.toUpperCase()} ${COUNTS[g][0]}</span><span class="of">${COUNTS[g][1]}</span></div></div>`).join('')],
     }[pile]();
