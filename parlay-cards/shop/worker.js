@@ -217,7 +217,7 @@ async function page(title, body, status = 200, file = '') {
   if (file) header = header.replace(/(<a\b[^>]*\bid="download"[^>]*\bhref=")[^"]*/, (_, a) => a + file);
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B3F">
+<title>Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B3F">
 <link rel="icon" href="${SITE}favicon.ico">
 <style>
 @font-face { font-family: Head; src: url("${SITE}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
