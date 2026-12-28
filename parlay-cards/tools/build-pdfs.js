@@ -28,7 +28,7 @@ const JOBS = [
     await page.evaluate(() => document.fonts.ready);
     // Stop if any card's text no longer fits its card.
     const over = await page.evaluate(() => [
-      ...[...document.querySelectorAll('.face,.bd')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 3),
+      ...[...document.querySelectorAll('.face,.bd')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1),
       ...[...document.querySelectorAll('.big,.row,.hd')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.offsetWidth > e.parentElement.clientWidth)]
       .map(e => e.innerText.slice(0, 30)));
     if (over.length) throw new Error(`${name}: text overflows: ${over.join(' / ')}`);
