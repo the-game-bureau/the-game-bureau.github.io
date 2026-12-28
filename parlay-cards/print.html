@@ -52,8 +52,8 @@ let out = '';
 let last = '';
 if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on side 2
   const { RESULT, DETAIL, NUMBER } = ParlayCards;
-  const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 102, CW = 59, TOP = 338, RH = 21.4, DRIVES = 30, END = TOP + RH * DRIVES;
-  const cols = Array.from({ length: 12 }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
+  const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 102, CW = 118, PLAYERS = 6, TOP = 338, RH = 21.4, DRIVES = 30, END = TOP + RH * DRIVES;
+  const cols = Array.from({ length: PLAYERS }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
   const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
   const rect = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`;
   // An end zone: green with diagonal stripes, each one cut off at the edges of the zone.
@@ -61,13 +61,15 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="#FFCC00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
   const football = (y, n) => `<g transform="translate(66 ${y})"><path d="M-22 0C-13-13 13-13 22 0C13 13-13 13-22 0Z" fill="#8A4B2A"/><path d="M-14.500-6.500Q-11.500 0-14.500 6.500M14.500-6.500Q11.500 0 14.500 6.500" fill="none" stroke="#fff" stroke-width="1.600"/>${text(0, 4.8, 13.5, n, 'class="h" fill="#fff"')}</g>`;
   const jersey = (x, n) => `<g transform="translate(${x + CW / 2} 246)"><path d="M-9 0Q0 9 9 0L16 2L25 17L16 23L14 19V45H-14V19L-16 23L-25 17L-16 2Z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.500" stroke-linejoin="round"/>${text(0, 35, 22, n, 'class="h" fill="#fff"')}</g>`;
-  const plays = [['RESULT', 'EVERYONE RIGHT', RESULT], ['DETAIL', 'EVERYONE RIGHT', '+' + DETAIL], ['NUMBER', 'EVERYONE RIGHT', '+' + NUMBER], ['ALL THREE', 'PERFECT PARLAY', RESULT + DETAIL + NUMBER]];
+  // The only four scores a drive can give, since each card counts only if the one before it is right. Players circle one.
+  const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
+  const plays = [['RESULT', 'WRONG'], ['ONLY THE RESULT', 'RIGHT'], ['RESULT + DETAIL', 'RIGHT'], ['ALL THREE RIGHT', 'PERFECT PARLAY']].map((p, i) => [...p, SCORES[i]]);
   const pylon = y => rect(L - 9, y - 9, 7, 18, '#FF6B1A') + rect(R + 2, y - 9, 7, 18, '#FF6B1A');
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     ${zone(40, 108)}${post(98)}${post(752)}
     ${text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"')}${text(425, 137, 18, 'SCORE SHEET', 'class="h" fill="#FFCC00" letter-spacing="6"')}
-    ${text(425, 167, 11.5, "After every drive, write each player's points in their column.", 'fill="#16181A" font-weight="600"')}
-    ${text(425, 183, 11.5, 'Each band is 3 drives, played from one deal. After the third, shuffle and deal all the cards again.', 'fill="#16181A" font-weight="600"')}
+    ${text(425, 167, 11.5, `After every drive, circle each player's score: ${SCORES.slice(0, 3).join(', ')} or ${SCORES[3]}. Add them up at the end.`, 'fill="#16181A" font-weight="600"')}
+    ${text(425, 183, 11.5, 'Each band is 3 drives from one deal, then shuffle and deal again. More than 6 players? Print this page twice.', 'fill="#16181A" font-weight="600"')}
     ${plays.map(([a, b, n], i) => { const W = (R - L - 15) / 4, x = L + i * (W + 5); return rect(x, 194, W, 36, '#E6F0E8', 'rx="6"')
       + `<text x="${x + 10}" y="208" class="h" font-size="11" fill="${GREEN}">${a}</text><text x="${x + 10}" y="224" class="h" font-size="15" fill="#16181A">${b}</text>`
       + `<text x="${x + W - 10}" y="222" class="h" font-size="27" text-anchor="end" fill="#16181A">${n}</text>`; }).join('')}
@@ -75,7 +77,8 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     ${cols.map((x, i) => jersey(x, i + 1) + rect(x + 2, 297, CW - 4, 36, '#fff', `rx="4" stroke="${LINE}"`) + `<text x="${x + 6}" y="305" font-size="6" font-weight="600" fill="#5F656B">NAME</text>`).join('')}
     ${rows.map((y, i) => rect(L, y, R - L, RH, i % 6 < 3 ? '#E3F1E5' : '#F4FAF5')).join('')}
     ${rows.slice(1).map(y => `<path d="M${L} ${y}H${R}" stroke="${LINE}" stroke-width="1"/>`).join('')}
-    ${cols.map(x => `<path d="M${x} ${TOP}V${END}" stroke="${LINE}" stroke-width=".8"/>` + rows.slice(1).map(y => `<path d="M${x} ${y - 4}v8" stroke="${GREEN}" stroke-width="1.800"/>`).join('')).join('')}
+    ${cols.map(x => `<path d="M${x} ${TOP}V${END}" stroke="${GREEN}" stroke-width=".9"/>` + rows.slice(1).map(y => `<path d="M${x} ${y - 4}v8" stroke="${GREEN}" stroke-width="1.800"/>`).join('')).join('')}
+    ${rows.map(y => cols.map(x => SCORES.map((n, k) => text(x + CW / 2 + (k - 1.5) * 27, y + RH / 2 + 5.4, 15.5, n, 'class="h" fill="#3C4247"')).join('')).join('')).join('')}
     ${rows.map((y, i) => football(y + RH / 2, i + 1)).join('')}
     <rect x="${L}" y="${TOP}" width="${R - L}" height="${END - TOP}" fill="none" stroke="${GREEN}" stroke-width="3"/>
     ${zone(END, 1060 - END)}${pylon(TOP)}${pylon(END)}
