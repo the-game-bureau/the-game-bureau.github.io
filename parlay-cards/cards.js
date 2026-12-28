@@ -12,6 +12,12 @@
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
     { td: 'PASS', fg: 'MISS', to: 'OTHER' },
   ];
+  // An orange card has one band for each result too: the number that has to be odd or even.
+  const COUNTS = {
+    td: ['JERSEY', "SCORER'S JERSEY NUMBER"],
+    fg: ['YARDS', 'LENGTH OF THE KICK'],
+    to: ['CLOCK', 'LAST DIGIT OF THE GAME CLOCK'],
+  };
   // Points match the big number on the card's back: 1 for a green card, 2 for any yellow band, 3 for odd or even.
   // The page, the rules sheet and the score sheet all read these, so change points only here.
   const RESULT = 1, DETAIL = 2, NUMBER = 3;
@@ -25,7 +31,7 @@
     const [name, points, body] = {
       1: () => [RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div>`],
       2: () => ['DETAIL', '+' + DETAIL, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g]}</span></div><div class="pt">+${DETAIL}<small>POINTS</small></div></div>`).join('')],
-      3: () => [v.toUpperCase(), '+' + NUMBER, `<div class="bd"><div class="big h ${v}">${v === 'odd' ? '1 3 5<br>7 9' : '0 2 4<br>6 8'}</div></div>`],
+      3: () => [v.toUpperCase(), '+' + NUMBER, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${v.toUpperCase()} ${COUNTS[g][0]}</span><span class="of">${COUNTS[g][1]}</span></div></div>`).join('')],
     }[pile]();
     return `<div class="card p${pile}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${points}<small>${points === 1 ? 'POINT' : 'POINTS'}</small></span></div>${body}</div></div>`;
   };

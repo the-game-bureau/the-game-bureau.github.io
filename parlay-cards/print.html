@@ -25,12 +25,9 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .rs h2{font:400 16pt/1 "Head";color:var(--brand);margin:.08in 0 .05in;border-bottom:1.5pt solid var(--brand);padding-bottom:.03in}
 .rs h3{font:400 13pt/1.1 "Head";margin:0 0 .02in}
 .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.16in;margin-bottom:.07in}
-.trio{gap:.1in}
-.trio>div{background:var(--t);border-top:.09in solid var(--c);border-radius:.06in;padding:.06in .1in}
-.trio b{display:block;font:400 13pt/1.2 "Head"}
 .what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
 .what h3{color:var(--result)}
-.what .num{margin-top:auto}
+.odd>div{background:#FFE8DA;border-radius:.06in;padding:.08in .1in .04in}
 .play{display:grid;grid-template-columns:1fr auto;gap:.2in;align-items:center}
 .minis{--i:.215in;display:flex;gap:.09in}
 .rs ol{margin:0 0 .05in;padding-left:.2in}.rs li{margin-bottom:.04in}
@@ -87,8 +84,7 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
     ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')}</g>`)}
-    <p class="lead">Build a parlay from three cards before each drive. 2 to 12 players.</p>
-    <div class="c3 trio"><div class="p1"><b>Green: the result</b>Touchdown, Field Goal or Turn Over.</div><div class="p2"><b>Yellow: the detail</b>Use the band that matches green.</div><div class="p3"><b>Orange: odd or even</b>The last digit of the number in part 3.</div></div>
+    <p class="lead">Before each drive, build a parlay: green result, yellow detail, orange number. 2 to 12 players.</p>
     <h2>1. Get your cards</h2>
     <ol><li>Shuffle each color separately. Put the cards face down in three piles, and turn over the top card of each.</li>
     <li>On your turn, get one card of each color: take the showing card or draw. If you draw, you keep that card.</li>
@@ -97,14 +93,18 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of whoever scored the most on the last drive. If nobody scored, or players tied, the same player starts again.</p>
     <div class="play"><div><h2>2. Play the drive</h2>
     <p><b>Stack your parlay.</b> Yellow goes down first. Green covers the bands above the one that matches it, and orange covers the bands below. Read straight down.</p>
-    <p><b>Be ready in time.</b> Finish before the kick if the drive starts with a kickoff. If not, finish before the first snap.</p>
+    <p><b>Be ready in time.</b> Finish before the kickoff, or before the first snap if there isn't one.</p>
     <p><b>Score down the stack.</b> Everyone with the right Result scores ${RESULT} point. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
     <p><b>Go again.</b> Put all the cards back, shuffle each pile and build new parlays. Most points at the final whistle wins. If tied, the latest to get Number points wins.</p></div>
     <div class="minis">${[['td', 0, 'odd'], ['fg', 0, 'even'], ['to', 1, 'odd']].map(s => ParlayCards.stack(...s)).join('')}</div></div>
-    <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review. Zero is even.</p>
-    <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p><p class="num"><b>Number:</b> jersey of the player who scored, never the passer.</p></div>
-    <div><h3>Field goal</h3><p>Any field goal attempt that ends the drive.</p><p><b>Good:</b> the kick counts.</p><p><b>Miss:</b> wide, short or blocked, even if someone scores with the ball.</p><p class="num"><b>Number:</b> official kick distance in yards.</p></div>
-    <div><h3>Turn over</h3><p>No touchdown for the offense and no field goal attempt.</p><p><b>Punt:</b> even if it's returned for a touchdown.</p><p><b>Other:</b> interception, lost fumble, stop on fourth down, safety, or end of the half or game.</p><p class="num"><b>Number:</b> game clock when the last play ends.</p></div></div>
+    <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review.</p>
+    <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p></div>
+    <div><h3>Field goal</h3><p>Any field goal attempt that ends the drive.</p><p><b>Good:</b> the kick counts.</p><p><b>Miss:</b> wide, short or blocked, even if someone scores with the ball.</p></div>
+    <div><h3>Turn over</h3><p>No touchdown for the offense and no field goal attempt.</p><p><b>Punt:</b> even if returned to score.</p><p><b>Other:</b> interception, lost fumble, fourth-down stop, safety, or time runs out.</p></div></div>
+    <h2>4. Odd or even: which number?</h2><p>Only the last digit matters, and 0 is even.</p>
+    <div class="c3 odd"><div><h3>Touchdown: the jersey</h3><p>The player who scored. On a pass, that's the receiver, not the passer.</p><p><b>Example:</b> 15 throws to 88: even.</p></div>
+    <div><h3>Field goal: the kick</h3><p>The official length in yards, good or missed.</p><p><b>Example:</b> 47 yards is odd.</p></div>
+    <div><h3>Turn over: the clock</h3><p>The game clock when the last play is over.</p><p><b>Example:</b> 8:50 ends in 0: even.</p></div></div>
     <h2>Odd situations</h2>
     <div class="c2"><p><b>The defense scores:</b> Turn Over and Other.</p><p><b>Offense gets the ball right back:</b> the drive continues.</p><p><b>Fake kick:</b> a score is a Touchdown, a first down continues the drive, and a failed fake is Turn Over and Other.</p><p><b>Extra point:</b> ignore it.</p></div>
     <div class="foot">${banner(44, text(425, 31, 25, 'THEGAMEBUREAU.COM/PARLAY-CARDS', 'class="h" fill="#fff" letter-spacing="3"'))}</div>
