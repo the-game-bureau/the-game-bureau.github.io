@@ -53,9 +53,9 @@
     return `<div class="parlay">${cards.map(([pile, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ pile, v })}</div>`).join('')}</div>`;
   };
 
-  // 12 in each pile: exactly enough to build all 12 parlays once. The joker (pile 0) isn't played. It tells people where the rules are.
+  // 24 in each pile: enough for 12 players to hold 2 from each pile, or 6 players to hold 3. The joker (pile 0) isn't played. It tells people where the rules are.
   const times = (n, pile, vs) => vs.flatMap(v => Array(n).fill({ pile, v }));
-  const deck = [...times(4, 1, ['td', 'fg', 'to']), ...times(6, 2, [0, 1]), ...times(6, 3, ['odd', 'even']), { pile: 0 }];
+  const deck = [...times(8, 1, ['td', 'fg', 'to']), ...times(12, 2, [0, 1]), ...times(12, 3, ['odd', 'even']), { pile: 0 }];
 
   window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, front, back, parlay, deck };
 })();

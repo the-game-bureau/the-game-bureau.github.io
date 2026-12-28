@@ -84,18 +84,18 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
     ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')}</g>`)}
-    <p class="lead">Before each drive, build a parlay: a result, a detail and a number. 2 to 12 players.</p>
-    <h2>1. Get your cards</h2>
-    <ol><li>Sort the cards by the number on the back. Shuffle each pile, put it face down and turn over the top card.</li>
-    <li>On your turn, get one card from each pile: take the showing card or draw. If you draw, you keep that card.</li>
-    <li>When a showing card is taken, turn over the next one. If the pile is empty, take the showing card.</li></ol>
-    <p><b>Parlays each:</b> 3 with 2 or 3 players, 2 with 4 to 6 players, 1 with 7 to 12 players. Everyone builds one, then goes again.</p>
+    <p class="lead">Before each drive, build a parlay from your hand: a result, a detail and a number. 2 to 12 players.</p>
+    <h2>1. Get your hand</h2>
+    <ol><li>Sort the cards by the number on the back. Shuffle each pile and put it face down.</li>
+    <li>Deal each player 3 cards from each pile with 2 to 6 players, or 2 from each pile with 7 to 12. Keep your hand secret.</li>
+    <li>Turn over the top card of each pile (with 12 players, none are left).</li></ol>
     <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of whoever scored the most on the last drive. If nobody scored, or players tied, the same player starts again.</p>
     <div class="play"><div><h2>2. Play the drive</h2>
-    <p><b>Put it together.</b> Lay card 2 down and find the strip that's your result's color. Card 1 goes just left of it and card 3 just right, covering the other strips.</p>
-    <p><b>Be ready in time.</b> Finish before the kickoff, or before the first snap if there isn't one.</p>
-    <p><b>Score left to right.</b> Everyone with the right Result scores ${RESULT} point. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
-    <p><b>Go again.</b> Put all the cards back, shuffle each pile and build new parlays. Most points at the final whistle wins. If tied, the latest to get Number points wins.</p></div>
+    <p><b>Play one parlay.</b> On your turn, lay a 1, a 2 and a 3 from your hand face up. Lay card 2 down and find the strip that's your result's color. Card 1 goes just left of it and card 3 just right, covering the other strips.</p>
+    <p><b>Be on time.</b> Finish before the kickoff, or the first snap if there isn't one.</p>
+    <p><b>Score left to right.</b> Everyone with the right Result scores ${RESULT} point. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: whoever played that parlay first.</p>
+    <p><b>Fill your hand.</b> In the same order, get one new card from each pile: take the showing card, then turn over the next, or draw and keep what you draw. If a pile runs out, shuffle its played cards.</p>
+    <p><b>Go again.</b> Keep the cards you didn't play. Most points at the final whistle wins. If tied, the latest to get Number points wins.</p></div>
     <div class="minis">${[['td', 0, 'odd'], ['fg', 1, 'even']].map(s => ParlayCards.parlay(...s)).join('')}</div></div>
     <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review.</p>
     <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p></div>
@@ -111,13 +111,14 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   </div></div>`;
   last = rules + score;
 }
-// Each row of three is one color, so the backs still line up after a long-edge flip.
-for (let s = 0; s < deck.length / 9; s++) {
+// Each row of three is from one pile, so the backs still line up after a long-edge flip.
+const SHEETS = Math.ceil(deck.length / 9);
+for (let s = 0; s < SHEETS; s++) {
   const nine = deck.slice(s * 9, s * 9 + 9);
   // The joker is alone on the last sheet. The middle column keeps its back behind it.
   const gap = nine.length === 1 ? ['<div></div>'] : [];
-  out += sheet([...gap, ...nine.map(front)], `PARLAY CARDS  |  Sheet ${s + 1} of 5, fronts  |  Print at actual size  |  Cut on gray lines`, true);
-  if (what === 'deck') out += sheet([...gap, ...nine.map(c => back(c.pile))], `PARLAY CARDS  |  Sheet ${s + 1} of 5, backs`, false);
+  out += sheet([...gap, ...nine.map(front)], `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+  if (what === 'deck') out += sheet([...gap, ...nine.map(c => back(c.pile))], `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, backs`, false);
 }
 document.body.insertAdjacentHTML('beforeend', out + last);
 </script>
