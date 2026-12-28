@@ -21,11 +21,11 @@
 
   const front = ({ pile, v }) => {
     if (pile === 0) return `<div class="card p0"><div class="face"><div class="top h">JOKER</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
-    // Every front has the same header: the name on the left and the points on the right.
+    // Every front has the same header: the name on the left and the points on the right. The plus shows that a card adds to the one above it.
     const [name, points, body] = {
       1: () => [RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div>`],
-      2: () => ['DETAIL', DETAIL, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g]}</span></div><div class="pt">${DETAIL}<small>POINTS</small></div></div>`).join('')],
-      3: () => [v.toUpperCase(), NUMBER, `<div class="bd"><div class="big h ${v}">${v === 'odd' ? '1 3 5<br>7 9' : '0 2 4<br>6 8'}</div></div>`],
+      2: () => ['DETAIL', '+' + DETAIL, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g]}</span></div><div class="pt">+${DETAIL}<small>POINTS</small></div></div>`).join('')],
+      3: () => [v.toUpperCase(), '+' + NUMBER, `<div class="bd"><div class="big h ${v}">${v === 'odd' ? '1 3 5<br>7 9' : '0 2 4<br>6 8'}</div></div>`],
     }[pile]();
     return `<div class="card p${pile}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${points}<small>${points === 1 ? 'POINT' : 'POINTS'}</small></span></div>${body}</div></div>`;
   };
