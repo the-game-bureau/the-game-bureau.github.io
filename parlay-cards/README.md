@@ -24,5 +24,5 @@ A parlay scores only if all three cards are right. It scores its green points pl
 - `index.html`: instructions and downloads.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs and `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
-- `pdf/parlay-cards-rules-and-score-sheet.pdf`: side 1 is a short version of the rules in `index.html`, side 2 is the score sheet. The text is in `print.html`, so change both when a rule changes.
+- `pdf/parlay-cards.pdf`: the only download on the page. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. Its README explains the points on the yellow cards.
