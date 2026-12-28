@@ -21,7 +21,7 @@ Two files on thegamebureau.com can change without touching the shop (allow 5 min
 - `parlay-cards/header.html`: the header on every shop page. One `<style>` and one `<header>`.
 - `parlay-cards/download.html`: everything in the white box on the download page, printing tips included. The placeholders it uses are explained at the top of the file, and its button must keep `href="{{pdf}}"`.
 
-Both use full `https://` addresses and no scripts. If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing either file.
+Both use full `https://` addresses, no scripts and no email addresses (Cloudflare adds a script to a page that has one). If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing either file.
 
 ## The PDF stays off the site
 

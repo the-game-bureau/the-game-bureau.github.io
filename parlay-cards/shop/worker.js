@@ -166,7 +166,7 @@ async function downloadPage(env, id) {
   if (!order) return notFound(env);
   const pdf = `/d/${order.id}/pdf`;
   const test = order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>';
-  const body = shared('download.html').then((html) => test + fill(html || SIMPLE, { pdf, email: esc(order.email), contact: esc(contact(env)) }));
+  const body = shared('download.html').then((html) => test + fill(html || SIMPLE, { pdf, email: esc(order.email), contact: mailto(env) }));
   return page('', body, 200, pdf);
 }
 
@@ -181,7 +181,7 @@ const SIMPLE = `<h1>Your cards are ready</h1>
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
 <ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
 <p><a href="${SITE}">How to play</a></p>
-<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to <a href="mailto:{{contact}}">{{contact}}</a>.</p>`;
+<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to {{contact}}.</p>`;
 
 async function download(env, req, id) {
   const { order } = await findOrder(env, id);
