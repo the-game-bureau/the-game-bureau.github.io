@@ -1,4 +1,4 @@
-// Builds the free Parlay Cards PDFs in parlay-cards/pdf/ from print.html.
+// Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html.
 //   parlay-cards.pdf              the one download: 54 cards and a rules card, Letter, fronts and backs, then the
 //                                 rules and the score sheet on two sides of the last sheet (16 pages, flip on long edge)
 //   parlay-cards-fronts-only.pdf  54 cards and a rules card, Letter, no backs (7 pages, not linked)
