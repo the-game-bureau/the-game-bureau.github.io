@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Parlay Cards print sheets</title>
-<!-- Source for the PDFs. tools/build-pdfs.js opens it as ?what=deck|fronts|score&paper=letter|a4 -->
+<!-- Source for the PDFs. tools/build-pdfs.js opens it as ?what=deck|fronts|rules&paper=letter|a4 -->
 <link rel="stylesheet" href="./cards.css">
 <style>
 body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
@@ -17,6 +17,22 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .field{display:block;width:var(--w);height:var(--h)}
 .field text{font-family:Inter,sans-serif}
 .field .h{font-family:"Head"}
+.rs{padding:.4in;height:100%;box-sizing:border-box;display:flex;flex-direction:column;font-size:9.3pt;line-height:1.3}
+.ban{display:block;width:100%;flex:none}
+.ban .h{font-family:"Head"} .ban text{font-family:Inter,sans-serif}
+.rs p{margin:0 0 .05in}
+.rs .lead{font-size:11.5pt;font-weight:650;text-align:center;margin:.1in 0}
+.rs h2{font:400 16pt/1 "Head";color:var(--brand);margin:.08in 0 .05in;border-bottom:1.5pt solid var(--brand);padding-bottom:.03in}
+.rs h3{font:400 13pt/1.1 "Head";margin:0 0 .02in}
+.c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.16in;margin-bottom:.07in}
+.trio{gap:.1in}
+.trio>div{background:var(--t);border-top:.09in solid var(--c);border-radius:.06in;padding:.06in .1in}
+.trio b{display:block;font:400 13pt/1.2 "Head"}
+.what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
+.what h3{color:var(--result)}
+.what .num{margin-top:auto}
+.c2{display:grid;grid-template-columns:1fr 1fr;column-gap:.2in}
+.foot{margin-top:auto}
 </style>
 </head>
 <body>
@@ -32,7 +48,7 @@ const lines = [0, 1, 2, 3].map(n => `<div class="cut" style="width:.4pt;top:0;he
 const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${cards.join('')}</div>${cut ? lines : ''}<div class="note">${note}</div></div>`;
 const { deck, front, back } = ParlayCards;
 let out = '';
-if (what === 'score') {
+if (what === 'rules') { // side 1 is the rules, side 2 is the score sheet
   const { RESULTS, HOWS } = ParlayCards;
   const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 150, CW = 55, TOP = 338, RH = 23, DRIVES = 28, END = TOP + RH * DRIVES;
   const cols = Array.from({ length: 12 }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
@@ -45,7 +61,7 @@ if (what === 'score') {
   const jersey = (x, n) => `<g transform="translate(${x + CW / 2} 246)"><path d="M-9 0Q0 9 9 0L16 2L25 17L16 23L14 19V45H-14V19L-16 23L-25 17L-16 2Z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.500" stroke-linejoin="round"/>${text(0, 35, 22, n, 'class="h" fill="#fff"')}</g>`;
   const plays = Object.keys(RESULTS).flatMap(g => HOWS.map(w => [RESULTS[g].name, w[g][0], RESULTS[g].points + w[g][1]]));
   const pylon = y => rect(L - 9, y - 9, 7, 18, '#FF6B1A') + rect(R + 2, y - 9, 7, 18, '#FF6B1A');
-  out = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
+  const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     ${zone(40, 108)}${post(98)}${post(752)}
     ${text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"')}${text(425, 137, 18, 'SCORE SHEET', 'class="h" fill="#FFCC00" letter-spacing="6"')}
     ${text(425, 167, 11.5, "After every drive, write the winning parlay's points in the winner's column.", 'fill="#16181A" font-weight="600"')}
@@ -64,12 +80,38 @@ if (what === 'score') {
     ${text(95, END + 32, 21, 'FINAL', 'class="h" fill="#fff" letter-spacing="1"')}${text(95, END + 54, 21, 'SCORE', 'class="h" fill="#fff" letter-spacing="1"')}
     ${cols.map(x => rect(x + 3, END + 10, CW - 6, 1060 - END - 20, '#fff', 'rx="5"')).join('')}
   </svg></div>`;
+  const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
+  const lift = s => `<g transform="translate(0 -40)">${s}</g>`;
+  const rules = `<div class="sheet"><div class="rs">
+    ${banner(108, lift(post(98) + post(752) + text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 137, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')))}
+    <p class="lead">Build a parlay from three cards before each drive. If all three come true, you score. 2 to 12 players.</p>
+    <div class="c3 trio"><div class="p1"><b>Green: the result</b>Touchdown, Field Goal or Turn Over. It sets which line and number you use.</div><div class="p2"><b>Yellow: how it happens</b>Read only the line that matches your green card.</div><div class="p3"><b>Orange: odd or even</b>The last digit of the number for that result.</div></div>
+    <h2>1. Get your cards: agree on one way before the game</h2>
+    <div class="c3"><div><h3>Pick</h3>Spread all the cards face up. On your turn, take one of each color. You can't build a parlay that someone already has.</div><div><h3>Turn-up</h3>Stack each color face down and turn up its top card. For each color, take the face-up card or draw. You keep what you draw. Replace a face-up card when it's taken.</div><div><h3>Draw</h3>Shuffle each color and stack it face down. On your turn, draw one card from each pile.</div></div>
+    <p><b>Parlays each:</b> 3 with 2 or 3 players, 2 with 4 to 6 players, 1 with 7 to 12 players. Build one at a time around the table.</p>
+    <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of the last winner, so the winner goes last. If nobody won, or two players tied, the same player starts again.</p>
+    <h2>2. Play the drive</h2>
+    <p><b>Be ready in time.</b> Finish before the kick if the drive starts with a kickoff. If not, finish before the first snap.</p>
+    <p><b>Score.</b> If all three cards are right, add your green and yellow points. If any card is wrong, you score nothing. If two players hold the winning parlay, both score full points.</p>
+    <p><b>If nobody has it,</b> the points ride. The next winner adds them.</p>
+    <p><b>Go again.</b> Put all the cards back and build new parlays. The most points at the final whistle wins. If there's a tie, the tied player who won a drive most recently wins.</p>
+    <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review. Zero is even.</p>
+    <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p><p class="num"><b>Number:</b> jersey of the player who scored, never the passer.</p></div>
+    <div><h3>Field goal</h3><p>Any field goal attempt that ends the drive.</p><p><b>Good:</b> the kick counts.</p><p><b>Miss:</b> wide, short or blocked, even if someone scores with the ball.</p><p class="num"><b>Number:</b> official kick distance in yards.</p></div>
+    <div><h3>Turn over</h3><p>No touchdown for the offense and no field goal attempt.</p><p><b>Punt:</b> even if it's returned for a touchdown.</p><p><b>Other:</b> interception, lost fumble, stop on fourth down, safety, or end of the half or game.</p><p class="num"><b>Number:</b> game clock when the last play ends.</p></div></div>
+    <h2>Odd situations</h2>
+    <div class="c2"><p><b>The defense scores:</b> Turn Over and Other.</p><p><b>Offense gets the ball right back:</b> the drive continues.</p><p><b>Fake kick:</b> a score is a Touchdown, a first down continues the drive, and a failed fake is Turn Over and Other.</p><p><b>Extra point:</b> ignore it.</p></div>
+    <div class="foot">${banner(44, text(425, 31, 25, 'THEGAMEBUREAU.COM/PARLAY-CARDS', 'class="h" fill="#fff" letter-spacing="3"'))}</div>
+  </div></div>`;
+  out = rules + score;
 } else {
   // Each row of three is one color, so the backs still line up after a long-edge flip.
-  for (let s = 0; s < 4; s++) {
+  for (let s = 0; s < deck.length / 9; s++) {
     const nine = deck.slice(s * 9, s * 9 + 9);
-    out += sheet(nine.map(front), `PARLAY CARDS  |  Sheet ${s + 1} of 4, fronts  |  Print at actual size  |  Cut on gray lines`, true);
-    if (what === 'deck') out += sheet(nine.map(c => back(c.pile)), `PARLAY CARDS  |  Sheet ${s + 1} of 4, backs`, false);
+    // The joker is alone on the last sheet. The middle column keeps its back behind it.
+    const gap = nine.length === 1 ? ['<div></div>'] : [];
+    out += sheet([...gap, ...nine.map(front)], `PARLAY CARDS  |  Sheet ${s + 1} of 5, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+    if (what === 'deck') out += sheet([...gap, ...nine.map(c => back(c.pile))], `PARLAY CARDS  |  Sheet ${s + 1} of 5, backs`, false);
   }
 }
 document.body.insertAdjacentHTML('beforeend', out);
