@@ -1,24 +1,21 @@
-/* The Parlay Cards deck: three piles, one for each part of a parlay.
+/* The Parlay Cards deck: three piles, one for each part of a parlay. Colors go by result, on every card:
+   Touchdown is green (c-td), Field Goal is yellow (c-fg) and Turn Over is orange (c-to). Black goes with all three.
    index.html and print.html both draw their cards from here. */
 (function () {
-  const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#1B7A33" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#fff" stroke-width="5" d="M48 73v18"/></svg>';
+  const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#D39B00" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#fff" stroke-width="5" d="M48 73v18"/></svg>';
   const RESULTS = {
     td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img src="./images/icon-td.png" alt="">' },
     fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: POST },
-    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/icon-to.png" alt="">' },
+    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/icon-to-orange.png" alt="">' },
   };
-  // A yellow card has one band for each result, so any green, yellow and orange card make a real parlay.
+  // A DETAIL card has one strip for each result, so any three cards from the three piles make a real parlay.
   const HOWS = [
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
     { td: 'PASS', fg: 'MISS', to: 'OTHER' },
   ];
-  // An orange card has one band for each result too: the number that has to be odd or even.
-  const COUNTS = {
-    td: ['JERSEY', "SCORER'S JERSEY NUMBER"],
-    fg: ['YARDS', 'LENGTH OF THE KICK'],
-    to: ['CLOCK', 'LAST DIGIT OF THE GAME CLOCK'],
-  };
-  // Points match the big number on the card's back: 1 for a green card, 2 for any yellow band, 3 for odd or even.
+  // Each strip also says which number card 3 is about.
+  const COUNTS = { td: 'JERSEY', fg: 'YARDS', to: 'CLOCK' };
+  // Points match the big number on the card's back: 1 for a result, 2 for any detail, 3 for odd or even.
   // The page, the rules sheet and the score sheet all read these, so change points only here.
   const RESULT = 1, DETAIL = 2, NUMBER = 3;
   // Links to https://thegamebureau.com/parlay-cards/
@@ -27,32 +24,35 @@
 
   const front = ({ pile, v }) => {
     if (pile === 0) return `<div class="card p0"><div class="face"><div class="top h">JOKER</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
-    // Every front has the same header: the name on the left and the points on the right. The plus shows that a card adds to the one above it.
-    const [name, points, body] = {
-      1: () => [RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div><div class="means">${RESULT} ${RESULT === 1 ? "point" : "points"} if result of drive is ${RESULTS[v].means}</div>`],
-      2: () => ['DETAIL', '+' + DETAIL, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g]}</span></div><div class="pt">+${DETAIL}<small>POINTS</small></div></div>`).join('')],
-      3: () => [v.toUpperCase(), '+' + NUMBER, Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${v.toUpperCase()} ${COUNTS[g][0]}</span><span class="of">${COUNTS[g][1]}</span></div></div>`).join('')],
-    }[pile]();
-    return `<div class="card p${pile}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${points}<small>${points === 1 ? 'POINT' : 'POINTS'}</small></span></div>${body}</div></div>`;
+    const worth = n => `${n}<small>${n === 1 ? 'POINT' : 'POINTS'}</small>`;
+    if (pile === 2) {
+      const arrow = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg>';
+      return `<div class="card f2"><div class="face">${Object.keys(RESULTS).map(g => `<div class="strip c-${g}"><div class="hd h"><span class="how">${HOWS[v][g]}</span><span class="pt">${worth('+' + DETAIL)}</span></div><div class="ic">${RESULTS[g].art}</div><div class="is h"><span>${COUNTS[g]}</span><span>IS</span>${arrow}</div></div>`).join('')}</div></div>`;
+    }
+    // The other two have a header with the name on the left and the points on the right. The plus shows that a card adds to the one before it.
+    const [color, name, points, body] = pile === 1
+      ? [v, RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div><div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is ${RESULTS[v].means}</div>`]
+      : ['no', v.toUpperCase(), '+' + NUMBER, `<div class="dg h">${v === 'odd' ? '1 3 5<br>7 9' : '0 2 4<br>6 8'}</div><div class="last">LAST DIGIT</div>`];
+    return `<div class="card f${pile} c-${color}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
-  // The top third is the pile's own color and number, and the bottom third is the same upside down.
+  // The backs are black so they don't look like a result. The top third has the pile's number, and the bottom third is the same upside down.
   // The middle is the same on every card: the logo (green, yellow and orange cards) between two PARLAY CARDS lines.
   const back = pile => {
     const half = flip => `<div class="half${flip}"><div class="own h">${pile ? `<span class="n">${pile}</span><span class="w">${PILES[pile]}</span>` : '<span class="j">JOKER</span>'}</div><div class="t h">PARLAY CARDS</div></div>`;
-    return `<div class="card back p${pile}"><div class="face">${half('')}<div class="sq"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>${half(' flip')}</div></div>`;
+    return `<div class="card back ${pile ? 'c-no' : 'p0'}"><div class="face">${half('')}<div class="sq"><i class="c-td"></i><i class="c-fg"></i><i class="c-to"></i></div>${half(' flip')}</div></div>`;
   };
 
-  // A finished parlay: the green and orange cards lie on the yellow one, so only the band for the result shows.
-  // In inches: the yellow card's bands start at HEAD, below its header, and each is BAND tall (see cards.css).
-  const HEAD = .835, BAND = .8367;
-  const stack = (g, how, number) => {
-    const cards = [[2, how, 3.5 - HEAD - BAND * Object.keys(RESULTS).indexOf(g)], [1, g, 0], [3, number, 3.5 + BAND]];
-    return `<div class="stack">${cards.map(([pile, v, top]) => `<div style="top:calc(${top.toFixed(4)}*var(--i))">${front({ pile, v })}</div>`).join('')}</div>`;
+  // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
+  // Each strip shows a third of card 2, so it is 2.5 / 3 inches wide (see .f2 in cards.css).
+  const STRIP = 2.5 / 3;
+  const parlay = (g, how, number) => {
+    const cards = [[2, how, 2.5 - STRIP * Object.keys(RESULTS).indexOf(g)], [1, g, 0], [3, number, 2.5 + STRIP]];
+    return `<div class="parlay">${cards.map(([pile, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ pile, v })}</div>`).join('')}</div>`;
   };
 
-  // 12 of each color: exactly enough to build all 12 parlays once. The joker (pile 0) isn't played. It tells people where the rules are.
+  // 12 in each pile: exactly enough to build all 12 parlays once. The joker (pile 0) isn't played. It tells people where the rules are.
   const times = (n, pile, vs) => vs.flatMap(v => Array(n).fill({ pile, v }));
   const deck = [...times(4, 1, ['td', 'fg', 'to']), ...times(6, 2, [0, 1]), ...times(6, 3, ['odd', 'even']), { pile: 0 }];
 
-  window.ParlayCards = { RESULTS, HOWS, RESULT, DETAIL, NUMBER, front, back, stack, deck };
+  window.ParlayCards = { RESULTS, HOWS, RESULT, DETAIL, NUMBER, front, back, parlay, deck };
 })();

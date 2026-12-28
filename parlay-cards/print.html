@@ -26,10 +26,10 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .rs h3{font:400 13pt/1.1 "Head";margin:0 0 .02in}
 .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.16in;margin-bottom:.07in}
 .what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
-.what h3{color:var(--result)}
+.what>div:nth-child(1),.odd>div:nth-child(1){background:#E3F6E5}.what>div:nth-child(2),.odd>div:nth-child(2){background:#FFF6CC}.what>div:nth-child(3),.odd>div:nth-child(3){background:#FFE8DA}
 .odd>div{background:#FFE8DA;border-radius:.06in;padding:.08in .1in .04in}
 .play{display:grid;grid-template-columns:1fr auto;gap:.2in;align-items:center}
-.minis{--i:.215in;display:flex;gap:.09in}
+.minis{--i:.255in;display:flex;flex-direction:column;gap:.08in}
 .rs ol{margin:0 0 .05in;padding-left:.2in}.rs li{margin-bottom:.04in}
 .c2{display:grid;grid-template-columns:1fr 1fr;column-gap:.2in}
 .foot{margin-top:auto}
@@ -84,19 +84,19 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
     ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')}</g>`)}
-    <p class="lead">Before each drive, build a parlay: green result, yellow detail, orange number. 2 to 12 players.</p>
+    <p class="lead">Before each drive, build a parlay: a result, a detail and a number. 2 to 12 players.</p>
     <h2>1. Get your cards</h2>
-    <ol><li>Shuffle each color separately. Put the cards face down in three piles, and turn over the top card of each.</li>
-    <li>On your turn, get one card of each color: take the showing card or draw. If you draw, you keep that card.</li>
+    <ol><li>Sort the cards by the number on the back. Shuffle each pile, put it face down and turn over the top card.</li>
+    <li>On your turn, get one card from each pile: take the showing card or draw. If you draw, you keep that card.</li>
     <li>When a showing card is taken, turn over the next one. If the pile is empty, take the showing card.</li></ol>
     <p><b>Parlays each:</b> 3 with 2 or 3 players, 2 with 4 to 6 players, 1 with 7 to 12 players. Everyone builds one, then goes again.</p>
     <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of whoever scored the most on the last drive. If nobody scored, or players tied, the same player starts again.</p>
     <div class="play"><div><h2>2. Play the drive</h2>
-    <p><b>Stack your parlay.</b> Yellow goes down first. Green covers the bands above the one that matches it, and orange covers the bands below. Read straight down.</p>
+    <p><b>Put it together.</b> Lay card 2 down and find the strip that's your result's color. Card 1 goes just left of it and card 3 just right, covering the other strips.</p>
     <p><b>Be ready in time.</b> Finish before the kickoff, or before the first snap if there isn't one.</p>
-    <p><b>Score down the stack.</b> Everyone with the right Result scores ${RESULT} point. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
+    <p><b>Score left to right.</b> Everyone with the right Result scores ${RESULT} point. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
     <p><b>Go again.</b> Put all the cards back, shuffle each pile and build new parlays. Most points at the final whistle wins. If tied, the latest to get Number points wins.</p></div>
-    <div class="minis">${[['td', 0, 'odd'], ['fg', 0, 'even'], ['to', 1, 'odd']].map(s => ParlayCards.stack(...s)).join('')}</div></div>
+    <div class="minis">${[['td', 0, 'odd'], ['fg', 1, 'even']].map(s => ParlayCards.parlay(...s)).join('')}</div></div>
     <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review.</p>
     <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p></div>
     <div><h3>Field goal</h3><p>Any field goal attempt that ends the drive.</p><p><b>Good:</b> the kick counts.</p><p><b>Miss:</b> wide, short or blocked, even if someone scores with the ball.</p></div>
