@@ -1,0 +1,243 @@
+// Parlay Cards shop: checkout, download page and email (Cloudflare Worker). Same idea as the Oswald's Diary shop.
+//
+//   GET  /buy               starts a Stripe checkout for the download
+//   GET  /thanks            where Stripe sends the buyer after paying; opens their download page and emails the link
+//   GET  /d/<session>       the buyer's download page (the link in the email)
+//   GET  /d/<session>/pdf   the file
+//   POST /stripe            Stripe webhook: emails the link even if the buyer closes the browser right after paying
+//   GET  /status            which settings are in place (no values)
+//
+// There is no database. The buyer's link holds their Stripe Checkout Session id, which can't be guessed, and every
+// visit asks Stripe whether that session is one of ours and paid.
+//
+// Settings on the Worker, never in this repo (README.md has the steps):
+//   Binding  FILES                   R2 bucket parlay-cards-files (private): parlay-cards.pdf and TEST-parlay-cards.pdf
+//   Secret   STRIPE_KEY              restricted key with Checkout Sessions: Write
+//   Secret   STRIPE_WEBHOOK_SECRET   whsec_...
+//   Secret   RESEND_KEY              re_...
+//   Variable MAIL_FROM, CONTACT      optional, defaults below
+//
+// While STRIPE_KEY is a test key, anyone could "pay" with Stripe's public test card, so test orders only ever get the
+// stand-in file (TEST-...).
+
+// Everything the shop sells. Delivery only looks at `file`, so the printed deck can be added here later
+// with its own price and shipping, and its buyers get the same download page and email.
+const PRODUCTS = {
+  'parlay-cards-download': {
+    price: 199, // cents; also shown on the Parlay Cards page
+    name: 'Parlay Cards (PDF download)',
+    about: 'The 54 cards, the rules and the score sheet, to print and cut out.',
+    file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
+  },
+};
+const DOWNLOAD = 'parlay-cards-download';
+const SITE = 'https://thegamebureau.com/parlay-cards/';
+const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
+const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
+
+const contact = (env) => env.CONTACT || 'gifts@thegamebureau.com';
+const isLive = (env) => /^(sk|rk)_live_/.test(env.STRIPE_KEY || '');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const dollars = (cents) => '$' + (cents / 100).toFixed(2);
+
+// ---------- Stripe ----------
+
+async function stripe(env, method, path, params) {
+  const r = await fetch('https://api.stripe.com/v1/' + path, {
+    method,
+    headers: { authorization: `Bearer ${env.STRIPE_KEY}`, 'content-type': 'application/x-www-form-urlencoded' },
+    body: params ? new URLSearchParams(params).toString() : undefined,
+  });
+  const o = await r.json();
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`stripe ${r.status}: ${(o.error && o.error.message) || ''}`.slice(0, 300));
+  return o;
+}
+
+async function buy(env, origin) {
+  if (!env.STRIPE_KEY) return page('Not on sale yet', `<p>The download isn&rsquo;t on sale yet.</p><p><a href="${SITE}">Back to Parlay Cards</a></p>`, 503);
+  const p = PRODUCTS[DOWNLOAD];
+  const session = await stripe(env, 'POST', 'checkout/sessions', {
+    mode: 'payment',
+    success_url: origin + '/thanks?session_id={CHECKOUT_SESSION_ID}',
+    cancel_url: SITE,
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(p.price),
+    'line_items[0][price_data][product_data][name]': p.name,
+    'line_items[0][price_data][product_data][description]': p.about,
+    'metadata[product]': DOWNLOAD,
+    'payment_intent_data[description]': p.name,
+    'payment_intent_data[metadata][product]': DOWNLOAD,
+    'custom_text[submit][message]': 'You can download the cards right after you pay. We\'ll email you the link too.',
+  });
+  return new Response(null, { status: 303, headers: { location: session.url, 'cache-control': 'no-store' } });
+}
+
+// Looks a session up at Stripe. Returns { order } once it is paid and ours, { pending: true } while the money is
+// still on its way, or {} for anything else.
+async function findOrder(env, id) {
+  if (!SESSION.test(id) || id.startsWith('cs_live_') !== isLive(env)) return {};
+  const s = await stripe(env, 'GET', 'checkout/sessions/' + id);
+  const product = s && s.metadata && Object.hasOwn(PRODUCTS, s.metadata.product) && PRODUCTS[s.metadata.product];
+  if (!product || s.status !== 'complete') return {};
+  if (s.payment_status !== 'paid') return { pending: true };
+  return { order: { id: s.id, product, live: s.livemode, created: s.created, email: (s.customer_details && s.customer_details.email) || '' } };
+}
+
+async function thanks(env, ctx, origin, id) {
+  let found;
+  try { found = await findOrder(env, id); } catch (e) {
+    console.error('thanks', e.message);
+    return page('One moment', `<p>We couldn&rsquo;t open your download page just now. If you paid, we&rsquo;ll email you the link.</p><p>You can also reload this page. If nothing arrives, write to ${mailto(env)}.</p>`, 502);
+  }
+  if (found.pending) return page('Payment on its way', '<p>Your payment hasn&rsquo;t cleared yet. We&rsquo;ll email your download link as soon as it does.</p>');
+  if (!found.order) return notFound(env);
+  // Coming back to this address days later must not send the email again.
+  if (Date.now() / 1000 - found.order.created < RESEND_WINDOW) {
+    ctx.waitUntil(sendEmail(env, origin, found.order).catch((e) => console.error('email', e.message))); // the webhook tries again
+  }
+  return new Response(null, { status: 303, headers: { location: `${origin}/d/${found.order.id}`, 'cache-control': 'no-store' } });
+}
+
+async function hmacHex(secret, text) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const d = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function webhook(env, req, origin) {
+  const body = await req.text();
+  const parts = (req.headers.get('stripe-signature') || '').split(',').map((x) => x.trim().split('='));
+  const t = (parts.find((x) => x[0] === 't') || [])[1] || '';
+  if (!env.STRIPE_WEBHOOK_SECRET || !(Math.abs(Date.now() / 1000 - Number(t)) <= 300)) return new Response('bad signature', { status: 400 });
+  const want = await hmacHex(env.STRIPE_WEBHOOK_SECRET, `${t}.${body}`);
+  if (!parts.some((x) => x[0] === 'v1' && same(x[1] || '', want))) return new Response('bad signature', { status: 400 });
+
+  const event = JSON.parse(body);
+  // Any error below becomes a 500, and Stripe sends the event again later.
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+    const { order } = await findOrder(env, event.data.object.id); // the account sells other things too; those are skipped
+    if (order) await sendEmail(env, origin, order);
+  }
+  return new Response('ok');
+}
+
+// ---------- email ----------
+
+// The key makes Resend drop a repeat, so the webhook and the thank-you page can both ask for the same email.
+async function sendEmail(env, origin, order) {
+  if (!order.email) throw new Error('no email address on ' + order.id);
+  const link = `${origin}/d/${order.id}`;
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': 'parlay-cards-' + order.id },
+    body: JSON.stringify({
+      from: env.MAIL_FROM || 'Parlay Cards <gifts@thegamebureau.com>',
+      to: [order.email],
+      reply_to: contact(env),
+      subject: (order.live ? '' : 'TEST: ') + 'Your Parlay Cards download',
+      text: [`Thank you for buying Parlay Cards. Your PDF is ready to download here:`, link,
+        'It has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.',
+        'Keep this email so you can download the cards again.', `Rules and printing tips: ${SITE}`, `Questions: ${contact(env)}`].join('\n\n'),
+      html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#16181A;max-width:560px">
+<h1 style="font-size:24px;margin:0 0 14px">Your Parlay Cards are ready</h1>
+<p>Thank you for buying Parlay Cards.</p>
+<p style="margin:22px 0"><a href="${esc(link)}" style="background:#FFCC00;color:#16181A;border:2px solid #16181A;border-radius:6px;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Download the cards</a></p>
+<p>The PDF has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.</p>
+<p>Keep this email so you can download the cards again.</p>
+<p><a href="${SITE}">Rules and printing tips</a><br>Questions: ${mailto(env)}</p></div>`,
+    }),
+  });
+  if (!r.ok) throw new Error(`email ${r.status}: ${(await r.text()).slice(0, 200)}`);
+}
+
+// ---------- download ----------
+
+async function downloadPage(env, id) {
+  const { order, pending } = await findOrder(env, id);
+  if (pending) return page('Payment on its way', '<p>Your payment hasn&rsquo;t cleared yet. We&rsquo;ll email your download link as soon as it does.</p>');
+  if (!order) return notFound(env);
+  return page('Your cards are ready', `${order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>'}
+<p>Thank you for buying Parlay Cards.${order.email ? ` We&rsquo;re also emailing this link to <strong>${esc(order.email)}</strong>.` : ''}</p>
+<p><a class="button" href="/d/${order.id}/pdf">DOWNLOAD THE CARDS</a></p>
+<p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
+<ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
+<p><a href="${SITE}">How to play</a></p>
+<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to ${mailto(env)}.</p>`);
+}
+
+async function download(env, req, id) {
+  const { order } = await findOrder(env, id);
+  if (!order) return notFound(env);
+  const f = order.product.file;
+  const file = await env.FILES.get((order.live ? '' : 'TEST-') + f.key);
+  if (!file) {
+    console.error('missing file', f.key);
+    return page('File not ready', `<p>That file isn&rsquo;t available right now. Write to ${mailto(env)} and we&rsquo;ll send it to you.</p>`, 503);
+  }
+  if (req.method === 'HEAD') await file.body.cancel();
+  return new Response(req.method === 'HEAD' ? null : file.body, {
+    headers: { 'content-type': f.type, 'content-length': String(file.size), 'content-disposition': `attachment; filename="${f.name}"`, ...PRIVATE },
+  });
+}
+
+// ---------- pages ----------
+
+const PRIVATE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
+const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
+const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
+
+function page(title, body, status = 200) {
+  return new Response(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} | Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B3F">
+<link rel="icon" href="${SITE}favicon.ico">
+<style>
+@font-face { font-family: Head; src: url("${SITE}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 40px 20px; background: repeating-linear-gradient(135deg, #2F6B3F 0 34px, #38784A 34px 68px); color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
+main { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 28px; }
+.logo { display: block; height: 56px; margin: 0 auto 12px; }
+h1 { font: 700 2.5rem/1.05 Head, Impact, sans-serif; text-align: center; margin: 0 0 18px; }
+a { color: #2F6B3F; }
+.button { display: block; padding: 18px; border: 2px solid #16181A; border-radius: 8px; background: #FFCC00; color: #16181A; font: 700 1.6rem/1.1 Head, Impact, sans-serif; text-align: center; text-decoration: none; }
+.button:hover { background: #ffd633; }
+:focus-visible { outline: 3px solid #1F3BB3; outline-offset: 3px; }
+li { margin: .3rem 0; }
+.sorry { text-align: center; font-weight: 700; }
+.small { font-size: 1rem; }
+.test { font-weight: 700; color: #a33c00; }
+</style></head><body><main><a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a><h1>${title}</h1>${body}</main></body></html>`,
+  { status, headers: { 'content-type': 'text/html; charset=utf-8', ...PRIVATE } });
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    const get = req.method === 'GET' || req.method === 'HEAD';
+    try {
+      if (path === '/' && get) return Response.redirect(SITE, 302);
+      if (path === '/buy' && req.method === 'GET') return await buy(env, url.origin);
+      if (path === '/thanks' && req.method === 'GET') return await thanks(env, ctx, url.origin, url.searchParams.get('session_id') || '');
+      if (path === '/stripe' && req.method === 'POST') return await webhook(env, req, url.origin);
+      if (path === '/status' && req.method === 'GET') {
+        return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),
+          webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES });
+      }
+      const m = path.match(/^\/d\/(cs_[A-Za-z0-9_]+)(\/pdf)?$/);
+      if (m && get) return m[2] ? await download(env, req, m[1]) : await downloadPage(env, m[1]);
+    } catch (e) {
+      console.error(path, e.message);
+      return page('Something went wrong', `<p>Please try again in a minute, or write to ${mailto(env)}.</p>`, 500);
+    }
+    return notFound(env);
+  },
+};
