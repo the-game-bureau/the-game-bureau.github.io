@@ -32,6 +32,7 @@ const PRODUCTS = {
 };
 const DOWNLOAD = 'parlay-cards-download';
 const SITE = 'https://thegamebureau.com/parlay-cards/';
+const HEADER = SITE + 'header.html'; // the nav header, shared with the Parlay Cards pages
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
 const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
 
@@ -170,7 +171,7 @@ async function downloadPage(env, id) {
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
 <ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
 <p><a href="${SITE}">How to play</a></p>
-<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to ${mailto(env)}.</p>`);
+<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to ${mailto(env)}.</p>`, 200, `/d/${order.id}/pdf`);
 }
 
 async function download(env, req, id) {
@@ -191,10 +192,29 @@ async function download(env, req, id) {
 // ---------- pages ----------
 
 const PRIVATE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
+// No scripts run on these pages, whatever the header file holds.
+const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau.com; img-src https://thegamebureau.com data:; font-src https://thegamebureau.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
-function page(title, body, status = 200) {
+// The nav header comes from the site, so a new header there shows up here within 5 minutes. It is plain HTML and CSS,
+// and it only decorates: if it is missing, slow or not what we expect, the page uses the last good one or just the logo.
+const LOGO = `<a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
+let lastHeader = '';
+async function navHeader() {
+  try {
+    const r = await fetch(`${HEADER}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout(1500) }); // the site is cached for 4 hours; this asks for a new copy every 5 minutes
+    const html = r.ok ? (await r.text()).trim() : '';
+    if (!/<header[\s>][^]*<\/header>/i.test(html) || /<!doctype|<body|<script/i.test(html) || html.length > 100000) throw new Error(`not usable (${r.status})`);
+    lastHeader = html;
+  } catch (e) { console.warn('header', e.message); }
+  return lastHeader;
+}
+
+// `file` is the buyer's own PDF: on their page the header's print button gets that instead of selling it to them again.
+async function page(title, body, status = 200, file = '') {
+  let header = await navHeader();
+  if (file) header = header.replace(/(<a\b[^>]*\bid="download"[^>]*\bhref=")[^"]*/, (_, a) => a + file);
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B3F">
@@ -202,8 +222,8 @@ function page(title, body, status = 200) {
 <style>
 @font-face { font-family: Head; src: url("${SITE}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; padding: 40px 20px; background: repeating-linear-gradient(135deg, #2F6B3F 0 34px, #38784A 34px 68px); color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
-main { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 28px; }
+body { margin: 0; min-height: 100vh; background: #2E6B3A url("${SITE}images/turf-1.webp") center top/360px; color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
+main { max-width: 560px; margin: 40px auto; width: calc(100% - 40px); background: #fff; border-radius: 14px; padding: 28px; }
 .logo { display: block; height: 56px; margin: 0 auto 12px; }
 h1 { font: 700 2.5rem/1.05 Head, Impact, sans-serif; text-align: center; margin: 0 0 18px; }
 a { color: #2F6B3F; }
@@ -214,8 +234,8 @@ li { margin: .3rem 0; }
 .sorry { text-align: center; font-weight: 700; }
 .small { font-size: 1rem; }
 .test { font-weight: 700; color: #a33c00; }
-</style></head><body><main><a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a><h1>${title}</h1>${body}</main></body></html>`,
-  { status, headers: { 'content-type': 'text/html; charset=utf-8', ...PRIVATE } });
+</style></head><body>${header}<main>${header ? '' : LOGO}<h1>${title}</h1>${body}</main></body></html>`,
+  { status, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, ...PRIVATE } });
 }
 
 export default {
