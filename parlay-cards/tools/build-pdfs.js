@@ -1,8 +1,8 @@
 // Builds the free Parlay Cards PDFs in parlay-cards/pdf/ from print.html.
-//   parlay-cards.pdf              the one download: 36 cards and a joker, Letter, fronts and backs, then the
-//                                 rules and the score sheet on two sides of the last sheet (12 pages, flip on long edge)
-//   parlay-cards-fronts-only.pdf  36 cards and a joker, Letter, no backs (5 pages, not linked)
-//   parlay-cards-a4.pdf           36 cards and a joker, A4, fronts and backs (10 pages, not linked)
+//   parlay-cards.pdf              the one download: 72 cards and a joker, Letter, fronts and backs, then the
+//                                 rules and the score sheet on two sides of the last sheet (20 pages, flip on long edge)
+//   parlay-cards-fronts-only.pdf  72 cards and a joker, Letter, no backs (9 pages, not linked)
+//   parlay-cards-a4.pdf           72 cards and a joker, A4, fronts and backs (18 pages, not linked)
 // Run after any change to cards.js, cards.css or print.html:
 //   node parlay-cards/tools/build-pdfs.js   (needs playwright)
 const path = require('path');
@@ -13,9 +13,9 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const JOBS = [
-  ['parlay-cards.pdf', 'what=deck&paper=letter', 12],
-  ['parlay-cards-fronts-only.pdf', 'what=fronts&paper=letter', 5],
-  ['parlay-cards-a4.pdf', 'what=deck&paper=a4', 10],
+  ['parlay-cards.pdf', 'what=deck&paper=letter', 20],
+  ['parlay-cards-fronts-only.pdf', 'what=fronts&paper=letter', 9],
+  ['parlay-cards-a4.pdf', 'what=deck&paper=a4', 18],
 ];
 
 (async () => {
