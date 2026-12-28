@@ -13,15 +13,10 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .grid{position:absolute;left:calc((var(--w) - 7.5in)/2);top:calc((var(--h) - 10.5in)/2);display:grid;grid-template-columns:repeat(3,2.5in)}
 .cut{position:absolute;background:#9AA0A6}
 .note{position:absolute;font-size:6pt;color:var(--gray);white-space:nowrap;writing-mode:vertical-rl;left:.14in;top:50%;transform:translateY(-50%) rotate(180deg)}
-.score{padding:.5in;height:100%;box-sizing:border-box;display:flex;flex-direction:column}
-.score h1{font:400 30pt/1 "Head";color:var(--brand);margin:0;letter-spacing:.02em}
-.score p{font-size:9pt;line-height:1.4;margin:.06in 0 .14in}
-.score table{border-collapse:collapse;width:100%;table-layout:fixed;flex:1}
-.score td,.score th{border:.75pt solid #9DB8A3;padding:0;text-align:center;font:400 11pt "Head"}
-.score th{background:var(--brand-tint);color:var(--brand);font-size:10pt}
-.score .names td{height:.95in}
-.score tr:nth-child(odd) .d{background:#F4F8F5}
-.score .tot td{height:.42in;border-top:2pt solid var(--brand);color:var(--brand)}
+/* The score sheet is one drawing: a football field where 100 units are one inch. */
+.field{display:block;width:var(--w);height:var(--h)}
+.field text{font-family:Inter,sans-serif}
+.field .h{font-family:"Head"}
 </style>
 </head>
 <body>
@@ -38,13 +33,37 @@ const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${card
 const { deck, front, back } = ParlayCards;
 let out = '';
 if (what === 'score') {
-  const cells = Array(12).fill('<td></td>').join('');
-  out = `<div class="sheet"><div class="score"><h1>PARLAY CARDS SCORE SHEET</h1>
-    <p>Write each player's name at the top of a column. After every drive, add the winning parlay's green and yellow points, and write the total in the winner's column.<br>If nobody has the winning parlay, write its total under RIDING. The next winner adds everything that is riding.</p>
-    <table><colgroup><col style="width:.55in"><col style="width:.7in"></colgroup>
-    <tr class="names"><th>DRIVE</th><th>RIDING</th>${cells}</tr>
-    ${Array.from({ length: 28 }, (_, i) => `<tr><td class="d">${i + 1}</td><td></td>${cells}</tr>`).join('')}
-    <tr class="tot"><td colspan="2">TOTAL</td>${cells}</tr></table></div></div>`;
+  const { RESULTS, HOWS } = ParlayCards;
+  const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 150, CW = 55, TOP = 338, RH = 23, DRIVES = 28, END = TOP + RH * DRIVES;
+  const cols = Array.from({ length: 12 }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
+  const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
+  const rect = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`;
+  // An end zone: green with diagonal stripes, each one cut off at the edges of the zone.
+  const zone = (y, h) => rect(L, y, R - L, h, GREEN) + `<svg x="${L}" y="${y}" width="${R - L}" height="${h}" viewBox="0 0 ${R - L} ${h}"><path fill="#38784A" d="${Array.from({ length: 30 }, (_, i) => `M${i * 32 - h} ${h}l${h} -${h}h16l-${h} ${h}z`).join('')}"/></svg>`;
+  const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="#FFCC00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const football = (y, n) => `<g transform="translate(66 ${y})"><path d="M-22 0C-13-13 13-13 22 0C13 13-13 13-22 0Z" fill="#8A4B2A"/><path d="M-14.500-6.500Q-11.500 0-14.500 6.500M14.500-6.500Q11.500 0 14.500 6.500" fill="none" stroke="#fff" stroke-width="1.600"/>${text(0, 4.8, 13.5, n, 'class="h" fill="#fff"')}</g>`;
+  const jersey = (x, n) => `<g transform="translate(${x + CW / 2} 246)"><path d="M-9 0Q0 9 9 0L16 2L25 17L16 23L14 19V45H-14V19L-16 23L-25 17L-16 2Z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.500" stroke-linejoin="round"/>${text(0, 35, 22, n, 'class="h" fill="#fff"')}</g>`;
+  const plays = Object.keys(RESULTS).flatMap(g => HOWS.map(w => [RESULTS[g].name, w[g][0], RESULTS[g].points + w[g][1]]));
+  const pylon = y => rect(L - 9, y - 9, 7, 18, '#FF6B1A') + rect(R + 2, y - 9, 7, 18, '#FF6B1A');
+  out = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
+    ${zone(40, 108)}${post(98)}${post(752)}
+    ${text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"')}${text(425, 137, 18, 'SCORE SHEET', 'class="h" fill="#FFCC00" letter-spacing="6"')}
+    ${text(425, 167, 11.5, "After every drive, write the winning parlay's points in the winner's column.", 'fill="#16181A" font-weight="600"')}
+    ${text(425, 183, 11.5, 'If nobody has it, write the points under RIDING. The next winner adds everything that is riding.', 'fill="#16181A" font-weight="600"')}
+    ${plays.map(([a, b, n], i) => { const x = L + i * 129.2; return rect(x, 194, 124, 36, '#E6F0E8', 'rx="6"')
+      + `<text x="${x + 10}" y="208" class="h" font-size="11" fill="${GREEN}">${a}</text><text x="${x + 10}" y="224" class="h" font-size="15" fill="#16181A">${b}</text>`
+      + `<text x="${x + 114}" y="222" class="h" font-size="27" text-anchor="end" fill="#16181A">${n}</text>`; }).join('')}
+    ${text(66, 330, 13, 'DRIVE', `class="h" fill="${GREEN}"`)}${text(121, 330, 13, 'RIDING', `class="h" fill="${GREEN}"`)}
+    ${cols.map((x, i) => jersey(x, i + 1) + rect(x + 2, 297, CW - 4, 36, '#fff', `rx="4" stroke="${LINE}"`) + `<text x="${x + 6}" y="305" font-size="6" font-weight="600" fill="#5F656B">NAME</text>`).join('')}
+    ${rows.map((y, i) => rect(L, y, R - L, RH, i % 4 < 2 ? '#E3F1E5' : '#F4FAF5') + rect(92, y, COL0 - 92, RH, i % 4 < 2 ? '#FFEFB0' : '#FFF6CC')).join('')}
+    ${rows.slice(1).map(y => `<path d="M${L} ${y}H${R}" stroke="${LINE}" stroke-width="1"/>`).join('')}
+    ${[92, ...cols].map(x => `<path d="M${x} ${TOP}V${END}" stroke="${LINE}" stroke-width=".8"/>` + rows.slice(1).map(y => `<path d="M${x} ${y - 4}v8" stroke="${GREEN}" stroke-width="1.800"/>`).join('')).join('')}
+    ${rows.map((y, i) => football(y + RH / 2, i + 1)).join('')}
+    <rect x="${L}" y="${TOP}" width="${R - L}" height="${END - TOP}" fill="none" stroke="${GREEN}" stroke-width="3"/>
+    ${zone(END, 1060 - END)}${pylon(TOP)}${pylon(END)}
+    ${text(95, END + 32, 21, 'FINAL', 'class="h" fill="#fff" letter-spacing="1"')}${text(95, END + 54, 21, 'SCORE', 'class="h" fill="#fff" letter-spacing="1"')}
+    ${cols.map(x => rect(x + 3, END + 10, CW - 6, 1060 - END - 20, '#fff', 'rx="5"')).join('')}
+  </svg></div>`;
 } else {
   // Each row of three is one color, so the backs still line up after a long-edge flip.
   for (let s = 0; s < 4; s++) {
