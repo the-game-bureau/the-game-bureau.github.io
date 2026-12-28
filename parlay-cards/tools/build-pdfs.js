@@ -1,8 +1,8 @@
 // Builds the free Parlay Cards PDFs in parlay-cards/pdf/ from print.html.
-//   parlay-cards.pdf              the one download: 72 cards and a joker, Letter, fronts and backs, then the
+//   parlay-cards.pdf              the one download: 80 cards and a rules card, Letter, fronts and backs, then the
 //                                 rules and the score sheet on two sides of the last sheet (20 pages, flip on long edge)
-//   parlay-cards-fronts-only.pdf  72 cards and a joker, Letter, no backs (9 pages, not linked)
-//   parlay-cards-a4.pdf           72 cards and a joker, A4, fronts and backs (18 pages, not linked)
+//   parlay-cards-fronts-only.pdf  80 cards and a rules card, Letter, no backs (9 pages, not linked)
+//   parlay-cards-a4.pdf           80 cards and a rules card, A4, fronts and backs (18 pages, not linked)
 // Run after any change to cards.js, cards.css or print.html:
 //   node parlay-cards/tools/build-pdfs.js   (needs playwright)
 const path = require('path');
