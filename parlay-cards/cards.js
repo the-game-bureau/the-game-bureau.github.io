@@ -21,7 +21,12 @@
     if (pile === 2) return wrap(2, `<div class="bd">${Object.keys(ENDINGS).map(g => `<div class="row h"><div><span class="if">${ENDINGS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div>`).join('')}</div>`);
     return wrap(3, `<div class="bd"><div class="big h ${v}">${v.toUpperCase()}</div><div class="dig h">${v === 'odd' ? '1 3 5 7 9' : '0 2 4 6 8'}</div><div class="ft">Last digit of the jersey number,<br>kick distance or game clock</div></div>`);
   };
-  const back = pile => `<div class="card back p${pile}"><div class="face"><div class="t h">PARLAY CARDS</div><div><div class="n h" style="text-align:center">${pile}</div><div class="w h">${PILES[pile]}</div></div><div class="t h flip">PARLAY CARDS</div></div></div>`;
+  // Each back is mostly its own pile's color, with the other two as jersey stripes.
+  const back = pile => {
+    const stripes = `<div class="stripes">${[1, 2, 3].filter(n => n !== pile).map(n => `<i class="p${n}"></i>`).join('')}</div>`;
+    const end = flip => `<div class="end${flip}"><div class="t h">PARLAY CARDS</div>${stripes}</div>`;
+    return `<div class="card back p${pile}"><div class="face">${end('')}<div class="mid"><div class="n h">${pile}</div><div class="w h">${PILES[pile]}</div></div>${end(' flip')}</div></div>`;
+  };
 
   // 12 of each color: exactly enough to build all 12 parlays once.
   const times = (n, pile, vs) => vs.flatMap(v => Array(n).fill({ pile, v }));
