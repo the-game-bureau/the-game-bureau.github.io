@@ -82,7 +82,7 @@ footer p{margin:0 0 6px}
 </style>
 </head>
 <body>
-<header class="bar"><div class="wrap"><a class="mark" href="./"><img src="./images/logo.svg" alt="">PARLAY CARDS</a><a class="btn" href="./pdf/parlay-cards.pdf?v=ec8ee315" download>DOWNLOAD THE CARDS</a></div></header>
+<header class="bar"><div class="wrap"><a class="mark" href="./"><img src="./images/logo.svg" alt="">PARLAY CARDS</a><a class="btn" href="./pdf/parlay-cards.pdf?v=2421c2e2" download>DOWNLOAD THE CARDS</a></div></header>
 
 <main>
 <div class="wrap hero">
@@ -110,7 +110,7 @@ footer p{margin:0 0 6px}
   <h2>The three piles</h2>
   <p class="lead">Every parlay is one green card, one yellow card and one orange card. Any three work together.</p>
   <div class="piles">
-    <div class="pile"><div class="set" id="s1"></div><h3>Green: the result</h3><p><span id="rp"></span>. There are 4 of each.</p></div>
+    <div class="pile"><div class="set" id="s1"></div><h3>Green: the result</h3><p>Touchdown, Field Goal or Turn Over. Each one is worth <span class="rp"></span> points. There are 4 of each.</p></div>
     <div class="pile"><div class="set" id="s2"></div><h3>Yellow: the detail</h3><p>Only the band that matches your green card counts. Every band is worth <span class="dp"></span> points. There are 6 of each.</p></div>
     <div class="pile"><div class="set" id="s3"></div><h3>Orange: odd or even</h3><p>The last digit of the jersey number for a touchdown, the kick distance for a field goal, or the game clock for a turn over. Worth <span class="np"></span> points. There are 6 of each.</p></div>
   </div>
@@ -142,7 +142,7 @@ footer p{margin:0 0 6px}
   <div class="two" style="margin-top:44px">
     <ol class="steps">
       <li><div><h3>Build before the drive</h3><p>If the drive starts with a kickoff, finish before the kick. If not, finish before the first snap. Small groups build more than one parlay each. Everyone builds their first, then everyone builds their second, in the same order.</p></div></li>
-      <li><div><h3>Score down the stack</h3><p><b>Result:</b> everyone who has it right scores the green points. If it's wrong, that parlay scores nothing.</p><p><b>Detail:</b> everyone who also has this right scores <span class="dp"></span> more.</p><p><b>Number:</b> if this is right too, it's <span class="np"></span> more, but only one player gets it.</p></div></li>
+      <li><div><h3>Score down the stack</h3><p><b>Result:</b> everyone who has it right scores <span class="rp"></span> points. If it's wrong, that parlay scores nothing.</p><p><b>Detail:</b> everyone who also has this right scores <span class="dp"></span> more.</p><p><b>Number:</b> if this is right too, it's <span class="np"></span> more, but only one player gets it.</p></div></li>
       <li><div><h3>If two players match</h3><p>Two players can hold the same parlay. The one who finished it first that drive gets the Number points.</p></div></li>
       <li><div><h3>Go again</h3><p>Put all the cards back, shuffle the three piles again, and build new parlays. The most points at the final whistle wins. If there's a tie, the tied player who got the Number points most recently wins.</p></div></li>
     </ol>
@@ -155,11 +155,15 @@ footer p{margin:0 0 6px}
 </div></section>
 
 <section><div class="wrap">
-  <h2>All 12 parlays</h2>
-  <p class="lead">Three results, two details each, odd or even. Every drive matches exactly one. The points are what you score if all three cards are right.</p>
+  <h2>Points</h2>
+  <p class="lead">Every parlay is worth the same. With all three cards right, it scores up to <span class="tp"></span> points.</p>
   <table class="combo">
-    <thead><tr><th scope="col">Result</th><th scope="col">Detail</th><th scope="col">Number</th><th scope="col">Points</th></tr></thead>
-    <tbody id="combos"></tbody>
+    <thead><tr><th scope="col">Card</th><th scope="col">Who scores</th><th scope="col">Points</th></tr></thead>
+    <tbody>
+      <tr><td>Result</td><td>Everyone who has it right</td><td class="rp"></td></tr>
+      <tr><td>Detail</td><td>Everyone who also has this right</td><td class="dp"></td></tr>
+      <tr><td>Number</td><td>One player who has all three right</td><td class="np"></td></tr>
+    </tbody>
   </table>
 </div></section>
 
@@ -196,19 +200,15 @@ footer p{margin:0 0 6px}
 
 <footer><div class="wrap"><p><a href="/">thegamebureau.com</a></p></div></footer>
 
-<script src="./cards.js?v=b4276e68"></script>
+<script src="./cards.js?v=c5766a42"></script>
 <script>
-const { RESULTS, HOWS, DETAIL, NUMBER, front } = ParlayCards;
+const { RESULT, DETAIL, NUMBER, front } = ParlayCards;
 const show = (id, pile, vs) => { document.getElementById(id).innerHTML = vs.map(v => front({ pile, v })).join(''); };
 document.getElementById('trio').innerHTML = [[1, 'td'], [2, 1], [3, 'even']].map(([pile, v]) => front({ pile, v })).join('');
-document.getElementById('sum').textContent = `Touchdown (${RESULTS.td.points}) + Pass (${DETAIL}) + Even (${NUMBER}) = ${RESULTS.td.points + DETAIL + NUMBER} points`;
-document.getElementById('rp').textContent = `Touchdown (${RESULTS.td.points} points), Field Goal (${RESULTS.fg.points}) or Turn Over (${RESULTS.to.points})`;
-document.querySelectorAll('.dp').forEach(e => { e.textContent = DETAIL; });
-document.querySelectorAll('.np').forEach(e => { e.textContent = NUMBER; });
+document.getElementById('sum').textContent = `Touchdown (${RESULT}) + Pass (${DETAIL}) + Even (${NUMBER}) = ${RESULT + DETAIL + NUMBER} points`;
+for (const [c, n] of [['.rp', RESULT], ['.dp', DETAIL], ['.np', NUMBER], ['.tp', RESULT + DETAIL + NUMBER]]) document.querySelectorAll(c).forEach(e => { e.textContent = n; });
 document.getElementById('stacks').innerHTML = [['td', 0, 'odd'], ['fg', 0, 'even'], ['to', 1, 'odd']].map(s => ParlayCards.stack(...s)).join('');
 show('s1', 1, ['td', 'fg', 'to']); show('s2', 2, [0, 1]); show('s3', 3, ['odd', 'even']);
-document.getElementById('combos').innerHTML = Object.keys(RESULTS).flatMap(g => HOWS.flatMap(h => ['Odd', 'Even'].map(o =>
-  `<tr><td>${RESULTS[g].name}</td><td>${h[g]}</td><td>${o.toUpperCase()}</td><td>${RESULTS[g].points + DETAIL + NUMBER}</td></tr>`))).join('');
 </script>
 </body>
 </html>
