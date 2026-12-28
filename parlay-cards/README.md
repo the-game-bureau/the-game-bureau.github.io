@@ -18,3 +18,4 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 - `pdf/parlay-cards.pdf`: the only download on the page. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. It has its own points.
+- `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
