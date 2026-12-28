@@ -58,39 +58,38 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   // An end zone: green with diagonal stripes, each one cut off at the edges of the zone.
   const zone = (y, h) => rect(L, y, R - L, h, GREEN) + `<svg x="${L}" y="${y}" width="${R - L}" height="${h}" viewBox="0 0 ${R - L} ${h}"><path fill="#38784A" d="${Array.from({ length: 30 }, (_, i) => `M${i * 32 - h} ${h}l${h} -${h}h16l-${h} ${h}z`).join('')}"/></svg>`;
   const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="#FFCC00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  // The score sheet: one big card with a row for each drive and a column for each player. White, with thin black lines, so it uses little
-  // ink and works in black and white. The only four scores a drive can give are these, since each card counts only if the one before it is right.
+  // The score sheet: a row for each drive, a column for each player, and a bubble for each score that grows with its points, so a filled 6
+  // stands out. White with thin black lines, so it uses little ink and works in black and white. The only four scores a drive can give are
+  // these, since each card counts only if the one before it is right.
   const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
-  const INK = '#16181A', X0 = 30, X1 = 820, Y0 = 118, Y1 = 1066, SIDE = 40, PLAYERS = 9, DRIVES = 30, BLOCK = 5, HEAD = 51, FADE = 5, TOTAL = 47;
+  const INK = '#16181A', X0 = 28, X1 = 822, SIDE = 36, PLAYERS = 9, DRIVES = 30, BLOCK = 5, TOP = 184, ROW = 27.7, COLW = (X1 - X0 - SIDE) / PLAYERS;
+  const RADII = [6.4, 7.6, 9.2, 11.8], SIZES = [9, 10.5, 12.5, 14.5], SPACE = 2.4, WIDE = RADII.reduce((a, r) => a + 2 * r, 0) + 3 * SPACE;
   const word = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" class="h" font-size="${size}" fill="${INK}" ${more}>${s}</text>`;
-  const bubble = (x, y, n) => `<circle cx="${x}" cy="${y}" r="8.6" fill="#fff" stroke="${INK}" stroke-width=".6"/>` + text(x, y + 4.1, 11.5, n, `class="h" fill="${INK}"`);
-  const grid = () => {
-    const colW = (X1 - X0 - SIDE) / PLAYERS, top = Y0 + HEAD, end = Y1 - TOTAL, rowH = (end - top) / DRIVES;
-    const across = (y, w) => `<path d="M${X0} ${y}H${X1}" stroke="${INK}" stroke-width="${w}"/>`;
-    const cols = Array.from({ length: PLAYERS }, (_, i) => X0 + SIDE + i * colW);
-    return `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" rx="12" fill="#fff"/>` + rect(X0, top - FADE, X1 - X0, FADE, 'url(#fade)') + across(top - FADE, .8) + across(top, .8)
-      + cols.map(x => `<path d="M${x} ${Y0}V${top - FADE}M${x} ${top}V${Y1}" stroke="${INK}" stroke-width=".8"/>` + word(x + 5, Y0 + 11.5, 8.5, 'NAME')).join('')
-      + text(X0 + SIDE / 2, top - FADE - 6, 11.5, 'DRIVE', `class="h" fill="${INK}"`)
-      + Array.from({ length: DRIVES }, (_, i) => { const y = top + i * rowH, mid = y + rowH / 2;
-        return (i ? across(y, i % BLOCK ? .25 : 1) : '') + text(X0 + SIDE / 2, mid + 5.7, 16, i + 1, `class="h" fill="${INK}"`)
-          + cols.map(x => SCORES.map((n, k) => bubble(x + colW / 2 + (k - 1.5) * 19.6, mid, n)).join('')).join(''); }).join('')
-      + across(end, 1.6) + text(X0 + SIDE / 2, end + TOTAL / 2 + 4.5, 12.5, 'TOTAL', `class="h" fill="${INK}"`)
-      + `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}" rx="12" fill="none" stroke="${INK}" stroke-width="1.8"/>`;
-  };
+  const mid = (x, y, size, s) => text(x, y, size, s, `class="h" fill="${INK}"`);
+  // The top score also has a ring in the three result colors.
+  const bubble = (x, y, k) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${RADII[k]}" fill="#fff" stroke="${INK}" stroke-width=".6"/>`
+    + (k === 3 ? `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${RADII[k] - 1.9}" fill="none" stroke="url(#fade)" stroke-width="2.2"/>` : '') + mid(x.toFixed(2), (y + SIZES[k] * .355).toFixed(2), SIZES[k], SCORES[k]);
+  const four = (x, y) => { let at = x - WIDE / 2; return RADII.map((r, k) => { const s = bubble(at + r, y, k); at += 2 * r + SPACE; return s; }).join(''); };
+  const cols = Array.from({ length: PLAYERS }, (_, i) => X0 + SIDE + i * COLW), END = TOP + ROW * DRIVES;
+  const box = (x, y, h) => `<rect x="${x + 3}" y="${y}" width="${COLW - 6}" height="${h}" rx="8" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`;
   // PARLAY CARDS in Full Deck lettering, from the same outlines as the cards.
   const deckTitle = (x, y, size) => {
     let at = 0;
     const row = [...'PARLAY CARDS'].map(c => { const [w, d] = LETTERS[c], here = at; at += w + 12; return d && `<path transform="translate(${here.toFixed(1)} 69)" d="${d}"/>`; }).join('');
     return `<g transform="translate(${x} ${y}) scale(${size / 69})" stroke-linejoin="round"><g fill="${INK}" stroke="${INK}" stroke-width="17.5">${row}</g><g fill="#fff" stroke="#fff" stroke-width="13.5">${row}</g><g fill="#2BB24C">${row}</g></g>`;
   };
-  const key = [['WRONG RESULT', 0], ['RESULT', 93], ['RESULT + DETAIL', 153], ['ALL THREE', 253]];
+  const key = [['WRONG RESULT', 392], ['RESULT', 498], ['RESULT + DETAIL', 572], ['ALL THREE', 698]];
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     <defs><linearGradient id="fade"><stop offset=".18" stop-color="#2BB24C"/><stop offset=".42" stop-color="#FFCC00"/><stop offset=".58" stop-color="#FFCC00"/><stop offset=".82" stop-color="#FF6B1A"/></linearGradient></defs>
-    <image href="./images/logo-overlap.svg" x="30" y="41" width="122" height="57.8"/>
-    ${deckTitle(171, 44, 29.5)}${word(169, 98, 17, 'SCORE SHEET', 'letter-spacing="2.4"')}
-    ${word(488, 64, 16.5, 'AFTER EACH DRIVE, FILL IN EACH SCORE')}
-    ${key.map(([s, x], i) => bubble(497 + x, 86, SCORES[i]) + word(509 + x, 90, 11, s)).join('')}
-    ${grid()}
+    <image href="./images/logo-overlap.svg" x="31" y="34" width="150" height="71"/>
+    ${deckTitle(204, 34, 40)}${word(202, 106, 17, 'SCORE SHEET', 'letter-spacing="4"')}
+    ${word(626, 50, 14, 'AFTER EACH DRIVE,')}${word(626, 68, 14, 'FILL IN EACH SCORE')}
+    ${key.map(([s, x], k) => bubble(x, 101, k) + word(x + RADII[k] + 4.5, 105.3, 12, s)).join('')}
+    ${cols.map(x => box(x, 130, 46) + word(x + 9, 141, 8.5, 'NAME') + box(x, END + 7, 44)).join('')}
+    ${mid(X0 + 17, 172, 12, 'DRIVE')}${mid(X0 + 17, END + 33, 12, 'TOTAL')}
+    ${Array.from({ length: DRIVES }, (_, i) => { const y = TOP + i * ROW, c = y + ROW / 2;
+      return (i ? `<path d="M30 ${y.toFixed(2)}H820" stroke="${INK}" ${i % BLOCK ? 'stroke-width=".6" stroke-dasharray="0 4" stroke-linecap="round"' : 'stroke-width="1.3"'}/>` : '')
+        + mid(X0 + 17, (c + 6).toFixed(2), 17, i + 1) + cols.map(x => four(x + COLW / 2, c)).join(''); }).join('')}
   </svg></div>`;
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
