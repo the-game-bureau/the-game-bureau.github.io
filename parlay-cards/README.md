@@ -10,11 +10,19 @@ A touchdown by the offense counts as a Touchdown, and so does a kickoff returned
 
 Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with all three right scores 6. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Everyone who has all three right scores the number too.
 
+## Lettering
+
+Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.
+
+- **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS at 40 px or taller.
+- **Short Deck** (`.short-deck`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
+
 ## Files
 
 - `index.html`: how to play, printing tips and the download.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
+- `header.html`: the navigation header for every Parlay Cards page except the home page, and its only copy. It is one style block and one `<header>`, with no script and full addresses. The shop fetches it from `https://thegamebureau.com/parlay-cards/header.html` each time a page opens and puts it at the top, so a change here shows up there. The home page has the same two buttons in its hero, so change those in `index.html` too.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
 - `pdf/parlay-cards.pdf`: what the shop sells. Built on your computer and not kept in this repo or on the site. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.

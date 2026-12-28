@@ -14,9 +14,13 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 6. Open https://buy.thegamebureau.com/status to see what is in place, then `/buy` and pay with Stripe's test card.
 7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
 
+## The header
+
+Every page of the shop shows the current `parlay-cards/header.html` from thegamebureau.com, so a header change there needs nothing here (allow 5 minutes). That file holds one `<style>` and one `<header>`, with full `https://` addresses and no scripts. If it can't be loaded, the shop uses the last good one, or its own logo.
+
 ## The PDF stays off the site
 
-The download button on the page goes to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
+The PRINT CARDS buttons on the page and in `header.html` go to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
 
 ## Adding the printed deck
 
