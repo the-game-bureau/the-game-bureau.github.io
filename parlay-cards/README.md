@@ -2,13 +2,13 @@
 
 A card game played during an American football game, made from Parlay Squares. Live at thegamebureau.com/parlay-cards.
 
-A parlay is one card from each pile: 1 is the result, 2 is the detail (how it happened) and 3 is the number (odd or even). Colors go by result on every card: Touchdown is green, Field Goal is yellow, Turn Over is orange. A finished parlay reads left to right: cards 1 and 3 cover the strips on card 2 that don't match. The deck has 72 cards, 24 in each pile, plus a joker that isn't played and points to the website. Each player holds a hand and plays one parlay from it each drive: 3 cards from each pile with 2 to 6 players, 2 from each with 7 to 12. That uses the whole deck with 12 players, and the played cards are shuffled to refill the hands.
+A parlay is a result, a detail (how it happened) and a number (odd or even), played in that order: a result alone, a result and a detail, or all three. Colors go by result on every card: Touchdown is green, Field Goal is yellow, Turn Over is orange. A finished parlay reads left to right: cards 1 and 3 cover the strips on card 2 that don't match. The deck has 80 cards, mixed together with the same back: 9 Touchdown, 9 Field Goal, 10 Turn Over, 2 jokers (wild results that the player declares), 13 of each detail, 12 Odd and 12 Even. The counts come from simulated games using 2025 NFL drive results. A separate rules card points to the website and isn't shuffled in. Players hold 5 cards and draw back up to 5 after each drive. A player with no result can swap up to 3 cards and still play. The earlier version with three piles is in git at PR 491.
 
 A touchdown by the offense counts as a Touchdown, and so does a kickoff returned for a touchdown. A touchdown by the defense or on a punt return is a Turn Over. A blocked field goal is always a miss. 
 
 ## Points
 
-Set by Kevin: any result 1, any detail 2, odd or even 3, the same as the number on the card's back, so a parlay with all three right scores 6. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points.
+Set by Kevin: any result 1, any detail 2, odd or even 3, so a parlay with all three right scores 6. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points.
 
 ## Files
 
