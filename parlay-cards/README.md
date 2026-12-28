@@ -15,9 +15,9 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 - `index.html`: how to play, printing tips and the download.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
-- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs and `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
-- `pdf/parlay-cards.pdf`: the only download on the page. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
+- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
+- `pdf/parlay-cards.pdf`: what the shop sells. Built on your computer and not kept in this repo or on the site. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
-- `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. It has its own points.
+- `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
 - `tools/build-turf.js`: draws `images/turf-1.webp`, the grass behind the hero and on the share card.

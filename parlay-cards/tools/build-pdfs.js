@@ -1,4 +1,5 @@
-// Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html.
+// Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html. The PDF is sold, so that folder
+// is not committed: upload parlay-cards.pdf to the shop (see shop/README.md).
 //   parlay-cards.pdf              the one download: 54 cards, Letter, fronts and backs, then the
 //                                 rules and the score sheet on two sides of the last sheet (14 pages, flip on long edge)
 //   parlay-cards-fronts-only.pdf  54 cards, Letter, no backs (6 pages, not linked)
