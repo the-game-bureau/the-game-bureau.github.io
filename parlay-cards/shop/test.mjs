@@ -47,6 +47,21 @@ function event(id, secret = 'whsec_x', age = 0) {
   const t = Math.floor(Date.now() / 1000) - age;
   return { method: 'POST', body, headers: { 'stripe-signature': `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}` } };
 }
+// A stand-in for the bucket that lists in pages, like the real one.
+function bucket() {
+  const kept = new Map();
+  const FILES = { get: async () => null, head: async (k) => kept.get(k) || null, put: async (k, body, o) => { kept.set(k, { key: k, body, ...o }); },
+    list: async ({ prefix, cursor }) => {
+      const all = [...kept.values()].filter((o) => o.key.startsWith(prefix)); const from = Number(cursor || 0);
+      return { objects: all.slice(from, from + 100), truncated: from + 100 < all.length, cursor: String(from + 100) };
+    } };
+  return { kept, env: { ...envFor('live'), FILES } };
+}
+let visitor = 0;
+function sign(fields, env, headers = {}) {
+  const body = new URLSearchParams(fields).toString();
+  return hit('/signup', { method: 'POST', body, headers: { origin: 'https://thegamebureau.com', 'content-type': 'application/x-www-form-urlencoded', 'content-length': String(body.length), 'cf-connecting-ip': 'v' + visitor++, ...headers } }, env);
+}
 const quiet = console.error; console.error = console.warn = () => {};
 const tests = {
   async 'checkout asks for $1.99 and returns to the download page'() {
@@ -116,6 +131,31 @@ const tests = {
     const none = await get('cs_live_noemail'); assert.ok(!none.replace(/<style>[^]*?<\/style>/g, '').includes('emailing')); assert.match(none, /DOWNLOAD THE CARDS/);
     assert.ok(!(await get('cs_live_open')).includes('DOWNLOAD THE CARDS')); // not paid: none of it
     words = null; assert.match(await get(), /Cutting:/); // site down: the last good one
+  },
+  async 'sign-ups: kept once each, listed privately, and no email goes out'() {
+    const { env, kept } = bucket();
+    for (const email of ['Fan@Example.com ', 'fan@example.com', "o'neil+cards@mail.example.co.uk"]) {
+      const r = await sign({ email }, env);
+      assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true }); assert.equal(r.headers.get('access-control-allow-origin'), 'https://thegamebureau.com');
+    }
+    assert.equal([...kept.keys()].filter((k) => k.startsWith('signups/')).length, 2);
+    assert.match(kept.get('signups.csv').body, /^email,signed_up\nfan@example\.com,20[^\n]+\no'neil\+cards@mail\.example\.co\.uk,20[^\n]+\n$/);
+    for (const path of ['/signup', '/signups', '/signups.csv', '/d/signups.csv']) assert.equal((await hit(path, {}, env)).status, 404);
+    assert.equal(mails.length, 0);
+  },
+  async 'sign-ups: bad addresses, bots, other sites and floods are not kept'() {
+    const { env, kept } = bucket();
+    for (const email of ['', 'fan', 'fan@example', 'a b@example.com', 'a,b@example.com', '=cmd@example.com', 'a@b@example.com', 'a@example.com\nb@example.com', 'a'.repeat(250) + '@example.com']) assert.equal((await sign({ email }, env)).status, 400, email);
+    assert.equal((await sign({ email: 'bot@example.com', website: 'x' }, env)).status, 200);
+    assert.equal((await sign({ email: 'fan@example.com' }, env, { origin: 'https://evil.example' })).status, 403);
+    assert.equal((await sign({ email: 'fan@example.com', website: '', pad: 'x'.repeat(3000) }, env)).status, 400);
+    assert.equal(kept.size, 0);
+    const all = []; for (let i = 0; i < 25; i++) all.push((await sign({ email: `p${i}@example.com` }, env, { 'cf-connecting-ip': '9.9.9.9' })).status);
+    assert.deepEqual([all.filter((x) => x === 200).length, all.filter((x) => x === 429).length], [20, 5]);
+    for (let i = 0; i < 485; i++) await sign({ email: `q${i}@example.com` }, env);
+    assert.equal((await sign({ email: 'late@example.com' }, env)).status, 503);
+    assert.equal(kept.size, 501); // 500 and the list
+    assert.equal((await sign({ email: 'fan@example.com' }, { FILES: null })).status, 500);
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };
