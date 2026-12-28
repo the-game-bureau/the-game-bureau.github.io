@@ -7,9 +7,10 @@ const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 
 const O = 'https://shop.example';
-let sessions, mails, checkout, mailStatus, header;
+let sessions, mails, checkout, mailStatus, header, words;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
+  if (url.startsWith('https://thegamebureau.com/parlay-cards/download.html?t=')) { if (!words) throw new Error('site down'); return new Response(words); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/header.html?t=')) { if (!header) throw new Error('site down'); return header(); }
   if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
   if (url.includes('/v1/checkout/sessions/')) {
@@ -30,8 +31,8 @@ const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: '
 const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
   metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
 const reset = () => {
-  mails = []; mailStatus = 200; header = null;
-  sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_test_paid'), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
+  mails = []; mailStatus = 200; header = words = null;
+  sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
 };
@@ -102,6 +103,19 @@ const tests = {
     header = () => new Response('<header>TWO</header>'); await get();
     header = null; assert.match(await get(), /<header>TWO/); // site down: the last good one
     assert.match((await hit('/d/cs_live_paid')).headers.get('content-security-policy'), /default-src 'none'/);
+  },
+  async 'the words come from the site, and a bad or missing file never blocks the download'() {
+    const link = /class="button" href="\/d\/cs_live_paid\/pdf"/;
+    const get = async (id = 'cs_live_paid') => (await hit('/d/' + id)).text();
+    assert.match(await get(), link); // nothing loaded yet: the simple version
+    for (const bad of ['<p>no link</p>', '<a href="{{pdf}}"></a><script></script>', '<a href="{{pdf}}">{{price}}</a>']) { words = bad; assert.match(await get(), /Use card stock/); }
+    words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
+    const page = await get();
+    assert.match(page, link); assert.match(page, /Printing tips[^]*Cutting:/); assert.match(page, /<strong>fan@example\.com<\/strong>/);
+    assert.ok(!page.replace(/<style>[^]*?<\/style>/g, '').includes('{{')); assert.equal(page.match(/<h1>/g).length, 1);
+    const none = await get('cs_live_noemail'); assert.ok(!none.replace(/<style>[^]*?<\/style>/g, '').includes('emailing')); assert.match(none, /DOWNLOAD THE CARDS/);
+    assert.ok(!(await get('cs_live_open')).includes('DOWNLOAD THE CARDS')); // not paid: none of it
+    words = null; assert.match(await get(), /Cutting:/); // site down: the last good one
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };

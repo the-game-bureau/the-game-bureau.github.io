@@ -32,7 +32,6 @@ const PRODUCTS = {
 };
 const DOWNLOAD = 'parlay-cards-download';
 const SITE = 'https://thegamebureau.com/parlay-cards/';
-const HEADER = SITE + 'header.html'; // the nav header, shared with the Parlay Cards pages
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
 const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
 
@@ -146,14 +145,14 @@ async function sendEmail(env, origin, order) {
       subject: (order.live ? '' : 'TEST: ') + 'Your Parlay Cards download',
       text: [`Thank you for buying Parlay Cards. Your PDF is ready to download here:`, link,
         'It has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.',
-        'Keep this email so you can download the cards again.', `Rules and printing tips: ${SITE}`, `Questions: ${contact(env)}`].join('\n\n'),
+        'Keep this email so you can download the cards again.', `How to play: ${SITE}`, `Questions: ${contact(env)}`].join('\n\n'),
       html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#16181A;max-width:560px">
 <h1 style="font-size:24px;margin:0 0 14px">Your Parlay Cards are ready</h1>
 <p>Thank you for buying Parlay Cards.</p>
 <p style="margin:22px 0"><a href="${esc(link)}" style="background:#FFCC00;color:#16181A;border:2px solid #16181A;border-radius:6px;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Download the cards</a></p>
 <p>The PDF has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.</p>
 <p>Keep this email so you can download the cards again.</p>
-<p><a href="${SITE}">Rules and printing tips</a><br>Questions: ${mailto(env)}</p></div>`,
+<p><a href="${SITE}">How to play</a><br>Questions: ${mailto(env)}</p></div>`,
     }),
   });
   if (!r.ok) throw new Error(`email ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -165,14 +164,24 @@ async function downloadPage(env, id) {
   const { order, pending } = await findOrder(env, id);
   if (pending) return page('Payment on its way', '<p>Your payment hasn&rsquo;t cleared yet. We&rsquo;ll email your download link as soon as it does.</p>');
   if (!order) return notFound(env);
-  return page('Your cards are ready', `${order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>'}
-<p>Thank you for buying Parlay Cards.${order.email ? ` We&rsquo;re also emailing this link to <strong>${esc(order.email)}</strong>.` : ''}</p>
-<p><a class="button" href="/d/${order.id}/pdf">DOWNLOAD THE CARDS</a></p>
+  const pdf = `/d/${order.id}/pdf`;
+  const test = order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>';
+  const body = shared('download.html').then((html) => test + fill(html || SIMPLE, { pdf, email: esc(order.email), contact: esc(contact(env)) }));
+  return page('', body, 200, pdf);
+}
+
+// Puts the buyer's details into the download page. {{#email}}...{{/email}} is dropped when we have no address.
+const fill = (html, values) => html.replace(/\{\{#email\}\}([^]*?)\{\{\/email\}\}/g, values.email ? '$1' : '')
+  .replace(/\{\{(pdf|email|contact)\}\}/g, (_, name) => values[name]);
+
+// Only shown when download.html on the site can't be used.
+const SIMPLE = `<h1>Your cards are ready</h1>
+<p>Thank you for buying Parlay Cards.{{#email}} We&rsquo;re also emailing this link to <strong>{{email}}</strong>.{{/email}}</p>
+<p><a class="button" href="{{pdf}}">DOWNLOAD THE CARDS</a></p>
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
 <ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
 <p><a href="${SITE}">How to play</a></p>
-<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to ${mailto(env)}.</p>`, 200, `/d/${order.id}/pdf`);
-}
+<p class="small">Can&rsquo;t find the email? Check your spam folder, or write to <a href="mailto:{{contact}}">{{contact}}</a>.</p>`;
 
 async function download(env, req, id) {
   const { order } = await findOrder(env, id);
@@ -192,28 +201,35 @@ async function download(env, req, id) {
 // ---------- pages ----------
 
 const PRIVATE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
-// No scripts run on these pages, whatever the header file holds.
+// No scripts run on these pages, whatever the shared files hold.
 const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau.com; img-src https://thegamebureau.com data:; font-src https://thegamebureau.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
-// The nav header comes from the site, so a new header there shows up here within 5 minutes. It is plain HTML and CSS,
-// and it only decorates: if it is missing, slow or not what we expect, the page uses the last good one or just the logo.
+// The nav header and the download page's words come from two files on the site, so a change there shows up here within
+// 5 minutes. They are plain HTML and CSS. If one is missing, slow or not what we expect, the page uses the last good copy,
+// or else its own simple version.
 const LOGO = `<a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
-let lastHeader = '';
-async function navHeader() {
+const SHARED = {
+  'header.html': (html) => /<header[\s>][^]*<\/header>/i.test(html),
+  'download.html': (html) => html.includes('href="{{pdf}}"') && !/\{\{(?!(pdf|contact|email|#email|\/email)\}\})/.test(html),
+};
+const lastGood = {};
+async function shared(name) {
   try {
-    const r = await fetch(`${HEADER}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout(1500) }); // the site is cached for 4 hours; this asks for a new copy every 5 minutes
+    const r = await fetch(`${SITE}${name}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout(1500) }); // the site is cached for 4 hours; this asks for a new copy every 5 minutes
     const html = r.ok ? (await r.text()).trim() : '';
-    if (!/<header[\s>][^]*<\/header>/i.test(html) || /<!doctype|<body|<script/i.test(html) || html.length > 100000) throw new Error(`not usable (${r.status})`);
-    lastHeader = html;
-  } catch (e) { console.warn('header', e.message); }
-  return lastHeader;
+    if (!SHARED[name](html) || /<!doctype|<body|<script/i.test(html) || html.length > 100000) throw new Error(`not usable (${r.status})`);
+    lastGood[name] = html;
+  } catch (e) { console.warn(name, e.message); }
+  return lastGood[name] || '';
 }
 
 // `file` is the buyer's own PDF: on their page the header's print button gets that instead of selling it to them again.
+// `body` can be a promise, so both shared files load at once. No title means the body brings its own.
 async function page(title, body, status = 200, file = '') {
-  let header = await navHeader();
+  let header;
+  [header, body] = await Promise.all([shared('header.html'), body]);
   if (file) header = header.replace(/(<a\b[^>]*\bid="download"[^>]*\bhref=")[^"]*/, (_, a) => a + file);
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -234,7 +250,7 @@ li { margin: .3rem 0; }
 .sorry { text-align: center; font-weight: 700; }
 .small { font-size: 1rem; }
 .test { font-weight: 700; color: #a33c00; }
-</style></head><body>${header}<main>${header ? '' : LOGO}<h1>${title}</h1>${body}</main></body></html>`,
+</style></head><body>${header}<main>${header ? '' : LOGO}${title ? `<h1>${title}</h1>` : ''}${body}</main></body></html>`,
   { status, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, ...PRIVATE } });
 }
 

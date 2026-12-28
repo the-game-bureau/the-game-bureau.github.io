@@ -14,9 +14,14 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 6. Open https://buy.thegamebureau.com/status to see what is in place, then `/buy` and pay with Stripe's test card.
 7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
 
-## The header
+## The header and the download page's words
 
-Every page of the shop shows the current `parlay-cards/header.html` from thegamebureau.com, so a header change there needs nothing here (allow 5 minutes). That file holds one `<style>` and one `<header>`, with full `https://` addresses and no scripts. If it can't be loaded, the shop uses the last good one, or its own logo.
+Two files on thegamebureau.com can change without touching the shop (allow 5 minutes):
+
+- `parlay-cards/header.html`: the header on every shop page. One `<style>` and one `<header>`.
+- `parlay-cards/download.html`: everything in the white box on the download page, printing tips included. The placeholders it uses are explained at the top of the file, and its button must keep `href="{{pdf}}"`.
+
+Both use full `https://` addresses and no scripts. If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing either file.
 
 ## The PDF stays off the site
 
