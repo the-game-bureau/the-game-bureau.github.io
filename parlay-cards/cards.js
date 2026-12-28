@@ -29,6 +29,7 @@
   const DIGITS = { odd: '1 3 5<br>7 9', even: '0 2 4<br>6 8', any: '0 1 2<br>3 4 5 6<br>7 8 9' };
 
   const front = ({ part, v }) => {
+    // Not in the deck or the PDFs for now (Kevin). Kept for a later card with the rules, score sheet and QR code.
     if (part === 'rules') return `<div class="card p0"><div class="face"><div class="top h">RULES</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
     const worth = n => `${n}<small>${n === 1 ? 'POINT' : 'POINTS'}</small>`;
     // The joker is a wild result: whoever plays it declares one of the three.
@@ -54,10 +55,10 @@
     return `<div class="parlay">${cards.map(([part, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ part, v })}</div>`).join('')}</div>`;
   };
 
-  // 54 cards to play with, 18 of each kind. The jokers (part 0) count as results. The rules card isn't shuffled in.
+  // 54 cards to play with, 18 of each kind. The jokers (part 0) count as results.
   const times = (n, part, v) => Array(n).fill({ part, v });
   const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
-    ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any'), { part: 'rules' }];
+    ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
 
   window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, front, back, parlay, deck };
 })();
