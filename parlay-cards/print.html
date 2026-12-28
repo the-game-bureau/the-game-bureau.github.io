@@ -17,12 +17,12 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .field{display:block;width:var(--w);height:var(--h)}
 .field text{font-family:Inter,sans-serif}
 .field .h{font-family:"Head"}
-.rs{padding:.4in;height:100%;box-sizing:border-box;display:flex;flex-direction:column;font-size:9.3pt;line-height:1.3}
+.rs{padding:.4in;height:100%;box-sizing:border-box;display:flex;flex-direction:column;font-size:9.1pt;line-height:1.25}
 .ban{display:block;width:100%;flex:none}
 .ban .h{font-family:"Head"} .ban text{font-family:Inter,sans-serif}
 .rs p{margin:0 0 .05in}
-.rs .lead{font-size:11.5pt;font-weight:650;text-align:center;margin:.1in 0}
-.rs h2{font:400 16pt/1 "Head";color:var(--brand);margin:.08in 0 .05in;border-bottom:1.5pt solid var(--brand);padding-bottom:.03in}
+.rs .lead{font-size:11.5pt;font-weight:650;text-align:center;margin:.07in 0 .04in}
+.rs h2{font:400 16pt/1 "Head";color:var(--brand);margin:.07in 0 .045in;border-bottom:1.5pt solid var(--brand);padding-bottom:.03in}
 .rs h3{font:400 13pt/1.1 "Head";margin:0 0 .02in}
 .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.16in;margin-bottom:.07in}
 .what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
@@ -30,7 +30,7 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .odd>div{background:#FFE8DA;border-radius:.06in;padding:.08in .1in .04in}
 .play{display:grid;grid-template-columns:1fr auto;gap:.2in;align-items:center}
 .minis{--i:.255in;display:flex;flex-direction:column;gap:.08in}
-.rs ol{margin:0 0 .05in;padding-left:.2in}.rs li{margin-bottom:.04in}
+.rs ol{margin:0 0 .05in;padding-left:.2in}.rs li{margin-bottom:.025in}
 .c2{display:grid;grid-template-columns:1fr 1fr;column-gap:.2in}
 .foot{margin-top:auto}
 </style>
@@ -52,7 +52,7 @@ let out = '';
 let last = '';
 if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on side 2
   const { RESULT, DETAIL, NUMBER } = ParlayCards;
-  const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 102, CW = 118, PLAYERS = 6, TOP = 338, RH = 21.4, DRIVES = 30, END = TOP + RH * DRIVES;
+  const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 102, CW = 78.6, PLAYERS = 9, TOP = 338, RH = 21.4, DRIVES = 30, END = TOP + RH * DRIVES;
   const cols = Array.from({ length: PLAYERS }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
   const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
   const rect = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`;
@@ -64,12 +64,12 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   // The only four scores a drive can give, since each card counts only if the one before it is right. Players circle one.
   const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
   const plays = [['RESULT', 'WRONG'], ['ONLY THE RESULT', 'RIGHT'], ['RESULT + DETAIL', 'RIGHT'], ['ALL THREE RIGHT', 'PERFECT PARLAY']].map((p, i) => [...p, SCORES[i]]);
-  const pylon = y => rect(L - 9, y - 9, 7, 18, '#FF6B1A') + rect(R + 2, y - 9, 7, 18, '#FF6B1A');
+  const pylon = y => rect(L - 9, y - 7, 7, 14, '#FF6B1A') + rect(R + 2, y - 7, 7, 14, '#FF6B1A'); // one every 2 drives, for groups that deal that often
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     ${zone(40, 108)}${post(98)}${post(752)}
     ${text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"')}${text(425, 137, 18, 'SCORE SHEET', 'class="h" fill="#FFCC00" letter-spacing="6"')}
     ${text(425, 167, 11.5, `After every drive, circle each player's score: ${SCORES.slice(0, 3).join(', ')} or ${SCORES[3]}. Add them up at the end.`, 'fill="#16181A" font-weight="600"')}
-    ${text(425, 183, 11.5, 'Each band is 3 drives from one deal, then shuffle and deal again. More than 6 players? Print this page twice.', 'fill="#16181A" font-weight="600"')}
+    ${text(425, 183, 11.5, 'Shuffle and deal again after each band of 3 drives. With 7 to 9 players, do it at every orange mark (2 drives).', 'fill="#16181A" font-weight="600"')}
     ${plays.map(([a, b, n], i) => { const W = (R - L - 15) / 4, x = L + i * (W + 5); return rect(x, 194, W, 36, '#E6F0E8', 'rx="6"')
       + `<text x="${x + 10}" y="208" class="h" font-size="11" fill="${GREEN}">${a}</text><text x="${x + 10}" y="224" class="h" font-size="15" fill="#16181A">${b}</text>`
       + `<text x="${x + W - 10}" y="222" class="h" font-size="27" text-anchor="end" fill="#16181A">${n}</text>`; }).join('')}
@@ -78,27 +78,28 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     ${rows.map((y, i) => rect(L, y, R - L, RH, i % 6 < 3 ? '#E3F1E5' : '#F4FAF5')).join('')}
     ${rows.slice(1).map(y => `<path d="M${L} ${y}H${R}" stroke="${LINE}" stroke-width="1"/>`).join('')}
     ${cols.map(x => `<path d="M${x} ${TOP}V${END}" stroke="${GREEN}" stroke-width=".9"/>` + rows.slice(1).map(y => `<path d="M${x} ${y - 4}v8" stroke="${GREEN}" stroke-width="1.800"/>`).join('')).join('')}
-    ${rows.map(y => cols.map(x => SCORES.map((n, k) => text(x + CW / 2 + (k - 1.5) * 27, y + RH / 2 + 5.4, 15.5, n, 'class="h" fill="#3C4247"')).join('')).join('')).join('')}
+    ${rows.map(y => cols.map(x => SCORES.map((n, k) => text(x + CW / 2 + (k - 1.5) * 18.6, y + RH / 2 + 5.4, 15.5, n, 'class="h" fill="#3C4247"')).join('')).join('')).join('')}
     ${rows.map((y, i) => football(y + RH / 2, i + 1)).join('')}
     <rect x="${L}" y="${TOP}" width="${R - L}" height="${END - TOP}" fill="none" stroke="${GREEN}" stroke-width="3"/>
-    ${zone(END, 1060 - END)}${pylon(TOP)}${pylon(END)}
+    ${zone(END, 1060 - END)}${rows.filter((_, i) => i % 2 === 0).map(pylon).join('')}${pylon(END)}
     ${text(70, END + 31, 18, 'FINAL', 'class="h" fill="#fff" letter-spacing="1"')}${text(70, END + 51, 18, 'SCORE', 'class="h" fill="#fff" letter-spacing="1"')}
     ${cols.map(x => rect(x + 3, END + 10, CW - 6, 1060 - END - 20, '#fff', 'rx="5"')).join('')}
   </svg></div>`;
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
     ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')}</g>`)}
-    <p class="lead">Before each drive, build a parlay from your hand. 2 to 6 players per deck.</p>
+    <p class="lead">Before each drive, build a parlay from your hand. 1 to 9 players per deck.</p>
     <h2>1. Get your hand</h2>
-    <ol><li>Shuffle all the cards together, with the jokers. 7 or more players? Shuffle two decks together and deal them as one.</li>
-    <li>Deal out the whole deck, as evenly as you can. That's your hand for the next 3 drives. Keep it secret.</li></ol>
+    <ol><li>Shuffle all the cards together, with the jokers. 10 or more players? Shuffle two decks together and deal them as one.</li>
+    <li>Deal out the whole deck, as evenly as you can. That's your secret hand for 3 drives, or 2 with 7 to 9 players.</li>
+    <li><b>Playing alone?</b> Deal yourself 9 cards for 3 drives and pile up the rest. No Result or joker? Swap a card for the top one on the pile until you get one.</li></ol>
     <div class="play"><div><h2>2. Play the drive</h2>
     <p><b>Play.</b> No turns. Before the kickoff or first snap, lay down a Result, a Result and Detail, or all three. Too late? Sit out that drive. The Result goes left of the Detail strip in its color, the Number right.</p>
     <p><b>A joker</b> is a wild Result. Declare which one as you play it. You can't change it later.</p>
     <p><b>No Result or joker?</b> Call "Flag on the play!" and rob someone who can spare one. They lay out their parlay first, and those cards are safe. Take one card from the rest of their hand, blind. They take one of yours, blind, but not the card you just took: no takesy backsies!</p>
     <p><b>Still none?</b> Rob someone different. You get one grab per person. If you run out of people, the last one you robbed gives you a Result or joker, and takes one of your cards, blind.</p>
     <p><b>Score your own,</b> left to right. A right Result is ${RESULT} point. If the Detail is right too, it's ${DETAIL} more. If the Number is right too, it's ${NUMBER} more. Everyone who's right scores.</p>
-    <p><b>After the drive,</b> set aside the cards you played. They're out until the next deal. After 3 drives, collect all the cards, shuffle and deal out the whole deck again.</p>
+    <p><b>After the drive,</b> set aside the cards you played. They're out until the next deal. After 3 drives (2 with 7 to 9 players), collect all the cards, shuffle and deal again.</p>
     <p><b>Winning.</b> Most points at the final whistle. If tied, the most perfect parlays (6s).</p></div>
     <div class="minis">${[['td', 0, 'odd'], ['fg', 1, 'even']].map(s => ParlayCards.parlay(...s)).join('')}</div></div>
     <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review.</p>
