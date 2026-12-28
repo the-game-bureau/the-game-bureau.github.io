@@ -2,7 +2,7 @@
 
 A card game played during an American football game, made from Parlay Squares. Live at thegamebureau.com/parlay-cards.
 
-A parlay is one green card (the ending), one yellow card (how it happened) and one orange card (odd or even). The deck has 36 cards, 12 of each color. That is exactly enough to build all 12 parlays once, so when every parlay must be different, nobody can be left without a legal pick.
+A parlay is one green card (the result), one yellow card (how it happened) and one orange card (odd or even). The deck has 36 cards, 12 of each color. That is exactly enough to build all 12 parlays once, so when every parlay must be different, nobody can be left without a legal pick.
 
 - `index.html`: instructions and downloads.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
