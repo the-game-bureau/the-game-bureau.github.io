@@ -35,20 +35,22 @@ document.head.insertAdjacentHTML('beforeend', `<style>@page{size:${W} ${H};margi
 const lines = [0, 1, 2, 3].map(n => `<div class="cut" style="width:.4pt;top:0;height:100%;left:calc((var(--w) - 7.5in)/2 + ${n * 2.5}in - .2pt)"></div>`
   + `<div class="cut" style="height:.4pt;left:0;width:100%;top:calc((var(--h) - 10.5in)/2 + ${n * 3.5}in - .2pt)"></div>`).join('');
 const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${cards.join('')}</div>${cut ? lines : ''}<div class="note">${note}</div></div>`;
-const { fronts, BACK } = ParlayCards;
+const { deck, front, back } = ParlayCards;
 let out = '';
 if (what === 'score') {
   const cells = Array(12).fill('<td></td>').join('');
   out = `<div class="sheet"><div class="score"><h1>PARLAY CARDS SCORE SHEET</h1>
-    <p>Write each player's name at the top of a column. After every drive, write the winning card's points in the winner's column.<br>If the Sideline wins, write the points under RIDING and add them to the next winner's score.</p>
+    <p>Write each player's name at the top of a column. After every drive, write the winning parlay's points in the winner's column.<br>If nobody has the winning parlay, write its points under RIDING. The next winner adds everything that is riding.</p>
     <table><colgroup><col style="width:.55in"><col style="width:.7in"></colgroup>
     <tr class="names"><th>DRIVE</th><th>RIDING</th>${cells}</tr>
     ${Array.from({ length: 28 }, (_, i) => `<tr><td class="d">${i + 1}</td><td></td>${cells}</tr>`).join('')}
     <tr class="tot"><td colspan="2">TOTAL</td>${cells}</tr></table></div></div>`;
 } else {
-  for (let s = 0; s < 2; s++) {
-    out += sheet(fronts.slice(s * 9, s * 9 + 9), `PARLAY CARDS  |  Sheet ${s + 1} of 2, fronts  |  Print at actual size  |  Cut on gray lines`, true);
-    if (what === 'deck') out += sheet(Array(9).fill(BACK), `PARLAY CARDS  |  Sheet ${s + 1} of 2, backs`, false);
+  // Each row of three is one color, so the backs still line up after a long-edge flip.
+  for (let s = 0; s < 4; s++) {
+    const nine = deck.slice(s * 9, s * 9 + 9);
+    out += sheet(nine.map(front), `PARLAY CARDS  |  Sheet ${s + 1} of 4, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+    if (what === 'deck') out += sheet(nine.map(c => back(c.pile)), `PARLAY CARDS  |  Sheet ${s + 1} of 4, backs`, false);
   }
 }
 document.body.insertAdjacentHTML('beforeend', out);
