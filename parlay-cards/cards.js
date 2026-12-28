@@ -36,10 +36,10 @@
     return `<div class="card f${pile} c-${color}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // The backs are black so they don't look like a result. The top third has the pile's number, and the bottom third is the same upside down.
-  // The middle is the same on every card: the logo (green, yellow and orange cards) between two PARLAY CARDS lines.
+  // The middle is the same on every card: the logo between two PARLAY CARDS lines. The logo looks the same upside down.
   const back = pile => {
     const half = flip => `<div class="half${flip}"><div class="own h">${pile ? `<span class="n">${pile}</span><span class="w">${PILES[pile]}</span>` : '<span class="j">JOKER</span>'}</div><div class="t h">PARLAY CARDS</div></div>`;
-    return `<div class="card back ${pile ? 'c-no' : 'p0'}"><div class="face">${half('')}<div class="sq"><i class="c-td"></i><i class="c-fg"></i><i class="c-to"></i></div>${half(' flip')}</div></div>`;
+    return `<div class="card back ${pile ? 'c-no' : 'p0'}"><div class="face">${half('')}<img class="logo" src="./images/logo-five.svg" alt="">${half(' flip')}</div></div>`;
   };
 
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
