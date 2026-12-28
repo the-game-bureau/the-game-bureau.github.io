@@ -5,12 +5,13 @@
 :root{
   --brand:#2E6B3A;--brand-dk:#21502B;--brand-tint:#E6F0E8;
   --ink:#16181A;--gray:#5F656B;--line:#E2E4E6;
-  --result:#1B7A33; /* result names on yellow cards: the green pile's dark green, readable in print */
 }
-.p0{--c:var(--brand);--t:var(--brand-tint);--on:#fff}
-.p1{--c:#2BB24C;--t:#E3F6E5;--k:#1B7A33;--on:#fff}
-.p2{--c:#FFCC00;--t:#FFF6CC;--k:#7A6100;--on:#16181A}
-.p3{--c:#FF6B1A;--t:#FFE8DA;--k:#B4440A;--on:#fff}
+.p0{--c:var(--brand);--on:#fff}
+/* one color for each result, on every card */
+.c-td{--c:#2BB24C;--t:#E3F6E5;--on:#fff}
+.c-fg{--c:#FFCC00;--t:#FFF6CC;--on:#16181A}
+.c-to{--c:#FF6B1A;--t:#FFE8DA;--on:#fff}
+.c-no{--c:#16181A;--t:#fff;--on:#fff}
 
 .card{--i:1in;box-sizing:border-box;width:calc(2.5*var(--i));height:calc(3.5*var(--i));padding:calc(.13*var(--i));
   background:#fff;color:var(--ink);font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden;
@@ -20,36 +21,39 @@
 .face{height:100%;border:calc(.025*var(--i)) solid var(--c);border-radius:calc(.13*var(--i));background:linear-gradient(var(--c) 0 6%,#fff 6%);overflow:hidden;display:flex;flex-direction:column}
 
 
-/* every front starts with its name and points */
-.p1 .top,.p2 .top,.p3 .top{background:var(--c);color:var(--on);height:calc(.68*var(--i));display:flex;align-items:center;justify-content:space-between;padding:0 calc(.12*var(--i));font-size:calc(.31*var(--i));letter-spacing:.01em}
+/* cards 1 and 3 start with a name and points */
+.f1 .top,.f3 .top{background:var(--c);color:var(--on);height:calc(.68*var(--i));display:flex;align-items:center;justify-content:space-between;padding:0 calc(.12*var(--i));font-size:calc(.31*var(--i));letter-spacing:.01em}
+.f3 .top{font-size:calc(.46*var(--i))}
 .pts{text-align:center;font-size:calc(.42*var(--i));letter-spacing:0}
 .pts small{display:block;font-size:calc(.1*var(--i));letter-spacing:.08em}
 
-/* 1, green: the result, with a big icon and what it means */
-.p1 .art{flex:1;display:flex;align-items:center;justify-content:center}
-.p1 .art img,.p1 .art svg{height:calc(1.5*var(--i));width:auto;display:block}
-.p1 .means{height:calc(.66*var(--i));display:flex;align-items:center;justify-content:center;text-align:center;padding:0 calc(.12*var(--i));background:var(--t);font-size:calc(.135*var(--i));font-weight:600;line-height:1.28}
+/* 1: the result, with a big icon and what it means */
+.f1 .art{flex:1;display:flex;align-items:center;justify-content:center}
+.f1 .art img,.f1 .art svg{height:calc(1.5*var(--i));width:auto;display:block}
+.f1 .means{height:calc(.66*var(--i));display:flex;align-items:center;justify-content:center;text-align:center;padding:0 calc(.12*var(--i));background:var(--t);font-size:calc(.135*var(--i));font-weight:600;line-height:1.28}
 
-/* 2, yellow: the detail. Three equal bands below the header, .8367in each. In a finished parlay the green
-   card covers the header and the bands above, and the orange card covers the bands below. */
-.row{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 calc(.12*var(--i));background:var(--t);overflow:hidden}
-.row+.row{box-shadow:inset 0 calc(.02*var(--i)) var(--c)}
-.row .if{display:block;font-size:calc(.17*var(--i));color:var(--result);margin-bottom:calc(.03*var(--i))}
-.row .how{display:block;font-size:calc(.45*var(--i))}
-.row .pt{text-align:center;font-size:calc(.38*var(--i))}
-.row .pt small{display:block;font-size:calc(.1*var(--i));letter-spacing:.08em;margin-top:calc(.02*var(--i))}
+/* 2: the detail. Three strips, one for each result. Each sits in its own third of the card, so when cards 1
+   and 3 cover the other two thirds, one whole strip shows. */
+.f2 .face{border:0;border-radius:0;background:none;overflow:visible;display:grid;grid-template-columns:calc(.6633*var(--i)) calc(.7433*var(--i)) calc(.6633*var(--i));gap:calc(.09*var(--i))}
+.strip{display:flex;flex-direction:column;text-align:center;border:calc(.025*var(--i)) solid var(--c);border-radius:calc(.1*var(--i));overflow:hidden;background:linear-gradient(var(--c) 0 6%,#fff 6%)}
+.strip .hd{background:var(--c);color:var(--on);height:calc(.68*var(--i));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.02*var(--i))}
+.strip .how{font-size:calc(.245*var(--i));letter-spacing:0}
+.strip .pt{font-size:calc(.27*var(--i));letter-spacing:0}
+.strip .pt small{display:block;font-size:calc(.09*var(--i));letter-spacing:.08em}
+.strip .ic{flex:1;display:flex;align-items:center;justify-content:center}
+.strip .ic img,.strip .ic svg{width:calc(.52*var(--i));height:auto;display:block}
+.card .strip .is{background:var(--t);height:calc(.66*var(--i));display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(.17*var(--i));line-height:1.1;letter-spacing:0}
+.strip .is svg{width:calc(.3*var(--i));height:calc(.14*var(--i));margin-top:calc(.04*var(--i));fill:var(--ink)}
 
-/* 3, orange: odd or even, with a band for each result saying which number to look at */
-.p2 .top,.p3 .top{font-size:calc(.46*var(--i))}
-.p3 .row .if{font-size:calc(.15*var(--i));margin-bottom:calc(.02*var(--i))}
-.p3 .row .how{font-size:calc(.37*var(--i));white-space:nowrap}
-.row .of{display:block;font-size:calc(.13*var(--i));white-space:nowrap;color:var(--ink);letter-spacing:.04em;margin-top:calc(.03*var(--i))}
+/* 3: odd or even */
+.f3 .face{background:linear-gradient(var(--c) 0 6%,#fff 6%)}
+.card.f3 .dg{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(.78*var(--i));line-height:1.1;letter-spacing:.05em}
+.f3 .last{text-align:center;font-size:calc(.135*var(--i));font-weight:650;padding-bottom:calc(.24*var(--i))}
 
-
-/* a finished parlay, 2.5 x 7.84 inches */
-.stack{position:relative;width:calc(2.5*var(--i));height:calc(7.8367*var(--i))}
-.stack>div{position:absolute;left:0}
-.stack .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px #C9CFC9,0 calc(.03*var(--i)) calc(.09*var(--i)) rgba(0,0,0,.2)}
+/* a finished parlay, 5.83 x 3.5 inches */
+.parlay{position:relative;width:calc(5.8333*var(--i));height:calc(3.5*var(--i))}
+.parlay>div{position:absolute;top:0}
+.parlay .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px #C9CFC9,0 calc(.03*var(--i)) calc(.09*var(--i)) rgba(0,0,0,.2)}
 
 /* the joker: where to find the rules and score sheet */
 .p0 .top{background:var(--c);color:var(--on);height:calc(.68*var(--i));display:flex;align-items:center;justify-content:center;font-size:calc(.46*var(--i));letter-spacing:.08em}
@@ -60,7 +64,7 @@
 .p0 .site{background:var(--c);color:var(--on);text-align:center;font-size:calc(.23*var(--i));padding:calc(.1*var(--i)) 0;letter-spacing:.04em}
 .back .j{margin:auto;font-size:calc(.7*var(--i));letter-spacing:.06em}
 
-/* backs: own color on the top and bottom thirds, the three-card logo in the middle */
+/* backs: number and name on the top and bottom thirds, the three-card logo in the middle */
 .back .face{border:0;background:#fff;justify-content:space-between}
 .back .flip{transform:rotate(180deg)}
 .back .own{overflow:hidden;height:calc(1.05*var(--i));background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:space-between;padding:0 calc(.17*var(--i))}
