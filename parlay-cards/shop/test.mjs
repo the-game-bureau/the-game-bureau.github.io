@@ -111,7 +111,7 @@ const tests = {
     for (const bad of ['<p>no link</p>', '<a href="{{pdf}}"></a><script></script>', '<a href="{{pdf}}">{{price}}</a>']) { words = bad; assert.match(await get(), /Use card stock/); }
     words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
     const page = await get();
-    assert.match(page, link); assert.match(page, /Printing tips[^]*Cutting:/); assert.match(page, /<a href="mailto:missioncontrol@thegamebureau\.com">missioncontrol@/); assert.ok(!/@[a-z]|mailto:/.test(words)); assert.match(page, /<strong>fan@example\.com<\/strong>/);
+    assert.match(page, link); assert.match(page, /Print two-sided, flip on the long edge[^]*Cutting:/); assert.match(page, /<a href="mailto:missioncontrol@thegamebureau\.com">missioncontrol@/); assert.ok(!/@[a-z]|mailto:/.test(words)); assert.match(page, /<strong>fan@example\.com<\/strong>/);
     assert.ok(!page.replace(/<style>[^]*?<\/style>/g, '').includes('{{')); assert.equal(page.match(/<h1>/g).length, 1);
     const none = await get('cs_live_noemail'); assert.ok(!none.replace(/<style>[^]*?<\/style>/g, '').includes('emailing')); assert.match(none, /DOWNLOAD THE CARDS/);
     assert.ok(!(await get('cs_live_open')).includes('DOWNLOAD THE CARDS')); // not paid: none of it
