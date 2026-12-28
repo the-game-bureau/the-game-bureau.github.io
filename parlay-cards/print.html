@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Parlay Cards print sheets</title>
-<!-- Source for the PDFs. tools/build-pdfs.js opens it as ?what=deck|fronts|rules&paper=letter|a4 -->
+<!-- Source for the PDFs. tools/build-pdfs.js opens it as ?what=deck|fronts&paper=letter|a4 -->
 <link rel="stylesheet" href="./cards.css">
 <style>
 body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
@@ -48,7 +48,8 @@ const lines = [0, 1, 2, 3].map(n => `<div class="cut" style="width:.4pt;top:0;he
 const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${cards.join('')}</div>${cut ? lines : ''}<div class="note">${note}</div></div>`;
 const { deck, front, back } = ParlayCards;
 let out = '';
-if (what === 'rules') { // side 1 is the rules, side 2 is the score sheet
+let last = '';
+if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on side 2
   const { RESULTS, HOWS } = ParlayCards;
   const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 150, CW = 55, TOP = 338, RH = 23, DRIVES = 28, END = TOP + RH * DRIVES;
   const cols = Array.from({ length: 12 }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
@@ -103,18 +104,17 @@ if (what === 'rules') { // side 1 is the rules, side 2 is the score sheet
     <div class="c2"><p><b>The defense scores:</b> Turn Over and Other.</p><p><b>Offense gets the ball right back:</b> the drive continues.</p><p><b>Fake kick:</b> a score is a Touchdown, a first down continues the drive, and a failed fake is Turn Over and Other.</p><p><b>Extra point:</b> ignore it.</p></div>
     <div class="foot">${banner(44, text(425, 31, 25, 'THEGAMEBUREAU.COM/PARLAY-CARDS', 'class="h" fill="#fff" letter-spacing="3"'))}</div>
   </div></div>`;
-  out = rules + score;
-} else {
-  // Each row of three is one color, so the backs still line up after a long-edge flip.
-  for (let s = 0; s < deck.length / 9; s++) {
-    const nine = deck.slice(s * 9, s * 9 + 9);
-    // The joker is alone on the last sheet. The middle column keeps its back behind it.
-    const gap = nine.length === 1 ? ['<div></div>'] : [];
-    out += sheet([...gap, ...nine.map(front)], `PARLAY CARDS  |  Sheet ${s + 1} of 5, fronts  |  Print at actual size  |  Cut on gray lines`, true);
-    if (what === 'deck') out += sheet([...gap, ...nine.map(c => back(c.pile))], `PARLAY CARDS  |  Sheet ${s + 1} of 5, backs`, false);
-  }
+  last = rules + score;
 }
-document.body.insertAdjacentHTML('beforeend', out);
+// Each row of three is one color, so the backs still line up after a long-edge flip.
+for (let s = 0; s < deck.length / 9; s++) {
+  const nine = deck.slice(s * 9, s * 9 + 9);
+  // The joker is alone on the last sheet. The middle column keeps its back behind it.
+  const gap = nine.length === 1 ? ['<div></div>'] : [];
+  out += sheet([...gap, ...nine.map(front)], `PARLAY CARDS  |  Sheet ${s + 1} of 5, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+  if (what === 'deck') out += sheet([...gap, ...nine.map(c => back(c.pile))], `PARLAY CARDS  |  Sheet ${s + 1} of 5, backs`, false);
+}
+document.body.insertAdjacentHTML('beforeend', out + last);
 </script>
 </body>
 </html>
