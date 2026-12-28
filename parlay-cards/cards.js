@@ -44,7 +44,7 @@
     if (part === 'rules') return `<div class="card p0"><div class="face"><div class="top h">RULES</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
     const worth = n => `${short(n)}<small>${short(n === 1 ? 'POINT' : 'POINTS')}</small>`;
     // The joker is a wild result: whoever plays it declares one of the three.
-    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h">${full('JOKER')}<span class="pts">${worth(RESULT)}</span></div><div class="say h">${short('DECLARE')}</div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${short(RESULTS[g].name)}</span></div>`).join('')}<div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is the one you declare</div></div></div>`;
+    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h">${short('JOKER')}<span class="pts">${worth(RESULT)}</span></div><div class="say h">${short('DECLARE')}</div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${short(RESULTS[g].name)}</span></div>`).join('')}<div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is the one you declare</div></div></div>`;
     if (part === 2) {
       const arrow = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg>';
       return `<div class="card f2"><div class="face">${Object.keys(RESULTS).map(g => `<div class="strip c-${g}"><div class="hd h"><span class="how">${short(HOWS[v][g])}</span><span class="pt">${worth('+' + DETAIL)}</span></div><div class="ic">${ICONS[HOWS[v][g]]}</div><div class="is h">${short(COUNTS[g])}${short('IS')}${arrow}</div></div>`).join('')}</div></div>`;
@@ -53,7 +53,7 @@
     const [color, name, points, body] = part === 1
       ? [v, RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div><div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is ${RESULTS[v].means}</div>`]
       : ['no', v.toUpperCase(), '+' + NUMBER, `<div class="dg h ${v}">${full(DIGITS[v])}</div><div class="last h">${short('LAST DIGIT')}</div>`];
-    return `<div class="card f${part} c-${color}"><div class="face"><div class="top h">${part === 3 ? full(name) : short(name)}<span class="pts">${worth(points)}</span></div>${body}</div></div>`;
+    return `<div class="card f${part} c-${color}"><div class="face"><div class="top h">${short(name)}<span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // Every card has this same back, so nobody can tell what is in a hand or what comes next. It looks the same upside down.
   const back = () => `<div class="card back c-no"><div class="face"><div class="t h">${full('PARLAY CARDS')}</div><img class="logo" src="./images/logo-overlap.svg" alt=""><div class="t flip h">${full('PARLAY CARDS')}</div></div></div>`;
