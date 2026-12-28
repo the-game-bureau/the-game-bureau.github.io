@@ -21,7 +21,7 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 
 ## Files
 
-- `index.html`: how to play and the download. The printing tips are on the shop's download page, in `download.html`.
+- `index.html`: how to play, the download, and the email sign-up in the footer (it posts to `https://buy.thegamebureau.com/signup`, which only accepts it from thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
 - `letters.js`: the letter outlines for the cards, made by `tools/build-letters.py`. Only needs making again if the font changes.
