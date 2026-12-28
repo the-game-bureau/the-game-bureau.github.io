@@ -2,16 +2,16 @@
    Touchdown is green (c-td), Field Goal is yellow (c-fg) and Turn Over is orange (c-to). Black goes with all three.
    index.html and print.html both draw their cards from here. */
 (function () {
-  const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#D39B00" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#fff" stroke-width="5" d="M48 73v18"/></svg>';
+  const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#16181A" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="var(--c)" stroke-width="5" d="M48 73v18"/></svg>';
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img src="./images/icon-td.png" alt="">' },
+    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img src="./images/result-touchdown.svg" alt="">' },
     fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: POST },
-    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/icon-to-orange.png" alt="">' },
+    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/result-turn-over.svg" alt="">' },
   };
-  // Kevin's icon for each detail, already in its result's color. The second value is its width in inches,
+  // Kevin's icon for each detail, in black, for the colored panel behind it. The second value is its width in inches,
   // set by eye so that all six look the same size.
   const ICONS = Object.fromEntries(Object.entries({ RUN: .54, PASS: .56, GOOD: .54, MISS: .66, PUNT: .57, OTHER: .4 })
-    .map(([name, width]) => [name, `<img src="./images/detail-${name.toLowerCase()}.png" alt="" style="width:calc(${width}*var(--i))">`]));
+    .map(([name, width]) => [name, `<img src="./images/detail-${name.toLowerCase()}.svg" alt="" style="width:calc(${width}*var(--i))">`]));
   // A DETAIL card has one strip for each result, so any three cards from the three piles make a real parlay.
   const HOWS = [
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
