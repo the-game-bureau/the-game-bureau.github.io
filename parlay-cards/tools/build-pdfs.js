@@ -29,6 +29,8 @@ const JOBS = [
     // Stop if any card's text no longer fits its card.
     const over = await page.evaluate(() => [
       ...[...document.querySelectorAll('.face,.bd,.rs')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1),
+      // the rules sheet has to stop above its bottom margin, where many printers can't print
+      ...[...document.querySelectorAll('.rs')].filter(e => e.lastElementChild.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom - parseFloat(getComputedStyle(e).paddingBottom) + 1),
       ...[...document.querySelectorAll('.big,.row,.top')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.offsetWidth > e.parentElement.clientWidth)]
       .map(e => e.innerText.slice(0, 30)));
     if (over.length) throw new Error(`${name}: text overflows: ${over.join(' / ')}`);
