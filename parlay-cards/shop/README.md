@@ -18,9 +18,9 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 
 Every page of the shop shows the current `parlay-cards/header.html` from thegamebureau.com, so a header change there needs nothing here (allow 5 minutes). That file holds one `<style>` and one `<header>`, with full `https://` addresses and no scripts. If it can't be loaded, the shop uses the last good one, or its own logo.
 
-## When the paid button goes on the page
+## The PDF stays off the site
 
-The PDFs in `parlay-cards/pdf/` and `parlay-cards/v1/pdf/` are public, and so is `print.html`, which makes them. Take them off the site in the same change that points the button to `/buy`. When a card changes after that, upload the new PDF to the bucket. This repo is public, so older copies stay in its history.
+The PRINT CARDS buttons on the page and in `header.html` go to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
 
 ## Adding the printed deck
 
