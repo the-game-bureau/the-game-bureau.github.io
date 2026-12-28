@@ -12,7 +12,8 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 
 ## Files
 
-- `index.html`: instructions and downloads.
+- `index.html`: how to play, printing tips and the download.
+- `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs and `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
 - `pdf/parlay-cards.pdf`: the only download on the page. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The A4 and fronts-only PDFs are built too, but not linked.
