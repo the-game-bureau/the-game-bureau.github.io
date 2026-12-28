@@ -44,7 +44,7 @@
     return `<div class="card f${part} c-${color}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // Every card has this same back, so nobody can tell what is in a hand or what comes next. It looks the same upside down.
-  const back = () => '<div class="card back c-no"><div class="face"><div class="t h">PARLAY CARDS</div><img class="logo" src="./images/logo-five.svg" alt=""><div class="t flip h">PARLAY CARDS</div></div></div>';
+  const back = () => '<div class="card back c-no"><div class="face"><div class="t h">PARLAY CARDS</div><img class="logo" src="./images/logo-overlap.svg" alt=""><div class="t flip h">PARLAY CARDS</div></div></div>';
 
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
   // Each strip shows a third of card 2, so it is 2.5 / 3 inches wide (see .f2 in cards.css).
