@@ -8,16 +8,16 @@ A touchdown by the offense counts as a Touchdown, and so does a kickoff returned
 
 ## Points
 
-A parlay scores only if all three cards are right. It scores its green points plus its yellow points. The green points are Touchdown 3, Field Goal 2 and Turn Over 1. The average column is share of drives x total, halved for odd or even, from the 2024 NFL totals in `v1/README.md`.
+A parlay scores only if all three cards are right. It scores its green points plus its yellow points. The green points are Touchdown 6, Field Goal 3 and Turn Over 2. The average column is share of drives x total, halved for odd or even, from the 2024 NFL totals in `v1/README.md`.
 
 | Parlay | Green + yellow | Total | Average points per drive |
 |---|---|---|---|
-| Touchdown, pass | 3 + 5 | 8 | 0.56 |
-| Turn over, punt | 1 + 2 | 3 | 0.53 |
-| Touchdown, run | 3 + 8 | 11 | 0.48 |
-| Field goal, good | 2 + 4 | 6 | 0.48 |
-| Turn over, other | 1 + 3 | 4 | 0.46 |
-| Field goal, miss | 2 + 15 | 17 | 0.26 |
+| Touchdown, pass | 6 + 5 | 11 | 0.76 |
+| Turn over, punt | 2 + 2 | 4 | 0.70 |
+| Touchdown, run | 6 + 8 | 14 | 0.61 |
+| Turn over, other | 2 + 3 | 5 | 0.58 |
+| Field goal, good | 3 + 4 | 7 | 0.56 |
+| Field goal, miss | 3 + 15 | 18 | 0.28 |
 
 ## Files
 
