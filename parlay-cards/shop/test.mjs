@@ -1,0 +1,97 @@
+// Runs the shop against a stand-in for Stripe, Resend and the file store. No keys, no network, no charges.
+//   node parlay-cards/shop/test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
+const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
+
+const O = 'https://shop.example';
+let sessions, mails, checkout, mailStatus;
+globalThis.fetch = async (url, init = {}) => {
+  url = String(url);
+  if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
+  if (url.includes('/v1/checkout/sessions/')) {
+    const s = sessions[url.split('/').pop()];
+    return s ? Response.json(s) : Response.json({ error: { message: 'No such session' } }, { status: 404 });
+  }
+  if (url === 'https://api.resend.com/emails') {
+    if (mailStatus !== 200) return new Response('down', { status: mailStatus });
+    const k = init.headers['idempotency-key'];
+    if (!mails.some((m) => m.k === k)) mails.push({ k, ...JSON.parse(init.body) });
+    return Response.json({ id: 'x' });
+  }
+  throw new Error('unexpected request to ' + url);
+};
+const file = (text) => ({ size: text.length, body: new Response(text).body });
+const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: 'whsec_x', RESEND_KEY: 're_x',
+  FILES: { get: async (k) => ({ 'parlay-cards.pdf': file('REAL'), 'TEST-parlay-cards.pdf': file('STANDIN') })[k] || null } });
+const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
+  metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
+const reset = () => {
+  mails = []; mailStatus = 200;
+  sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_test_paid'), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
+    ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
+    ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
+};
+async function hit(path, init, env = envFor('live')) {
+  const waits = [];
+  const r = await worker.fetch(new Request(O + path, init), env, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  return r;
+}
+function event(id, secret = 'whsec_x', age = 0) {
+  const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id } } });
+  const t = Math.floor(Date.now() / 1000) - age;
+  return { method: 'POST', body, headers: { 'stripe-signature': `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}` } };
+}
+const quiet = console.error; console.error = () => {};
+const tests = {
+  async 'checkout asks for $1.99 and returns to the download page'() {
+    const r = await hit('/buy');
+    assert.equal(r.status, 303); assert.equal(r.headers.get('location'), 'https://checkout.stripe.com/pay');
+    assert.equal(checkout.get('line_items[0][price_data][unit_amount]'), '199');
+    assert.equal(checkout.get('success_url'), O + '/thanks?session_id={CHECKOUT_SESSION_ID}');
+  },
+  async 'paying leads to the page, the real file and one email'() {
+    const r = await hit('/thanks?session_id=cs_live_paid');
+    assert.equal(r.headers.get('location'), O + '/d/cs_live_paid');
+    assert.equal((await hit('/stripe', event('cs_live_paid'))).status, 200);
+    assert.equal(mails.length, 1); assert.deepEqual(mails[0].to, ['fan@example.com']); assert.ok(mails[0].text.includes(O + '/d/cs_live_paid'));
+    assert.match(await (await hit('/d/cs_live_paid')).text(), /DOWNLOAD THE CARDS[^]*Sorry about all the ink you&rsquo;re about to use\./);
+    const f = await hit('/d/cs_live_paid/pdf');
+    assert.equal(await f.text(), 'REAL'); assert.match(f.headers.get('content-disposition'), /attachment/);
+  },
+  async 'closing the browser after paying still sends the email'() { await hit('/stripe', event('cs_live_paid')); assert.equal(mails.length, 1); },
+  async 'no payment, no file, no email'() {
+    for (const id of ['cs_live_unpaid', 'cs_live_open', 'cs_live_other', 'cs_live_proto', 'cs_live_madeup']) {
+      const f = await hit(`/d/${id}/pdf`);
+      assert.equal(f.status, 404, id); assert.ok(!(await f.text()).includes('REAL'));
+      await hit('/stripe', event(id)); await hit('/thanks?session_id=' + id);
+    }
+    assert.equal(mails.length, 0);
+  },
+  async 'a test card only ever gets the stand-in, and nothing once live'() {
+    assert.equal(await (await hit('/d/cs_test_paid/pdf', {}, envFor('test'))).text(), 'STANDIN');
+    assert.equal((await hit('/d/cs_test_paid/pdf')).status, 404);
+  },
+  async 'forged and stale webhooks are refused'() {
+    assert.equal((await hit('/stripe', event('cs_live_paid', 'wrong'))).status, 400);
+    assert.equal((await hit('/stripe', event('cs_live_paid', 'whsec_x', 900))).status, 400);
+    assert.equal((await hit('/stripe', { method: 'POST', body: '{}' })).status, 400);
+    assert.equal(mails.length, 0);
+  },
+  async 'a failed email makes Stripe try again, and never blocks the download'() {
+    mailStatus = 500;
+    assert.equal((await hit('/stripe', event('cs_live_paid'))).status, 500);
+    assert.equal((await hit('/thanks?session_id=cs_live_paid')).status, 303);
+  },
+  async 'an old thank-you address opens the page without another email'() {
+    assert.equal((await hit('/thanks?session_id=cs_live_old')).status, 303); assert.equal(mails.length, 0);
+  },
+  async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
+};
+let bad = 0;
+for (const [name, t] of Object.entries(tests)) { reset(); try { await t(); console.log('ok   ' + name); } catch (e) { bad++; console.log('FAIL ' + name + '\n     ' + e.message); } }
+console.error = quiet;
+process.exit(bad ? 1 : 0);

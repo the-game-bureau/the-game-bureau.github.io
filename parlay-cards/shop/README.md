@@ -1,0 +1,23 @@
+# Parlay Cards shop
+
+Sells the Parlay Cards PDF for $1.99: Stripe checkout, a download page right after paying, and an email with the link. `worker.js` is one Cloudflare Worker named `parlay-cards-shop`, built like the Oswald's Diary shop. It has no database: a buyer's link holds their Stripe checkout id, and every visit checks with Stripe that it was paid.
+
+Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for Stripe and email, so it needs no keys.
+
+## Setup
+
+1. Cloudflare, R2: private bucket `parlay-cards-files` with `parlay-cards.pdf` (the real file) and `TEST-parlay-cards.pdf` (a stand-in for test orders).
+2. Cloudflare, Workers: create `parlay-cards-shop`, paste in `worker.js`, and add an R2 binding named `FILES` to that bucket.
+3. Stripe, in test mode: a restricted key with Checkout Sessions set to Write. Add it to the Worker as the secret `STRIPE_KEY`.
+4. Stripe, in test mode: a webhook to `https://<the Worker's address>/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Add its signing secret as `STRIPE_WEBHOOK_SECRET`.
+5. Resend: a sending key for thegamebureau.com, which must be a verified domain there. Add it as `RESEND_KEY`. Mail comes from gifts@thegamebureau.com unless the variables `MAIL_FROM` and `CONTACT` say otherwise.
+6. Open `/status` to see what is in place, then `/buy` and pay with Stripe's test card.
+7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
+
+## When the paid button goes on the page
+
+The PDFs in `parlay-cards/pdf/` and `parlay-cards/v1/pdf/` are public, and so is `print.html`, which makes them. Take them off the site in the same change that points the button to `/buy`. When a card changes after that, upload the new PDF to the bucket. This repo is public, so older copies stay in its history.
+
+## Adding the printed deck
+
+Add it to `PRODUCTS` in `worker.js` with the same `file`. The download page and the email work for any product there. Checkout still needs its price, its shipping address and a way to choose it.
