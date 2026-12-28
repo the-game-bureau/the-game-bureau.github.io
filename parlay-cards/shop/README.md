@@ -23,6 +23,15 @@ Two files on thegamebureau.com can change without touching the shop (allow 5 min
 
 Both use full `https://` addresses, no scripts and no email addresses (Cloudflare adds a script to a page that has one). If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing either file.
 
+## Sign-ups for release news
+
+The footer form on the Parlay Cards page posts `email` (and `website`, a hidden box that must stay empty) to `/signup`. Answers: 200 for added or already there, 400 for a bad address, anything else means try later. Sign-ups are separate from buyers, whose addresses stay in Stripe.
+
+- **See the list:** Cloudflare, R2, `parlay-cards-files`, `signups.csv`, Download. Only people who can sign in to the Cloudflare account can open it. Never put it in this repo.
+- **Take someone off:** delete their file in the `signups/` folder (the address is in the file's custom metadata). `signups.csv` follows at the next sign-up.
+- **Limits:** 20 tries an hour from one connection and 500 new addresses a day. They are at the top of that section in `worker.js`.
+- **Before the first mailing:** nothing sends to this list yet. Addresses aren't confirmed, so someone could have typed another person's. Every message needs a one-click unsubscribe link (with the `List-Unsubscribe` headers) and a postal address, and whoever unsubscribes must stay off. Either load the list into a mailing service that does this, or add an unsubscribe page here that marks the person's file.
+
 ## The PDF stays off the site
 
 The PRINT CARDS buttons on the page and in `header.html` go to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.

@@ -5,6 +5,7 @@
 //   GET  /d/<session>       the buyer's download page (the link in the email)
 //   GET  /d/<session>/pdf   the file
 //   POST /stripe            Stripe webhook: emails the link even if the buyer closes the browser right after paying
+//   POST /signup            the "tell me about new releases" form on the site
 //   GET  /status            which settings are in place (no values)
 //
 // There is no database. The buyer's link holds their Stripe Checkout Session id, which can't be guessed, and every
@@ -198,6 +199,71 @@ async function download(env, req, id) {
   });
 }
 
+// ---------- sign-ups for release news ----------
+
+// Kept in the same private bucket, apart from orders: one small file per address, named by its hash so the same address
+// is only kept once, and signups.csv, the whole list, rebuilt after each new one. Nothing here can be read through the
+// Worker; it is only in the Cloudflare dashboard. No email is sent.
+const FORM_SITE = 'https://thegamebureau.com';
+const EMAIL = /^[a-z0-9_][a-z0-9._%+'-]*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/; // also keeps out commas and spreadsheet formulas
+const PER_VISITOR = 20; // tries an hour from one connection, enough for a watch party on one wifi
+const PER_DAY = 500; // new addresses
+const tries = new Map(); // forgotten when Cloudflare restarts the Worker; PER_DAY is the firm limit
+
+function tooMany(ip) {
+  const hour = Math.floor(Date.now() / 3600000);
+  if (tries.size > 5000) tries.clear();
+  const t = tries.get(ip);
+  const n = t && t.hour === hour ? t.n + 1 : 1;
+  tries.set(ip, { hour, n });
+  return n > PER_VISITOR;
+}
+
+async function signup(env, ctx, req) {
+  const answer = (status) => Response.json({ ok: status === 200 }, { status, headers: { 'access-control-allow-origin': FORM_SITE, 'cache-control': 'no-store' } });
+  try {
+    if (req.headers.get('origin') !== FORM_SITE) return answer(403);
+    if (tooMany(req.headers.get('cf-connecting-ip') || '')) return answer(429);
+    if (!(Number(req.headers.get('content-length')) <= 2000)) return answer(400);
+    const form = new URLSearchParams((await req.text()).slice(0, 2000));
+    if (form.get('website')) return answer(200); // a hidden box that only bots fill in; they are told it worked
+    const email = (form.get('email') || '').trim().toLowerCase();
+    if (email.length > 254 || !EMAIL.test(email)) return answer(400);
+
+    const key = `signups/${await sha256(email)}`;
+    if (await env.FILES.head(key)) return answer(200);
+    const now = new Date().toISOString();
+    const list = await env.FILES.head('signups.csv');
+    const today = list && list.customMetadata && list.customMetadata.day === now.slice(0, 10) ? Number(list.customMetadata.count) : 0;
+    if (today >= PER_DAY) { console.error('signup', 'daily limit reached'); return answer(503); }
+    await env.FILES.put(key, '', { customMetadata: { email, at: now } });
+    ctx.waitUntil(writeList(env, now.slice(0, 10)).catch((e) => console.error('signups.csv', e.message))); // the next sign-up writes it again
+    return answer(200);
+  } catch (e) {
+    console.error('signup', e.message);
+    return answer(500);
+  }
+}
+
+async function writeList(env, day) {
+  const rows = [];
+  let cursor;
+  do {
+    const part = await env.FILES.list({ prefix: 'signups/', include: ['customMetadata'], cursor });
+    for (const o of part.objects) if (o.customMetadata && o.customMetadata.email) rows.push(o.customMetadata);
+    cursor = part.truncated ? part.cursor : undefined;
+  } while (cursor);
+  rows.sort((a, b) => (a.at < b.at ? -1 : 1));
+  await env.FILES.put('signups.csv', ['email,signed_up', ...rows.map((r) => `${r.email},${r.at}`)].join('\n') + '\n', {
+    httpMetadata: { contentType: 'text/csv' }, customMetadata: { day, count: String(rows.filter((r) => r.at.startsWith(day)).length) },
+  });
+}
+
+async function sha256(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // ---------- pages ----------
 
 const PRIVATE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
@@ -264,6 +330,7 @@ export default {
       if (path === '/buy' && req.method === 'GET') return await buy(env, url.origin);
       if (path === '/thanks' && req.method === 'GET') return await thanks(env, ctx, url.origin, url.searchParams.get('session_id') || '');
       if (path === '/stripe' && req.method === 'POST') return await webhook(env, req, url.origin);
+      if (path === '/signup' && req.method === 'POST') return await signup(env, ctx, req);
       if (path === '/status' && req.method === 'GET') {
         return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),
           webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES });
