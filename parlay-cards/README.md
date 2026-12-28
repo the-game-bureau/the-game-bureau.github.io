@@ -14,7 +14,7 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 
 Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.
 
-- **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS at 40 px or taller.
+- **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS and the section headings, at 40 px or taller.
 - **Short Deck** (`.short-deck`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
 
 ## Files
