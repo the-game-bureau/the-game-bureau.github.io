@@ -3,9 +3,9 @@
 (function () {
   const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#2BB24C" stroke-width="5" d="M48 73v18"/></svg>';
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', text: 'Result of the drive<br>is a touchdown', art: '<img src="./images/end-td.png" alt="">' },
-    fg: { name: 'FIELD GOAL', text: 'Result of the drive<br>is a field goal attempt', art: POST },
-    to: { name: 'TURN OVER', text: 'Result of the drive is no<br>touchdown by either team<br>and no field goal attempt', art: '<img src="./images/end-to.png" alt="">' },
+    td: { name: 'TOUCHDOWN', text: 'Result of the drive is<br>a touchdown by the offense', art: '<img src="./images/end-td.png" alt="">' },
+    fg: { name: 'FIELD GOAL', text: 'Result of the drive is<br>a field goal attempt', art: POST },
+    to: { name: 'TURN OVER', text: 'Result of the drive is no<br>touchdown for the offense<br>and no field goal attempt', art: '<img src="./images/end-to.png" alt="">' },
   };
   // A yellow card has one line for each result, so any green, yellow and orange card make a real parlay.
   // Points follow how rare each result was across the 2024 NFL season (see v1/README.md).
