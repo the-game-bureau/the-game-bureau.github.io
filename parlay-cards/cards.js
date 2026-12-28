@@ -8,17 +8,10 @@
     fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: POST },
     to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/icon-to-orange.png" alt="">' },
   };
-  // One icon for each detail, drawn for this game. They take their color from the strip (see .strip .ic in cards.css).
-  const ball = (x, y, turn, size = 1) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path fill="#fff" stroke-width="${6 / size}" d="M-25 0C-14-17 14-17 25 0C14 17-14 17-25 0Z"/><path stroke-width="${4 / size}" d="${size < .7 ? 'M-9 0H9' : 'M-10 0H10M-6-4v8M0-4v8M6-4v8'}"/></g>`;
-  const icon = body => `<svg viewBox="0 0 100 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-  const ICONS = {
-    RUN: icon(`<circle cx="64" cy="17" r="11" stroke-width="7"/><path d="M56 40L44 76L68 90L62 121M44 76L33 101L8 104M58 44L76 62L93 52"/><path d="M55 43L31 47L24 62"/>${ball(27, 66, -25, .62)}`),
-    PASS: icon(`${ball(60, 47, -40, 1.45)}<path stroke-width="7" d="M8 88L26 73M20 106L42 87M42 116L56 103"/>`),
-    GOOD: icon(`<path d="M8 22V84H92V22M50 84V122"/>${ball(50, 44, 90, .95)}`),
-    MISS: icon(`<path d="M6 40V88H58V40M32 88V122"/>${ball(82, 30, 70, .95)}<path stroke-width="6" stroke-dasharray="1 13" d="M62 120Q84 100 84 68"/>`),
-    PUNT: icon(`<circle cx="28" cy="25" r="11" stroke-width="7"/><path d="M29 48L34 82L26 123M34 82L62 84L88 62M29 52L10 70M29 52L52 60"/>${ball(80, 28, -45, .8)}`),
-    OTHER: icon(`<path stroke-width="11" d="M24 38C24 4 76 4 76 38C76 60 50 58 50 82"/>${ball(50, 110, 0, .85)}`),
-  };
+  // Kevin's icon for each detail, already in its result's color. The second value is its width in inches,
+  // set by eye so that all six look the same size.
+  const ICONS = Object.fromEntries(Object.entries({ RUN: .54, PASS: .56, GOOD: .54, MISS: .66, PUNT: .57, OTHER: .4 })
+    .map(([name, width]) => [name, `<img src="./images/detail-${name.toLowerCase()}.png" alt="" style="width:calc(${width}*var(--i))">`]));
   // A DETAIL card has one strip for each result, so any three cards from the three piles make a real parlay.
   const HOWS = [
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
