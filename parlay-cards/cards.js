@@ -54,12 +54,10 @@
     return `<div class="parlay">${cards.map(([part, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ part, v })}</div>`).join('')}</div>`;
   };
 
-  // 80 cards to play with. These counts did best in simulated games using real NFL drive results: players rarely
-  // lack a result, and somebody usually scores. The jokers (part 0) count as results. The rules card isn't shuffled in.
-  // With the rules card, the deck fills nine sheets.
+  // 54 cards to play with, 18 of each kind. The jokers (part 0) count as results. The rules card isn't shuffled in.
   const times = (n, part, v) => Array(n).fill({ part, v });
-  const deck = [...times(9, 1, 'td'), ...times(9, 1, 'fg'), ...times(10, 1, 'to'), ...times(2, 0), ...times(13, 2, 0), ...times(13, 2, 1),
-    ...times(11, 3, 'odd'), ...times(11, 3, 'even'), ...times(2, 3, 'any'), { part: 'rules' }];
+  const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
+    ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any'), { part: 'rules' }];
 
   window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, front, back, parlay, deck };
 })();

@@ -87,7 +87,7 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     <p class="lead">Before each drive, build a parlay from your hand: a result, a detail and a number. 2 to 12 players.</p>
     <h2>1. Get your hand</h2>
     <ol><li>Shuffle all the cards together, without the rules card. Deal 5 to each player and keep your hand secret.</li>
-    <li>The rest is the draw pile, face down. Turn its top card face up beside it to start the discard pile. With 9 or more players, mix two decks.</li></ol>
+    <li>The rest is the draw pile, face down. Turn its top card face up beside it to start the discard pile. With 7 or more players, mix two decks.</li></ol>
     <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of whoever scored the most on the last drive. If nobody scored, or players tied, the same player starts again.</p>
     <div class="play"><div><h2>2. Play the drive</h2>
     <p><b>Play.</b> On your turn, before the kickoff or first snap, lay down a Result, a Result and Detail, or all three. The Result goes just left of the Detail strip in its color, and the Number just right.</p>
@@ -115,8 +115,10 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
 const SHEETS = Math.ceil(deck.length / 9);
 for (let s = 0; s < SHEETS; s++) {
   const nine = deck.slice(s * 9, s * 9 + 9);
-  out += sheet(nine.map(front), `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, fronts  |  Print at actual size  |  Cut on gray lines`, true);
-  if (what === 'deck') out += sheet(nine.map(back), `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, backs`, false);
+  // The rules card is alone on the last sheet. The middle column keeps its back behind it after the flip.
+  if (nine.length === 1) nine.unshift(null);
+  out += sheet(nine.map(c => c ? front(c) : '<div></div>'), `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, fronts  |  Print at actual size  |  Cut on gray lines`, true);
+  if (what === 'deck') out += sheet(nine.map(c => c ? back() : '<div></div>'), `PARLAY CARDS  |  Sheet ${s + 1} of ${SHEETS}, backs`, false);
 }
 document.body.insertAdjacentHTML('beforeend', out + last);
 </script>
