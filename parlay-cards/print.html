@@ -31,6 +31,8 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
 .what h3{color:var(--result)}
 .what .num{margin-top:auto}
+.play{display:grid;grid-template-columns:1fr auto;gap:.2in;align-items:center}
+.minis{--i:.215in;display:flex;gap:.09in}
 .c2{display:grid;grid-template-columns:1fr 1fr;column-gap:.2in}
 .foot{margin-top:auto}
 </style>
@@ -82,20 +84,21 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     ${cols.map(x => rect(x + 3, END + 10, CW - 6, 1060 - END - 20, '#fff', 'rx="5"')).join('')}
   </svg></div>`;
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
-  const lift = s => `<g transform="translate(0 -40)">${s}</g>`;
   const rules = `<div class="sheet"><div class="rs">
-    ${banner(108, lift(post(98) + post(752) + text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 137, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')))}
+    ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCC00" letter-spacing="6"')}</g>`)}
     <p class="lead">Build a parlay from three cards before each drive. If all three come true, you score. 2 to 12 players.</p>
-    <div class="c3 trio"><div class="p1"><b>Green: the result</b>Touchdown, Field Goal or Turn Over. It sets which line and number you use.</div><div class="p2"><b>Yellow: the detail</b>Read only the line that matches your green card.</div><div class="p3"><b>Orange: odd or even</b>The last digit of the number for that result.</div></div>
+    <div class="c3 trio"><div class="p1"><b>Green: the result</b>Touchdown, Field Goal or Turn Over.</div><div class="p2"><b>Yellow: the detail</b>Use the band that matches green.</div><div class="p3"><b>Orange: odd or even</b>The last digit of the number in part 3.</div></div>
     <h2>1. Get your cards: agree on one way before the game</h2>
-    <div class="c3"><div><h3>Pick</h3>Spread all the cards face up. On your turn, take one of each color. You can't build a parlay that someone already has.</div><div><h3>Turn-up</h3>Stack each color face down and turn up its top card. For each color, take the face-up card or draw. You keep what you draw. Replace a face-up card when it's taken.</div><div><h3>Draw</h3>Shuffle each color and stack it face down. On your turn, draw one card from each pile.</div></div>
-    <p><b>Parlays each:</b> 3 with 2 or 3 players, 2 with 4 to 6 players, 1 with 7 to 12 players. Build one at a time around the table.</p>
+    <div class="c3"><div><h3>Pick</h3>Spread all the cards face up. On your turn, take one of each color. No two parlays can be the same.</div><div><h3>Turn-up</h3>Stack each color face down, top card turned up. For each color, take that card or draw. Keep what you draw. Replace taken cards.</div><div><h3>Draw</h3>Shuffle each color and stack it face down. On your turn, draw one card from each pile.</div></div>
+    <p><b>Parlays each:</b> 3 with 2 or 3 players, 2 with 4 to 6 players, 1 with 7 to 12 players.</p>
     <p><b>Who goes first:</b> anyone on drive 1, then go to the left. After that, start to the left of the last winner, so the winner goes last. If nobody won, or two players tied, the same player starts again.</p>
-    <h2>2. Play the drive</h2>
+    <div class="play"><div><h2>2. Play the drive</h2>
+    <p><b>Stack your parlay.</b> Yellow goes down first. Green covers the bands above the one that matches it, and orange covers the bands below. Read straight down.</p>
     <p><b>Be ready in time.</b> Finish before the kick if the drive starts with a kickoff. If not, finish before the first snap.</p>
     <p><b>Score.</b> If all three cards are right, add your green and yellow points. If any card is wrong, you score nothing. If two players hold the winning parlay, both score full points.</p>
     <p><b>If nobody has it,</b> the points ride. The next winner adds them.</p>
-    <p><b>Go again.</b> Put all the cards back and build new parlays. The most points at the final whistle wins. If there's a tie, the tied player who won a drive most recently wins.</p>
+    <p><b>Go again.</b> Put all the cards back and build new parlays. The most points at the final whistle wins. If there's a tie, the tied player who won a drive most recently wins.</p></div>
+    <div class="minis">${[['td', 0, 'odd'], ['fg', 0, 'even'], ['to', 1, 'odd']].map(s => ParlayCards.stack(...s)).join('')}</div></div>
     <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review. Zero is even.</p>
     <div class="c3 what"><div><h3>Touchdown</h3><p>The offense scores a touchdown.</p><p><b>Pass:</b> a caught touchdown pass.</p><p><b>Run:</b> any other touchdown by the offense, or a kickoff returned for a touchdown.</p><p class="num"><b>Number:</b> jersey of the player who scored, never the passer.</p></div>
     <div><h3>Field goal</h3><p>Any field goal attempt that ends the drive.</p><p><b>Good:</b> the kick counts.</p><p><b>Miss:</b> wide, short or blocked, even if someone scores with the ball.</p><p class="num"><b>Number:</b> official kick distance in yards.</p></div>

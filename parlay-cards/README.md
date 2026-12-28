@@ -2,7 +2,7 @@
 
 A card game played during an American football game, made from Parlay Squares. Live at thegamebureau.com/parlay-cards.
 
-A parlay is one green card (the result), one yellow card (the detail: how it happened) and one orange card (odd or even). The deck has 36 cards, 12 of each color, plus a joker that isn't played and points to the website. That is exactly enough to build all 12 parlays once, so when every parlay must be different, nobody can be left without a legal pick.
+A parlay is one green card (the result), one yellow card (the detail: how it happened) and one orange card (odd or even). A finished parlay is stacked: the green and orange cards cover the yellow bands that don't apply. The deck has 36 cards, 12 of each color, plus a joker that isn't played and points to the website. That is exactly enough to build all 12 parlays once, so when every parlay must be different, nobody can be left without a legal pick.
 
 A touchdown by the offense counts as a Touchdown, and so does a kickoff returned for a touchdown. A touchdown by the defense or on a punt return is a Turn Over. A blocked field goal is always a miss. The points already fit this rule: they count rushing and passing touchdowns only, and kickoff return touchdowns are too rare to change them.
 
