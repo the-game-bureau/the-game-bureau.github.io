@@ -61,10 +61,10 @@
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
   // Each strip shows a third of card 2, so it is 2.5 / 3 inches wide (see .f2 in cards.css).
   const STRIP = 2.5 / 3;
-  // Leave out the number, or the number and the detail, for a shorter parlay. With joker, the joker stands in for the result.
-  const parlay = (g, how, number, joker) => {
-    const cards = [[2, how, 2.5 - STRIP * Object.keys(RESULTS).indexOf(g)], [joker ? 0 : 1, g, 0], [3, number, 2.5 + STRIP]].filter(([, v]) => v !== undefined);
-    return `<div class="parlay">${cards.map(([part, v, left]) => `<div class="p${part || 1}" style="left:calc(${left.toFixed(4)}*var(--i))">${front({ part, v })}</div>`).join('')}</div>`;
+  // Leave out the number, or the number and the detail, for a shorter parlay.
+  const parlay = (g, how, number) => {
+    const cards = [[2, how, 2.5 - STRIP * Object.keys(RESULTS).indexOf(g)], [1, g, 0], [3, number, 2.5 + STRIP]].filter(([, v]) => v !== undefined);
+    return `<div class="parlay">${cards.map(([part, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ part, v })}</div>`).join('')}</div>`;
   };
 
   // 54 cards to play with, 18 of each kind. The jokers (part 0) count as results.
@@ -72,5 +72,5 @@
   const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
     ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
 
-  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, front, back, parlay, deck };
+  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, short, front, back, parlay, deck };
 })();
