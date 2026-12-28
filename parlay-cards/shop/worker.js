@@ -35,7 +35,7 @@ const SITE = 'https://thegamebureau.com/parlay-cards/';
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
 const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
 
-const contact = (env) => env.CONTACT || 'gifts@thegamebureau.com';
+const contact = (env) => env.CONTACT || 'missioncontrol@thegamebureau.com';
 const isLive = (env) => /^(sk|rk)_live_/.test(env.STRIPE_KEY || '');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dollars = (cents) => '$' + (cents / 100).toFixed(2);
@@ -139,7 +139,7 @@ async function sendEmail(env, origin, order) {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': 'parlay-cards-' + order.id },
     body: JSON.stringify({
-      from: env.MAIL_FROM || 'Parlay Cards <gifts@thegamebureau.com>',
+      from: env.MAIL_FROM || 'Parlay Cards <missioncontrol@thegamebureau.com>',
       to: [order.email],
       reply_to: contact(env),
       subject: (order.live ? '' : 'TEST: ') + 'Your Parlay Cards download',
