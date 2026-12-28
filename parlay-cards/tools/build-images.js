@@ -1,5 +1,5 @@
 // Makes the pictures that stand for the game outside the page, all from the logo:
-//   images/share.png            1200 x 630, shown when the link is texted or posted
+//   images/share-2.png          1200 x 630, shown when the link is texted or posted
 //   images/apple-touch-icon.png  180 x 180, the iPhone and iPad home screen icon
 //   favicon.ico                  16, 32 and 48 px, from images/tab-icon-overlap.svg
 // Run: node parlay-cards/tools/build-images.js   (needs Playwright). Rename a picture when it changes, or phones keep the old one.
@@ -37,7 +37,7 @@ function ico(pngs) {
     return png;
   };
   const save = (f, data) => { fs.writeFileSync(path.join(ROOT, f), data); console.log(f, Math.round(data.length / 1024) + ' KB'); };
-  save('images/share.png', await shot(1200, 630, `<style>body{background:${field}}</style><img src="${uri('images/logo-overlap.svg', 'image/svg+xml')}" width="640"><div style="font-size:136px;line-height:1;letter-spacing:.05em;margin:30px 0 6px">PARLAY CARDS</div><div style="font-size:46px;line-height:1.1;letter-spacing:.02em;color:#FFCC00">A free card game to play while you watch American football.</div>`));
+  save('images/share-2.png', await shot(1200, 630, `<style>body{background:${field}}</style><img src="${uri('images/logo-overlap.svg', 'image/svg+xml')}" width="640"><div style="font-size:136px;line-height:1;letter-spacing:.05em;margin:30px 0 6px">PARLAY CARDS</div><div style="font-size:46px;line-height:1.1;letter-spacing:.02em;color:#FFCC00">A card game to play while you watch American football.</div>`));
   save('images/apple-touch-icon.png', await shot(180, 180, `<style>body{background:#2E6B3A}</style>${icon}`));
   const sizes = [];
   for (const s of [16, 32, 48]) sizes.push([s, await shot(s, s, `<img src="${uri('images/tab-icon-overlap.svg', 'image/svg+xml')}" width="${s}" height="${s}">`, true)]);
