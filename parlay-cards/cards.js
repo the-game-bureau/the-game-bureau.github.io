@@ -2,23 +2,23 @@
    index.html and print.html both draw their cards from here. */
 (function () {
   const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#2BB24C" stroke-width="5" d="M48 73v18"/></svg>';
-  const ENDINGS = {
+  const RESULTS = {
     td: { name: 'TOUCHDOWN', num: 'jersey number', art: '<img src="./images/end-td.png" alt="">' },
     fg: { name: 'FIELD GOAL', num: 'kick distance', art: POST },
     to: { name: 'TURN OVER', num: 'game clock', art: '<img src="./images/end-to.png" alt="">' },
   };
-  // A yellow card has one line for each ending, so any green, yellow and orange card make a real parlay.
-  // Points follow how rare each ending was across the 2024 NFL season (see v1/README.md).
+  // A yellow card has one line for each result, so any green, yellow and orange card make a real parlay.
+  // Points follow how rare each result was across the 2024 NFL season (see v1/README.md).
   const HOWS = [
     { td: ['RUN', 8], fg: ['GOOD', 4], to: ['PUNT', 2] },
     { td: ['PASS', 5], fg: ['MISS', 15], to: ['OTHER', 3] },
   ];
-  const PILES = { 1: 'ENDING', 2: 'HOW', 3: 'NUMBER' };
+  const PILES = { 1: 'RESULT', 2: 'HOW', 3: 'NUMBER' };
 
   const wrap = (pile, body) => `<div class="card p${pile}"><div class="face"><div class="hd h"><span>${PILES[pile]}</span><span class="no">${pile}</span></div>${body}</div></div>`;
   const front = ({ pile, v }) => {
-    if (pile === 1) { const e = ENDINGS[v]; return wrap(1, `<div class="art">${e.art}</div><div class="bd"><div class="big h">${e.name}</div><div class="ft">Odd or even comes from<br>the ${e.num}</div></div>`); }
-    if (pile === 2) return wrap(2, `<div class="bd">${Object.keys(ENDINGS).map(g => `<div class="row h"><div><span class="if">${ENDINGS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div>`).join('')}</div>`);
+    if (pile === 1) { const e = RESULTS[v]; return wrap(1, `<div class="art">${e.art}</div><div class="bd"><div class="big h">${e.name}</div><div class="ft">Odd or even comes from<br>the ${e.num}</div></div>`); }
+    if (pile === 2) return wrap(2, `<div class="bd">${Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div>`).join('')}</div>`);
     return wrap(3, `<div class="bd"><div class="big h ${v}">${v.toUpperCase()}</div><div class="dig h">${v === 'odd' ? '1 3 5 7 9' : '0 2 4 6 8'}</div><div class="ft">Last digit of the jersey number,<br>kick distance or game clock</div></div>`);
   };
   // The top third is the pile's own color and number, and the bottom third is the same upside down.
@@ -33,5 +33,5 @@
   const times = (n, pile, vs) => vs.flatMap(v => Array(n).fill({ pile, v }));
   const deck = [...times(4, 1, ['td', 'fg', 'to']), ...times(6, 2, [0, 1]), ...times(6, 3, ['odd', 'even'])];
 
-  window.ParlayCards = { ENDINGS, HOWS, front, back, deck };
+  window.ParlayCards = { RESULTS, HOWS, front, back, deck };
 })();
