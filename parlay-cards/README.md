@@ -6,7 +6,22 @@ A parlay is one green card (the result), one yellow card (how it happened) and o
 
 A touchdown by the offense counts as a Touchdown, and so does a kickoff returned for a touchdown. A touchdown by the defense or on a punt return is a Turn Over. A blocked field goal is always a miss. The points already fit this rule: they count rushing and passing touchdowns only, and kickoff return touchdowns are too rare to change them.
 
+## Points
+
+A parlay scores only if all three cards are right. It scores its green points plus its yellow points. The green points are Touchdown 3, Field Goal 2 and Turn Over 1. The average column is share of drives x total, halved for odd or even, from the 2024 NFL totals in `v1/README.md`.
+
+| Parlay | Green + yellow | Total | Average points per drive |
+|---|---|---|---|
+| Touchdown, pass | 3 + 5 | 8 | 0.56 |
+| Turn over, punt | 1 + 2 | 3 | 0.53 |
+| Touchdown, run | 3 + 8 | 11 | 0.48 |
+| Field goal, good | 2 + 4 | 6 | 0.48 |
+| Turn over, other | 1 + 3 | 4 | 0.46 |
+| Field goal, miss | 2 + 15 | 17 | 0.26 |
+
+## Files
+
 - `index.html`: instructions and downloads.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then commit the PDFs and `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
-- `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. Its README explains the points, which this version also uses.
+- `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. Its README explains the points on the yellow cards.

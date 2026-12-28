@@ -3,12 +3,12 @@
 (function () {
   const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="#2BB24C" stroke-width="5" d="M48 73v18"/></svg>';
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', text: 'Result of the drive is<br>a touchdown by the offense', art: '<img src="./images/end-td.png" alt="">' },
-    fg: { name: 'FIELD GOAL', text: 'Result of the drive is<br>a field goal attempt', art: POST },
-    to: { name: 'TURN OVER', text: 'Result of the drive is no<br>touchdown for the offense<br>and no field goal attempt', art: '<img src="./images/end-to.png" alt="">' },
+    td: { name: 'TOUCHDOWN', points: 3, text: 'Result of the drive is<br>a touchdown by the offense', art: '<img src="./images/end-td.png" alt="">' },
+    fg: { name: 'FIELD GOAL', points: 2, text: 'Result of the drive is<br>a field goal attempt', art: POST },
+    to: { name: 'TURN OVER', points: 1, text: 'Result of the drive is no<br>touchdown for the offense<br>and no field goal attempt', art: '<img src="./images/end-to.png" alt="">' },
   };
   // A yellow card has one line for each result, so any green, yellow and orange card make a real parlay.
-  // Points follow how rare each result was across the 2024 NFL season (see v1/README.md).
+  // A winning parlay scores its green points plus its yellow points. README.md explains the values.
   const HOWS = [
     { td: ['RUN', 8], fg: ['GOOD', 4], to: ['PUNT', 2] },
     { td: ['PASS', 5], fg: ['MISS', 15], to: ['OTHER', 3] },
@@ -17,7 +17,7 @@
 
   const wrap = (pile, body) => `<div class="card p${pile}"><div class="face"><div class="hd h"><span>${PILES[pile]}</span><span class="no">${pile}</span></div>${body}</div></div>`;
   const front = ({ pile, v }) => {
-    if (pile === 1) { const e = RESULTS[v]; return wrap(1, `<div class="art">${e.art}</div><div class="bd"><div class="big h">${e.name}</div><div class="ft">${e.text}</div></div>`); }
+    if (pile === 1) { const e = RESULTS[v]; return wrap(1, `<div class="art">${e.art}</div><div class="bd"><div class="big h">${e.name}</div><div class="ft">${e.text}</div><div class="gp h">${e.points}<small>${e.points === 1 ? 'POINT' : 'POINTS'}</small></div></div>`); }
     if (pile === 2) return wrap(2, `<div class="bd">${Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div>`).join('')}</div>`);
     return wrap(3, `<div class="bd"><div class="big h ${v}">${v.toUpperCase()}</div><div class="dig h">${v === 'odd' ? '1 3 5 7 9' : '0 2 4 6 8'}</div><div class="ft"><b>Last digit of the</b><dl><dt>Touchdown</dt><dd>jersey number</dd><dt>Field goal</dt><dd>kick distance</dd><dt>Turn over</dt><dd>game clock</dd></dl></div></div>`);
   };
