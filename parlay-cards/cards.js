@@ -28,24 +28,35 @@
   // ANY is right whether the number is odd or even.
   const DIGITS = { odd: '1 3 5<br>7 9', even: '0 2 4<br>6 8', any: '0 1 2<br>3 4 5 6<br>7 8 9' };
 
+  // The lettering (see README.md), drawn from the outlines in letters.js. Full Deck has a white border and a thin edge around each
+  // letter, and Short Stack has one white edge. The size comes from the font-size around it, and <br> starts a new line.
+  const letter = (kind, pad, gap, layers) => text => String(text).split('<br>').map(t => {
+    let x = pad;
+    const row = [...t].map(c => { const [width, d] = LETTERS[c], at = x; x += width + gap; return d && `<path transform="translate(${at.toFixed(1)} ${pad + 69})" d="${d}"/>`; }).join('');
+    const w = x - gap + pad, h = 69 + 2 * pad;
+    return `<svg class="${kind}" viewBox="0 0 ${w.toFixed(1)} ${h}" style="width:${(w / 100).toFixed(3)}em;height:${h / 100}em" role="img" aria-label="${t}">${layers.map(l => `<g class="${l}">${row}</g>`).join('')}</svg>`;
+  }).join('');
+  const full = letter('fd', 9, 12, ['edge', 'rim', 'ink']);
+  const short = letter('sd', 5, 4, ['rim', 'ink']);
+
   const front = ({ part, v }) => {
     // Not in the deck or the PDFs for now (Kevin). Kept for a later card with the rules, score sheet and QR code.
     if (part === 'rules') return `<div class="card p0"><div class="face"><div class="top h">RULES</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
-    const worth = n => `${n}<small>${n === 1 ? 'POINT' : 'POINTS'}</small>`;
+    const worth = n => `${short(n)}<small>${short(n === 1 ? 'POINT' : 'POINTS')}</small>`;
     // The joker is a wild result: whoever plays it declares one of the three.
-    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h"><span>JOKER</span><span class="pts">${worth(RESULT)}</span></div><div class="say h">DECLARE</div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${RESULTS[g].name}</span></div>`).join('')}<div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is the one you declare</div></div></div>`;
+    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h">${full('JOKER')}<span class="pts">${worth(RESULT)}</span></div><div class="say h">${short('DECLARE')}</div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${short(RESULTS[g].name)}</span></div>`).join('')}<div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is the one you declare</div></div></div>`;
     if (part === 2) {
       const arrow = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg>';
-      return `<div class="card f2"><div class="face">${Object.keys(RESULTS).map(g => `<div class="strip c-${g}"><div class="hd h"><span class="how">${HOWS[v][g]}</span><span class="pt">${worth('+' + DETAIL)}</span></div><div class="ic">${ICONS[HOWS[v][g]]}</div><div class="is h"><span>${COUNTS[g]}</span><span>IS</span>${arrow}</div></div>`).join('')}</div></div>`;
+      return `<div class="card f2"><div class="face">${Object.keys(RESULTS).map(g => `<div class="strip c-${g}"><div class="hd h"><span class="how">${short(HOWS[v][g])}</span><span class="pt">${worth('+' + DETAIL)}</span></div><div class="ic">${ICONS[HOWS[v][g]]}</div><div class="is h">${short(COUNTS[g])}${short('IS')}${arrow}</div></div>`).join('')}</div></div>`;
     }
     // The other two have a header with the name on the left and the points on the right. The plus shows that a card adds to the one before it.
     const [color, name, points, body] = part === 1
       ? [v, RESULTS[v].name, RESULT, `<div class="art">${RESULTS[v].art}</div><div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is ${RESULTS[v].means}</div>`]
-      : ['no', v.toUpperCase(), '+' + NUMBER, `<div class="dg h ${v}">${DIGITS[v]}</div><div class="last">LAST DIGIT</div>`];
-    return `<div class="card f${part} c-${color}"><div class="face"><div class="top h"><span>${name}</span><span class="pts">${worth(points)}</span></div>${body}</div></div>`;
+      : ['no', v.toUpperCase(), '+' + NUMBER, `<div class="dg h ${v}">${full(DIGITS[v])}</div><div class="last h">${short('LAST DIGIT')}</div>`];
+    return `<div class="card f${part} c-${color}"><div class="face"><div class="top h">${part === 3 ? full(name) : short(name)}<span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // Every card has this same back, so nobody can tell what is in a hand or what comes next. It looks the same upside down.
-  const back = () => '<div class="card back c-no"><div class="face"><div class="t h">PARLAY CARDS</div><img class="logo" src="./images/logo-overlap.svg" alt=""><div class="t flip h">PARLAY CARDS</div></div></div>';
+  const back = () => `<div class="card back c-no"><div class="face"><div class="t h">${full('PARLAY CARDS')}</div><img class="logo" src="./images/logo-overlap.svg" alt=""><div class="t flip h">${full('PARLAY CARDS')}</div></div></div>`;
 
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
   // Each strip shows a third of card 2, so it is 2.5 / 3 inches wide (see .f2 in cards.css).
