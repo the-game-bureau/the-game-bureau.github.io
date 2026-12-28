@@ -19,3 +19,4 @@ Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with al
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
+- `tools/build-turf.js`: draws `images/turf-1.webp`, the grass behind the hero and on the share card.
