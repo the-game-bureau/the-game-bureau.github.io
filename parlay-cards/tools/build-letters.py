@@ -9,7 +9,7 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 font = TTFont(os.path.join(root, 'fonts/SairaCondensed-Bold.ttf'))
 glyphs, cmap, k = font.getGlyphSet(), font.getBestCmap(), 100 / font['head'].unitsPerEm
 out = {}
-for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+ ':
+for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+!\' ':
     g = glyphs[cmap[ord(c)]]
     pen = SVGPathPen(glyphs, ntos=lambda v: f'{v:.1f}'.rstrip('0').rstrip('.'))
     g.draw(TransformPen(pen, (k, 0, 0, -k, 0, 0)))
