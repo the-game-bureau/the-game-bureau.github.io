@@ -10,7 +10,7 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 2. Cloudflare, Workers: `parlay-cards-shop`, deployed from this folder with the settings in `wrangler.jsonc` (which also connects the bucket as `FILES`). Either connect the Worker to this repo with `parlay-cards/shop` as the root directory, or run `npx wrangler deploy` in this folder.
 3. Stripe, in test mode: a restricted key with Checkout Sessions set to Write. Add it to the Worker as the secret `STRIPE_KEY`.
 4. Stripe, in test mode: a webhook to `https://buy.thegamebureau.com/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Add its signing secret as `STRIPE_WEBHOOK_SECRET`.
-5. Resend: a sending key for thegamebureau.com, which must be a verified domain there. Add it as `RESEND_KEY`. Mail comes from gifts@thegamebureau.com unless the variables `MAIL_FROM` and `CONTACT` say otherwise.
+5. Resend: a sending key for thegamebureau.com, which must be a verified domain there. Add it as `RESEND_KEY`. Mail comes from missioncontrol@thegamebureau.com unless the variables `MAIL_FROM` and `CONTACT` say otherwise.
 6. Open https://buy.thegamebureau.com/status to see what is in place, then `/buy` and pay with Stripe's test card.
 7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
 
