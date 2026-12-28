@@ -21,7 +21,7 @@
   const front = ({ pile, v }) => {
     if (pile === 0) return `<div class="card p0"><div class="face"><div class="top h">JOKER</div><div class="qr">${QR}</div><div class="jt h">RULES AND SCORE SHEET</div><div class="url">thegamebureau.com/parlay-cards</div><div class="site h">THEGAMEBUREAU.COM</div></div></div>`;
     if (pile === 1) { const e = RESULTS[v]; return `<div class="card p1"><div class="face"><div class="top h"><span>${e.name}</span><span class="pts">${e.points}<small>POINTS</small></span></div><div class="art">${e.art}</div></div></div>`; }
-    if (pile === 2) return wrap(2, `<div class="bd">${Object.keys(RESULTS).map(g => `<div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div>`).join('')}</div>`);
+    if (pile === 2) return `<div class="card p2">${Object.keys(RESULTS).map(g => `<div class="band"><div class="row h"><div><span class="if">${RESULTS[g].name}</span><span class="how">${HOWS[v][g][0]}</span></div><div class="pt">${HOWS[v][g][1]}<small>POINTS</small></div></div></div>`).join('')}</div>`;
     return wrap(3, `<div class="bd"><div class="big h ${v}">${v.toUpperCase()}</div><div class="dig h">${v === 'odd' ? '1 3 5 7 9' : '0 2 4 6 8'}</div></div>`);
   };
   // The top third is the pile's own color and number, and the bottom third is the same upside down.
@@ -31,9 +31,15 @@
     return `<div class="card back p${pile}"><div class="face">${half('')}<div class="sq"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>${half(' flip')}</div></div>`;
   };
 
+  // A finished parlay: the green and orange cards lie on the yellow one, so only the band for the result shows.
+  const stack = (g, how, number) => {
+    const cards = [[2, how, 3.5 * (1 - Object.keys(RESULTS).indexOf(g) / 3)], [1, g, 0], [3, number, 3.5 * 4 / 3]];
+    return `<div class="stack">${cards.map(([pile, v, top]) => `<div style="top:calc(${top.toFixed(4)}*var(--i))">${front({ pile, v })}</div>`).join('')}</div>`;
+  };
+
   // 12 of each color: exactly enough to build all 12 parlays once. The joker (pile 0) isn't played. It tells people where the rules are.
   const times = (n, pile, vs) => vs.flatMap(v => Array(n).fill({ pile, v }));
   const deck = [...times(4, 1, ['td', 'fg', 'to']), ...times(6, 2, [0, 1]), ...times(6, 3, ['odd', 'even']), { pile: 0 }];
 
-  window.ParlayCards = { RESULTS, HOWS, front, back, deck };
+  window.ParlayCards = { RESULTS, HOWS, front, back, stack, deck };
 })();
