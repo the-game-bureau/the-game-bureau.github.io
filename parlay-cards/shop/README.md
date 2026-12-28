@@ -7,7 +7,7 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 ## Setup
 
 1. Cloudflare, R2: private bucket `parlay-cards-files` with `parlay-cards.pdf` (the real file) and `TEST-parlay-cards.pdf` (a stand-in for test orders).
-2. Cloudflare, Workers: create `parlay-cards-shop`, paste in `worker.js`, and add an R2 binding named `FILES` to that bucket.
+2. Cloudflare, Workers: `parlay-cards-shop`, deployed from this folder with the settings in `wrangler.jsonc` (which also connects the bucket as `FILES`). Either connect the Worker to this repo with `parlay-cards/shop` as the root directory, or run `npx wrangler deploy` in this folder.
 3. Stripe, in test mode: a restricted key with Checkout Sessions set to Write. Add it to the Worker as the secret `STRIPE_KEY`.
 4. Stripe, in test mode: a webhook to `https://<the Worker's address>/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Add its signing secret as `STRIPE_WEBHOOK_SECRET`.
 5. Resend: a sending key for thegamebureau.com, which must be a verified domain there. Add it as `RESEND_KEY`. Mail comes from gifts@thegamebureau.com unless the variables `MAIL_FROM` and `CONTACT` say otherwise.
