@@ -53,7 +53,7 @@ const { deck, front, back } = ParlayCards;
 let out = '';
 let last = '';
 if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on side 2
-  const { RESULTS, DETAIL, NUMBER } = ParlayCards;
+  const { RESULT, DETAIL, NUMBER } = ParlayCards;
   const GREEN = '#2E6B3A', LINE = '#8FBF9A', L = 40, R = 810, COL0 = 102, CW = 59, TOP = 338, RH = 23, DRIVES = 28, END = TOP + RH * DRIVES;
   const cols = Array.from({ length: 12 }, (_, i) => COL0 + i * CW), rows = Array.from({ length: DRIVES }, (_, i) => TOP + i * RH);
   const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
@@ -63,16 +63,16 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="#FFCC00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
   const football = (y, n) => `<g transform="translate(66 ${y})"><path d="M-22 0C-13-13 13-13 22 0C13 13-13 13-22 0Z" fill="#8A4B2A"/><path d="M-14.500-6.500Q-11.500 0-14.500 6.500M14.500-6.500Q11.500 0 14.500 6.500" fill="none" stroke="#fff" stroke-width="1.600"/>${text(0, 4.8, 13.5, n, 'class="h" fill="#fff"')}</g>`;
   const jersey = (x, n) => `<g transform="translate(${x + CW / 2} 246)"><path d="M-9 0Q0 9 9 0L16 2L25 17L16 23L14 19V45H-14V19L-16 23L-25 17L-16 2Z" fill="${GREEN}" stroke="${GREEN}" stroke-width="1.500" stroke-linejoin="round"/>${text(0, 35, 22, n, 'class="h" fill="#fff"')}</g>`;
-  const plays = [...Object.values(RESULTS).map(r => ['RESULT', r.name, r.points]), ['DETAIL', 'ANY', DETAIL], ['NUMBER', 'ODD OR EVEN', NUMBER]];
+  const plays = [['RESULT', 'ANY', RESULT], ['DETAIL', 'ANY', DETAIL], ['NUMBER', 'ODD OR EVEN', NUMBER], ['ALL THREE', 'PERFECT PARLAY', RESULT + DETAIL + NUMBER]];
   const pylon = y => rect(L - 9, y - 9, 7, 18, '#FF6B1A') + rect(R + 2, y - 9, 7, 18, '#FF6B1A');
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     ${zone(40, 108)}${post(98)}${post(752)}
     ${text(425, 112, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"')}${text(425, 137, 18, 'SCORE SHEET', 'class="h" fill="#FFCC00" letter-spacing="6"')}
     ${text(425, 167, 11.5, "After every drive, write each player's points in their column. If a player has more than one parlay, add them up.", 'fill="#16181A" font-weight="600"')}
     ${text(425, 183, 11.5, 'Everyone right scores the Result, then the Detail. Only one player gets the Number.', 'fill="#16181A" font-weight="600"')}
-    ${plays.map(([a, b, n], i) => { const x = L + i * 155; return rect(x, 194, 150, 36, '#E6F0E8', 'rx="6"')
+    ${plays.map(([a, b, n], i) => { const W = (R - L - 15) / 4, x = L + i * (W + 5); return rect(x, 194, W, 36, '#E6F0E8', 'rx="6"')
       + `<text x="${x + 10}" y="208" class="h" font-size="11" fill="${GREEN}">${a}</text><text x="${x + 10}" y="224" class="h" font-size="15" fill="#16181A">${b}</text>`
-      + `<text x="${x + 140}" y="222" class="h" font-size="27" text-anchor="end" fill="#16181A">${n}</text>`; }).join('')}
+      + `<text x="${x + W - 10}" y="222" class="h" font-size="27" text-anchor="end" fill="#16181A">${n}</text>`; }).join('')}
     ${text(66, 330, 13, 'DRIVE', `class="h" fill="${GREEN}"`)}
     ${cols.map((x, i) => jersey(x, i + 1) + rect(x + 2, 297, CW - 4, 36, '#fff', `rx="4" stroke="${LINE}"`) + `<text x="${x + 6}" y="305" font-size="6" font-weight="600" fill="#5F656B">NAME</text>`).join('')}
     ${rows.map((y, i) => rect(L, y, R - L, RH, i % 4 < 2 ? '#E3F1E5' : '#F4FAF5')).join('')}
@@ -98,7 +98,7 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
     <div class="play"><div><h2>2. Play the drive</h2>
     <p><b>Stack your parlay.</b> Yellow goes down first. Green covers the bands above the one that matches it, and orange covers the bands below. Read straight down.</p>
     <p><b>Be ready in time.</b> Finish before the kick if the drive starts with a kickoff. If not, finish before the first snap.</p>
-    <p><b>Score down the stack.</b> Everyone with the right Result scores the green points. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
+    <p><b>Score down the stack.</b> Everyone with the right Result scores ${RESULT}. Everyone who also has the Detail scores ${DETAIL} more. If the Number is right too, it's ${NUMBER} more, but only one player gets it: the one who finished that parlay first.</p>
     <p><b>Go again.</b> Put all the cards back, shuffle each pile and build new parlays. Most points at the final whistle wins. If tied, the latest to get Number points wins.</p></div>
     <div class="minis">${[['td', 0, 'odd'], ['fg', 0, 'even'], ['to', 1, 'odd']].map(s => ParlayCards.stack(...s)).join('')}</div></div>
     <h2>3. What counts</h2><p>Use the final ruling, after any penalty or replay review. Zero is even.</p>

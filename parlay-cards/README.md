@@ -8,16 +8,7 @@ A touchdown by the offense counts as a Touchdown, and so does a kickoff returned
 
 ## Points
 
-Set by Kevin: Touchdown 6, Field Goal 3, Turn Over 1, any Detail 10, odd or even 20. They are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points. The average column uses the 2024 NFL totals in `v1/README.md` and assumes nobody else holds the same parlay.
-
-| Parlay | Green + yellow + orange | All three right | Average points per drive |
-|---|---|---|---|
-| Turn over, punt | 1 + 10 + 20 | 31 | 7.61 |
-| Turn over, other | 1 + 10 + 20 | 31 | 5.18 |
-| Touchdown, pass | 6 + 10 + 20 | 36 | 4.14 |
-| Field goal, good | 3 + 10 + 20 | 33 | 3.79 |
-| Touchdown, run | 6 + 10 + 20 | 36 | 3.12 |
-| Field goal, miss | 3 + 10 + 20 | 33 | 1.19 |
+Set by Kevin: any result 5, any detail 10, odd or even 20, so a parlay with all three right scores 35. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Only one player gets the number points.
 
 ## Files
 
