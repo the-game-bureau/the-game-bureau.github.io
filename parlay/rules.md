@@ -21,7 +21,9 @@
 
 ### Touchdown
 
-**Run or pass.** Only a touchdown by the offense counts. Use the jersey number of the player who scores: the runner on a run, the receiver who caught it on a pass (not the passer). That number decides odd or even.
+**Run or pass.** Only a touchdown by the offense counts, apart from a kickoff return. Use the jersey number of the player who scores: the runner on a run, the receiver who caught it on a pass (not the passer). That number decides odd or even.
+
+A kickoff returned for a touchdown is its own drive. It counts as a Run, with the returner's jersey number.
 
 ### Field goal
 
@@ -31,7 +33,7 @@ A block counts as a miss, even if either team picks it up and scores.
 
 ### Turn over
 
-**Punt or other.** Use this group if there's no touchdown by the offense and no field goal attempt. Other includes interceptions, lost fumbles, turnovers on downs, safeties, and the end of the half or game. A punt or turnover run back for a touchdown still goes here.
+**Punt or other.** Use this group for any drive that isn't a Touchdown or a field goal attempt. Other includes interceptions, lost fumbles, turnovers on downs, safeties, and the end of the half or game. A punt or turnover run back for a touchdown still goes here.
 
 Use the last two digits on the game clock when the drive ends. **00 is even.**
 
