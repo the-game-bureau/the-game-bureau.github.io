@@ -11,12 +11,12 @@ const all = r => [...r.deck, ...r.discard, ...r.players.flatMap(p => p.hand)].so
 const whole = r => assert.deepEqual(all(r), Array.from({ length: 54 * r.decks }, (_, i) => i));
 const id = (part, v, skip = 0) => DECK.map((c, i) => [c, i]).filter(([c]) => c.part === part && c.v === v)[skip][1];
 // Give players exact hands, and put everything else in the deck.
-const rig = (r, hands) => { hands.forEach((h, i) => { r.players[i].hand = h; }); const used = hands.flat(); r.deck = DECK.map((_, i) => i).filter(i => !used.includes(i)); r.discard = []; };
+const rig = (r, hands) => { hands.forEach((h, i) => { r.players[i].hand = [...h]; }); const used = hands.flat(); r.deck = DECK.map((_, i) => i).filter(i => !used.includes(i)); r.discard = []; };
 const nope = (f, words) => assert.throws(f, e => e instanceof Nope && (!words || words.test(e.message)));
 
 test('same deck, details and points as the printed cards', () => {
-  globalThis.window = {}; globalThis.LETTERS = {};
-  (0, eval)(readFileSync(new URL('../../parlay-cards/cards.js', import.meta.url), 'utf8'));
+  globalThis.window = globalThis;
+  for (const file of ['letters.js', 'cards.js']) (0, eval)(readFileSync(new URL('../../parlay-cards/' + file, import.meta.url), 'utf8'));
   const P = window.ParlayCards;
   assert.deepEqual(JSON.parse(JSON.stringify(DECK)), JSON.parse(JSON.stringify(P.deck)));
   assert.deepEqual(HOWS, P.HOWS);
