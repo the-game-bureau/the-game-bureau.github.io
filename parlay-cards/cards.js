@@ -2,16 +2,16 @@
    Touchdown is green (c-td), Field Goal is yellow (c-fg) and Turn Over is orange (c-to). Black goes with all three.
    index.html and print.html both draw their cards from here. */
 (function () {
-  const POST = '<svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="#16181A" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M6 6v42h84V6M48 48v20"/><path stroke-width="15" d="M48 72v20"/><path stroke="var(--c)" stroke-width="5" d="M48 73v18"/></svg>';
+  // Kevin's pictures, each in the color of its card's header (made by tools/trace-pictures.py).
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img src="./images/result-touchdown.svg" alt="">' },
-    fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: POST },
-    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/result-turn-over.svg" alt="">' },
+    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img class="a-td" src="./images/card-touchdown.svg" alt="">' },
+    fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: '<img class="a-fg" src="./images/card-field-goal.svg" alt="">' },
+    to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img class="a-to" src="./images/card-turn-over.svg" alt="">' },
   };
-  // Kevin's icon for each detail, in black, on white. The second value is its width in inches,
-  // set by eye so that all six look the same size.
-  const ICONS = Object.fromEntries(Object.entries({ RUN: .54, PASS: .56, GOOD: .54, MISS: .66, PUNT: .57, OTHER: .4 })
-    .map(([name, width]) => [name, `<img src="./images/detail-${name.toLowerCase()}.svg" alt="" style="width:calc(${width}*var(--i))">`]));
+  // The narrow version of each picture, for the strips on a DETAIL card. cards.css sets the size and place of each one.
+  // The wide versions (images/card-run.svg and so on) aren't used yet.
+  const ICONS = Object.fromEntries(['RUN', 'PASS', 'GOOD', 'MISS', 'PUNT', 'OTHER']
+    .map(name => [name, `<img class="a-${name.toLowerCase()}" src="./images/card-${name.toLowerCase()}-narrow.svg" alt="">`]));
   // A DETAIL card has one strip for each result, so any result, detail and number make a real parlay.
   const HOWS = [
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
@@ -56,7 +56,7 @@
     return `<div class="card f${part} c-${color}"><div class="face"><div class="top h">${short(name)}<span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // Every card has this same back, so nobody can tell what is in a hand or what comes next. It looks the same upside down.
-  const back = () => `<div class="card back c-no"><div class="face"><div class="t h">${full('PARLAY CARDS')}</div><img class="logo" src="./images/logo-overlap.svg" alt=""><div class="t flip h">${full('PARLAY CARDS')}</div></div></div>`;
+  const back = () => `<div class="card back c-no"><div class="face"><div class="t h">${full('PARLAY CARDS')}</div><img class="logo" src="./images/logo-overlap.svg?v=2" alt=""><div class="t flip h">${full('PARLAY CARDS')}</div></div></div>`;
 
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
   // Each strip shows a third of card 2, so it is 2.5 / 3 inches wide (see .f2 in cards.css).
