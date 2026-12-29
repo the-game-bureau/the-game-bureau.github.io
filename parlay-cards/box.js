@@ -61,6 +61,27 @@
     return { w, h, html: `<div class="flat" style="width:${n(w)};height:${n(h)}">${art}${over}</div>` };
   }
 
+  // MakePlayingCards' own poker tuck box for up to 55 cards on S30 stock (their file poker20_5mm.pdf, checked December 29, 2026).
+  // Their sheet is 19 x 13 inches and the box can't move on it. Numbers are points from the top left, copied from that file.
+  // Here the bottom hangs on the back, not on the front. The white borders run into the bleed, so the art needs none.
+  const MPC = {
+    back: [462.04, 340.13, 647.71, 596.97], left: [647.71, 340.13, 705.82, 596.4], front: [705.82, 339.6, 891.49, 595.84],
+    right: [891.49, 340.16, 948.47, 595.84], top: [705.82, 280.91, 891.49, 339.6], bottom: [462.04, 596.97, 647.71, 655.09],
+  };
+  const MPC_TUCKS = [[798.65, 264.5], [554.9, 671]];   // the middles of the two tucks
+  const MPC_LINES = {
+    bleed: 'M486.42 696.47C469.33 696.35 455.37 682.39 455.25 665.35L455.25 663.59L454.4 663.59L454.4 602.62L411.03 590.34L411.03 344.94L460.93 331.63L530.03 331.63C536.68 331.63 542.37 336.16 543.85 342.64C545.03 347.85 549.57 351.48 554.9 351.48C560.24 351.48 564.78 347.85 565.96 342.67C567.44 336.18 573.13 331.66 579.78 331.66L640.35 331.66L640.35 318.22L646.21 312.33L648.39 272.41L699.03 272.41L699.03 270.71C699.03 253.52 713.01 239.53 730.2 239.53L867.12 239.53C884.31 239.53 898.29 253.52 898.29 270.71L898.29 272.41L948.93 272.41L951.11 312.33L956.97 318.22L956.97 606.53L953.85 605.83L953.85 663.59L892.17 663.59L889.99 623.64L884.13 617.75L884.13 604.34L713.19 604.34L713.19 617.75L707.33 623.64L705.14 663.59L654.51 663.59L654.51 665.29C654.39 682.39 640.43 696.35 623.4 696.47Z',
+    cut: 'M462.04 340.13L419.53 351.47V583.91L460.06 595.39L462.9 598.96V655.09H463.75V665.29C463.84 677.78 473.94 687.88 486.42 687.97H623.34C635.82 687.88 645.92 677.78 646.01 665.29V655.09H646.86V598.39L649.41 595.84L651.97 598.39V655.09H697.09L699.02 619.94L704.69 614.24V595.84H892.63V614.24L898.3 619.94L900.22 655.09H945.35V598.39L948.47 595.9V321.73L942.8 316.03L940.88 280.91H895.75V337.6L893.19 340.16L890.64 337.6V280.91H889.79V270.71C889.79 258.18 879.64 248.03 867.12 248.03H730.2C717.68 248.03 707.53 258.18 707.53 270.71V280.91H706.67V337.6L704.12 340.16L701.57 337.6V280.91H656.44L654.52 316.03L648.85 321.73V340.16H579.78C577.14 340.16 574.84 341.98 574.25 344.56C572.19 353.59 564.16 359.99 554.9 359.98C545.64 359.98 537.61 353.57 535.56 344.54C534.97 341.96 532.68 340.13 530.03 340.13Z',
+    fold: 'M462.04 340.13V596.6M647.71 340.13V596.46M705.82 339.5V595.84M891.49 339.5V595.84M706.25 339.02H891.07M705.82 373.01H891.49M462.3 596.97H647.32M648.85 340.16H704.12M893.19 340.16H948.47M649.41 595.84H704.69M892.63 595.84H947.9M729.92 282.05H867.4M486.14 653.95H623.62',
+  };
+  function mpc(lines) {
+    const pt = v => (v / 72).toFixed(4);
+    const art = Object.entries(MPC).map(([k, [x, y, x2, y2]]) => panel(k, pt(x2 - x), pt(y2 - y), `left:${n(pt(x))};top:${n(pt(y))}`)).join('')
+      + MPC_TUCKS.map(([x, y]) => `<img src="./images/logo-overlap.svg" alt="" style="width:${n(.72)};left:${n(pt(x - 25.92))};top:${n(pt(y))};transform:translateY(-50%)">`).join('');
+    const over = lines ? `<svg viewBox="0 0 1368 936" style="left:0;top:0;width:${n(19)};height:${n(13)}" fill="none"><path d="${MPC_LINES.bleed}" stroke="#6B7076" stroke-width=".7"/><path d="${MPC_LINES.cut}" stroke="#E6007E"/><path d="${MPC_LINES.fold}" stroke="#009FE3" stroke-dasharray="5 3.5"/></svg>` : '';
+    return { w: 19, h: 13, html: `<div class="flat mpc" style="width:${n(19)};height:${n(13)}">${art}${over}</div>` };
+  }
+
   const key = (inner, text) => `<span><svg viewBox="0 0 50 14">${inner}</svg>${text}</span>`;
   const STEPS = [
     'Print this page on card stock, one side only, at 100% or "Actual size".',
@@ -83,5 +104,5 @@
       + place('right', D, H, 'rotateY(90deg)', W / 2, .13) + place('left', D, H, 'rotateY(-90deg)', W / 2, .13) + place('top', W, D, 'rotateX(90deg)', H / 2, 0);
     return `<div class="tuck scene" style="--W:${W};--H:${H}"><div class="spot" style="left:150px"><div class="box" style="--turn:-27deg">${box}</div></div><div class="spot" style="left:855px"><div class="box" style="--turn:207deg">${box}</div></div></div>`;
   }
-  window.ParlayBox = { PRINTER, HOME, flat, home, scene };
+  window.ParlayBox = { PRINTER, HOME, flat, mpc, home, scene };
 })();
