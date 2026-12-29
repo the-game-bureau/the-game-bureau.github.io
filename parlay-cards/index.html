@@ -24,7 +24,7 @@
 <link rel="preload" href="./fonts/SairaCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./fonts/Inter-Latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./cards.css?v=0aece1ca">
-<link rel="stylesheet" href="./page.css?v=c15511d0">
+<link rel="stylesheet" href="./page.css?v=5e8fabaf">
 <style>
 /* four buttons in a row, as wide as the words above them, --bw. On phones they are two rows of two, so their words stay easy to read */
 .btns{--bw:var(--w);--gap:calc(var(--bw)*.03);display:flex;gap:var(--gap);margin-top:28px}
@@ -63,7 +63,6 @@
   .btns{justify-content:center;margin-top:22px}.hand{--i:min(76px,var(--full)/7.1)}
 }
 @media(max-width:560px){.btns{--bw:min(300px,var(--w));--gap:12px;flex-wrap:wrap}.btns .btn{--h:calc((var(--bw) - var(--gap))/2.8)}}
-#build{scroll-margin-top:24px}
 </style>
 </head>
 <body>
@@ -85,93 +84,103 @@
   <div class="hand" role="img" aria-label="A hand of six cards: Turn Over, Even, a Detail card, Field Goal, Odd and Touchdown"></div>
 </div></div>
 
-<!-- the rule book is plain text for now. The version with the cards, boxes, TV and Ann, Bob, Cal and Dee is in commit d7d58f1. -->
+<!-- Earlier versions: plain text is in commit 96f0157, and the one with boxes, a TV and Ann, Bob, Cal and Dee is in d7d58f1. -->
 <!-- #play is the old address of this section, kept for old links -->
 <span id="play"></span>
 <section class="guide" id="rulebook"><div class="wrap">
   <h2>RULE BOOK</h2>
-
-  <h3>WHAT IS A PARLAY?</h3>
-  <p>A parlay is a string of predictions tied together. Each one you add is harder to get right, so it's worth more points.</p>
+  <p class="lead">A parlay is a string of predictions. The more you add, the more you can score, but one wrong guess stops the scoring.</p>
   <p>If we have to define American football for you, this may not be the game for you.</p>
+  <p class="jump">Mid-game? Jump to <a href="#scoring">scoring</a>, <a href="#what-counts">what counts</a> or <a href="#odd-situations">odd situations</a>.</p>
 
   <h3>PRE-GAME</h3>
-  <p>Deal each player six cards. The rest are the deck, face down.</p>
-  <p>Mutually decide how many drives you'll play. There are about 20 drives per game.</p>
-  <p>There are three kinds of cards:</p>
-  <ul>
-    <li><b>Result cards</b> (<span class="rp"></span>&nbsp;point) say how the drive ends: Touchdown, Field Goal or Turn Over.</li>
-    <li><b>Detail cards</b> (<span class="dp"></span>&nbsp;points) say how it happens: Run or Pass, Good or Miss, Punt or Other.</li>
-    <li><b>Number cards</b> (<span class="np"></span>&nbsp;points) say if the last digit is odd or even: the scorer's jersey, the yards of the kick or the game clock.</li>
-    <li><b>Jokers are wild.</b> A joker is a Result card. Call it Touchdown, Field Goal or Turn Over as you lay it down. You can't change it later.</li>
-  </ul>
+  <ol class="steps">
+    <li><h4>Deal six cards to each player.</h4>
+      <p>The rest are the deck. Put it face down where everybody can reach it.</p></li>
+    <li><h4>Mutually decide how many drives you'll play.</h4>
+      <p>There are about 20 drives per game.</p></li>
+    <li><h4>Meet the three kinds of cards.</h4>
+      <ul class="kinds">
+        <li><div data-card="td"></div><p><b>Result card, <span class="rp"></span>&nbsp;point</b>How the drive ends: Touchdown, Field Goal or Turn Over.</p></li>
+        <li><div data-card="detail"></div><p><b>Detail card, <span class="dp"></span>&nbsp;more points</b>How it happens. It has a strip for each result, and you use one.</p></li>
+        <li><div data-card="odd"></div><p><b>Number card, <span class="np"></span>&nbsp;more points</b>Odd or even. Only the last digit counts, and 0 is even. Any works for both.</p></li>
+        <li><div data-card="joker"></div><p><b>Jokers are wild</b>A joker is a Result card. Call it Touchdown, Field Goal or Turn Over as you lay it down. You can't change it later.</p></li>
+      </ul></li>
+  </ol>
 
   <h3 id="build">BUILD YOUR PARLAY</h3>
-  <p>Play 0, 1, 2, or 3 cards before the drive begins. There are no turns.</p>
-  <ol>
-    <li><b>How does it end?</b> Lay down a Result card.</li>
-    <li><b>How exactly?</b> Add a Detail card. Your Result card goes to the left of the strip in its color.</li>
-    <li><b>Odd or even?</b> Add a Number card to the right of that strip.</li>
+  <p>Play 0, 1, 2, or 3 cards before the drive begins. There are no turns. Everybody builds at once.</p>
+  <ol class="steps" start="4">
+    <li class="pic"><h4><span>Lay down a Result card.</span> <span>How will the drive end?</span></h4>
+      <div class="more"><p>Pick Touchdown, Field Goal (good or missed) or Turn Over (anything else, even a punt). You can stop here, or keep going.</p>
+      <p><b>No Result card in your hand?</b> Draw a card, then discard a card. Keep going until you get one. A joker counts. None left in the deck or the discard pile? Sit this one out.</p></div>
+      <div data-parlay="td"></div></li>
+    <li class="pic"><h4><span>Add a Detail card.</span> <span>How exactly?</span></h4>
+      <div class="more"><p>Find the strip in your Result card's color. That's your prediction. Put your Result card just to the left of it, on top of any strips in the way.</p></div>
+      <div data-parlay="td 1"></div></li>
+    <li class="pic"><h4><span>Add a Number card.</span> <span>Odd or even?</span></h4>
+      <div class="more"><p>Put it just to the right of your strip, on top of any strips in the way. Your strip says which number to watch: the scorer's jersey, the yards of the kick or the game clock.</p>
+      <p>This parlay says a touchdown pass, caught by a player with an odd number.</p></div>
+      <div data-parlay="td 1 odd"></div></li>
+    <li><h4>Cards down before the kickoff!</h4>
+      <p>No kickoff, like after a punt or turnover? Before the first snap. Too late? Sit this one out.</p></li>
   </ol>
-  <p>For example: Touchdown, Pass, Odd.</p>
-  <p><b>No Result card in your hand?</b> Draw a card, then discard a card. Keep going until you get a Result card. Then build your parlay. No Result cards left to draw? Sit this one out.</p>
-  <p><b>Cards down!</b> Lay your cards down when everyone else does, before the kickoff. No kickoff, like after a punt or turnover? Before the first snap. Too late? Sit this one out.</p>
 
-  <h3>SCORING</h3>
-  <p>When the drive ends, score your cards from left to right. A card only counts if every card before it was right.</p>
-  <ul>
-    <li><b>0 points:</b> your Result card is wrong. Your other cards don't matter.</li>
-    <li><b>1 point:</b> only your Result card is right.</li>
-    <li><b>3 points:</b> your Result and Detail cards are right (1&nbsp;+&nbsp;2).</li>
-    <li><b>6 points:</b> all three cards are right (1&nbsp;+&nbsp;2&nbsp;+&nbsp;3).</li>
-  </ul>
-  <p>Sat out? You score 0. You score even if others are right too.</p>
-  <p>Keep score on any piece of paper, or <a href="./score-card.pdf?v=d28af2d3">print our score card</a>.</p>
+  <h3 id="scoring">SCORING</h3>
+  <ol class="steps" start="8">
+    <li><h4>When the drive ends, score your cards from left to right.</h4>
+      <p>Stop at your first wrong card. Everybody who's right scores.</p>
+      <p>Say number 41 runs it in for a touchdown:</p>
+      <ul class="scores">
+        <li data-score="fg 1 odd"><b>WRONG RESULT</b>It wasn't a field goal, so nothing after it counts. Not even Odd.</li>
+        <li data-score="td 1 any"><b>CORRECT RESULT</b>It was a touchdown, but not a pass.</li>
+        <li data-score="td 0 even"><b>CORRECT DETAIL</b>It was a touchdown run, but 41 isn't even.</li>
+        <li data-score="td 0 odd"><b>CORRECT NUMBER</b>Touchdown, run, odd. A perfect parlay!</li>
+      </ul></li>
+    <li><h4>Write down your score: 0, 1, 3 or 6.</h4>
+      <p>Use any piece of paper, or <a href="./score-card.pdf?v=d28af2d3">print our score card</a>. Sat out? You score 0.</p></li>
+  </ol>
 
   <h3>HUDDLE BEFORE NEXT DRIVE</h3>
-  <p>Get back to 6 cards.</p>
-  <ul>
-    <li><b>Discard.</b> Whether you used 1, 2, or 3 cards, and whether they gave you points or not, the cards you just played go into the discard pile.</li>
-    <li><b>Draw.</b> Draw as many cards as you need from the deck to bring your hand up to&nbsp;6.</li>
-    <li><b>Shuffle.</b> When the deck is gone, shuffle the discard pile and turn it into the deck.</li>
-    <li><b><a href="#build">Build your parlay.</a></b> Now it starts all over. Pick your cards for the next drive.</li>
-  </ul>
+  <ol class="steps" start="10">
+    <li><h4>Discard the cards you played. Draw back up to six.</h4>
+      <p>Played cards go in the discard pile, right or wrong. Keep the rest of your hand. When the deck is gone, shuffle the discard pile and turn it into the deck.</p></li>
+    <li><h4><a href="#build">Build your next parlay.</a></h4>
+      <p>Now it starts all over, until you've played all your drives.</p></li>
+  </ol>
 
   <h3>WINNING</h3>
-  <p>Have the most points at the end of the agreed upon number of drives and you win.</p>
-  <p>If you tie, the player with the most perfect parlays (all three cards right) wins. Still tied? Share the win.</p>
+  <ol class="steps" start="12">
+    <li><h4>Have the most points after the last drive and you win.</h4>
+      <p>If you tie, the player with the most perfect parlays (all three cards right) wins. Still tied? Share the win.</p></li>
+  </ol>
 
-  <h3>WHAT COUNTS</h3>
+  <h3 id="what-counts">WHAT COUNTS</h3>
   <p>Go with the final ruling, after any penalty or replay. Ignore the extra point.</p>
-  <h4>Touchdown: the offense gets in.</h4>
-  <ul>
-    <li><b>Pass:</b> somebody caught it.</li>
-    <li><b>Run:</b> any other way in, or a kickoff returned for a touchdown.</li>
-    <li><b>Odd or even?</b> The scorer's jersey number. On a pass, that's the receiver. If 15 throws to 88, it's even.</li>
-  </ul>
-  <h4>Field Goal: the offense kicks for three.</h4>
-  <ul>
-    <li><b>Good:</b> it counts.</li>
-    <li><b>Miss:</b> wide, short or blocked, even if somebody picks it up and scores.</li>
-    <li><b>Odd or even?</b> The official length of the kick in yards, good or missed. 47 yards is odd.</li>
-  </ul>
-  <h4>Turn Over: the drive ends any other way.</h4>
-  <ul>
-    <li><b>Punt:</b> the offense kicks it away, even if it's returned for a touchdown.</li>
-    <li><b>Other:</b> interception, lost fumble, fourth-down stop, safety, or time runs out. It's still Other if the defense scores.</li>
-    <li><b>Odd or even?</b> The game clock when the last play is over. 8:50 is even.</li>
-  </ul>
-  <p>Only the last digit counts, and 0 is even. An Any card works for odd or even.</p>
+  <div class="counts">
+    <div class="c-td"><h4>TOUCHDOWN</h4><p>The offense gets in.</p>
+      <dl><dt>Pass</dt><dd>Somebody caught it.</dd>
+      <dt>Run</dt><dd>Any other way in, or a kickoff returned for a touchdown.</dd>
+      <dt>Odd or even?</dt><dd>The scorer's jersey number. On a pass, that's the receiver. If 15 throws to 88, it's even.</dd></dl></div>
+    <div class="c-fg"><h4>FIELD GOAL</h4><p>The offense kicks for three.</p>
+      <dl><dt>Good</dt><dd>It counts.</dd>
+      <dt>Miss</dt><dd>Wide, short or blocked, even if somebody picks it up and scores.</dd>
+      <dt>Odd or even?</dt><dd>The official length of the kick in yards, good or missed. 47 yards is odd.</dd></dl></div>
+    <div class="c-to"><h4>TURN OVER</h4><p>The drive ends any other way.</p>
+      <dl><dt>Punt</dt><dd>The offense kicks it away, even if it's returned for a touchdown.</dd>
+      <dt>Other</dt><dd>Interception, lost fumble, fourth-down stop, safety, or time runs out. It's still Other if the defense scores.</dd>
+      <dt>Odd or even?</dt><dd>The game clock when the last play is over. 8:50 is even.</dd></dl></div>
+  </div>
 
-  <h3>ODD SITUATIONS</h3>
-  <ul>
-    <li><b>Kickoff returned for a touchdown:</b> that's the whole drive. Use the returner's jersey number.</li>
-    <li><b>The offense gets the ball right back:</b> the drive goes on. Think dropped punt, or an interception that's fumbled back.</li>
-    <li><b>Fake punt or field goal:</b> a score is a Touchdown. A first down keeps the drive going. If it fails, Turn Over and Other.</li>
-    <li><b>9 or more players:</b> shuffle two decks together.</li>
-    <li><b>Playing alone:</b> same game. Try to beat your best score.</li>
-    <li><b>In the deck:</b> 54 cards. 5 of each Result, 3 jokers, 9 of each Detail, 8 Odds, 8 Evens and 2 Anys.</li>
-  </ul>
+  <h3 id="odd-situations">ODD SITUATIONS</h3>
+  <dl class="odd">
+    <dt>Kickoff returned for a touchdown</dt><dd>That's the whole drive: Touchdown and Run. Use the returner's jersey number.</dd>
+    <dt>The offense gets the ball right back</dt><dd>The drive goes on. Think dropped punt, or an interception that's fumbled back.</dd>
+    <dt>Fake punt or field goal</dt><dd>A score is a Touchdown. A first down keeps the drive going. If it fails, it's Turn Over and Other.</dd>
+    <dt>9 or more players</dt><dd>Shuffle two decks together, and use two score cards.</dd>
+    <dt>Playing alone</dt><dd>Same game. Try to beat your best score.</dd>
+    <dt>In the deck</dt><dd>54 cards: 5 of each Result, 3 jokers, 9 of each Detail, 8 Odds, 8 Evens and 2 Anys.</dd>
+  </dl>
 </div></section>
 </main>
 
@@ -191,6 +200,19 @@
 <script>
 const { RESULT, DETAIL, NUMBER } = ParlayCards;
 for (const [c, n] of [['.rp', RESULT], ['.dp', DETAIL], ['.np', NUMBER]]) document.querySelectorAll(c).forEach(e => { e.textContent = n; });
+
+// The pictures in the rule book: single cards, the parlay in steps 4 to 6, and four parlays with their scores from the same drive.
+const picture = html => `<div aria-hidden="true">${html}</div>`, { front, parlay, RESULTS, HOWS } = ParlayCards;
+const CARDS = { td: { part: 1, v: 'td' }, detail: { part: 2, v: 0 }, odd: { part: 3, v: 'odd' }, joker: { part: 0 } };
+document.querySelectorAll('[data-card]').forEach(e => { e.innerHTML = picture(front(CARDS[e.dataset.card])); });
+document.querySelectorAll('[data-parlay]').forEach(e => { e.innerHTML = picture(parlay(...e.dataset.parlay.split(' '))); });
+// The score bubbles look like the ones on the score card, in print.html.
+const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
+const bubble = k => `<svg width="30" height="30" viewBox="0 0 30 30" role="img" aria-label="${SCORES[k]} points:"><circle cx="15" cy="15" r="15" fill="#fff"/>${k === 3 ? '<defs><linearGradient id="fade"><stop offset=".18" stop-color="var(--green)"/><stop offset=".42" stop-color="var(--yellow)"/><stop offset=".58" stop-color="var(--yellow)"/><stop offset=".82" stop-color="var(--orange)"/></linearGradient></defs><circle cx="15" cy="15" r="12.6" fill="none" stroke="url(#fade)" stroke-width="3"/>' : ''}<text x="15" y="21.4" font-size="18" text-anchor="middle" fill="var(--ink)" font-family="Head,Impact,sans-serif">${SCORES[k]}</text></svg>`;
+document.querySelectorAll('[data-score]').forEach((li, k) => {
+  const [g, how, number] = li.dataset.score.split(' ');
+  li.innerHTML = `${picture(parlay(g, how, number))}<div><span class="sr">${RESULTS[g].name}, ${HOWS[how][g]}, ${number.toUpperCase()}.</span>${li.innerHTML.replace('<b>', '<b>' + bubble(k))}</div>`;
+});
 
 // The hand in the hero: six cards, like every player holds. Screen readers get one description of it, not every word on the cards.
 document.querySelector('.hand').innerHTML = `<div aria-hidden="true">${[[1, 'to'], [3, 'even'], [2, 0], [1, 'fg'], [3, 'odd'], [1, 'td']]
