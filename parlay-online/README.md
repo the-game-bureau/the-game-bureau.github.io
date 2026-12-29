@@ -8,6 +8,9 @@ Friends watching a football game each play on their own phone and pull from one 
 - `.github/workflows/parlay-online-awake.yml` calls the server once a day, because free Supabase projects pause after about a week with no use.
 - `qrcode.js`: qrcode-generator 2.0.4 by Kazuhiko Arase (MIT).
 
+## Changing the page
+Run `node parlay-online/stamp.mjs` after any change here, or to `cards.js`, `cards.css` or `letters.js` in `../parlay-cards/`. Files are cached for 4 hours, and the stamps make phones load the new ones.
+
 ## Changing the server
 The live function is a few lines that import `server/index.ts` from GitHub at one exact commit. Push the change, then deploy the function `room` again (JWT check off, since phones aren't signed in; `api.js` checks each player's own key) with the new commit in the address.
 
