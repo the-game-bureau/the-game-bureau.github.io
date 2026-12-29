@@ -81,7 +81,8 @@
     s.onopen = () => { out(`realtime:room-${mine}`, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [], private: false } }); clearInterval(beat); beat = setInterval(() => out('phoenix', 'heartbeat', {}), 25000); };
     s.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.event === 'phx_reply' && m.topic !== 'phoenix') heard = m.payload?.status === 'ok';
+      // Look once as soon as the line is open, for anything that happened while it was connecting.
+      if (m.event === 'phx_reply' && m.topic !== 'phoenix') { heard = m.payload?.status === 'ok'; look(); }
       if (m.event === 'broadcast' && m.payload?.event === 'changed' && !(m.payload.payload?.version <= version)) look();
     };
     s.onclose = () => { if (s !== socket) return; heard = false; clearInterval(beat); if (code === mine) setTimeout(() => { if (s === socket && code === mine) listen(); }, 4000); };
