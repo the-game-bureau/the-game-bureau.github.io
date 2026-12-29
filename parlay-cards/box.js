@@ -1,4 +1,4 @@
-/* The tuck box: solid green with the logo (Kevin's pick, December 2026). Needs letters.js, cards.js, cards.css and box.css.
+/* The tuck box: solid green with the logo (Kevin's pick, December 2026). Needs version.js, letters.js, cards.js, cards.css and box.css.
    ParlayBox.home() is the Letter page to make at home, flat(size, lines) is the flat box for a printer, and scene(size) is the
    finished box. Sizes are in inches: W, H and D are the box. */
 (function () {
@@ -26,7 +26,7 @@
       <div class="h facts"><div class="qr"><img src="./images/parlaycards-qr.svg" alt="QR code for the rule book and score card"><span>RULE BOOK +<br>SCORE CARD</span></div><div>54 CARDS<br>1 TO 6 PLAYERS</div></div>`),
     left: side, right: side,
     top: area('green', word('PARLAY CARDS', 1.9, { short: 1 })),
-    bottom: area('green', `<div class="url">${ParlayCards.ADDRESS}</div>`),
+    bottom: area('green', `<div class="url">${ParlayCards.ADDRESS}<small>Version ${PARLAY_VERSION}</small></div>`),
   };
   const KIND = { back: 'backside', left: 'side', right: 'side', top: 'cap', bottom: 'cap' };
   const panel = (k, w, h, css, more = '') => `<div class="pn ${KIND[k] || ''}" style="width:${n(w)};height:${n(h)};${css}">${PANELS[k]}${more}</div>`;
