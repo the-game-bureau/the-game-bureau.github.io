@@ -56,7 +56,8 @@ export async function handle(body, store) {
         const away = await store.awayFrom(code);
         return answer(200, body.version === row.version ? { version: row.version, away } : { version: row.version, away, view: view(room, pid) });
       }
-      act(room, pid, body.do, body);
+      const away = ['takeOver', 'draw'].includes(body.do) ? await store.awayFrom(code) : [];
+      act(room, pid, body.do, { ...body, away });
       if (!await store.save(code, row.version, room)) continue;
       await store.changed(code, row.version + 1);
       return answer(200, { version: row.version + 1, view: room.players.find(p => p.id === pid).left ? null : view(room, pid) });

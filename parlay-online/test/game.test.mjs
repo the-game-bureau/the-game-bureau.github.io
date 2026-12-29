@@ -43,6 +43,7 @@ test('what can be laid down', () => {
   r.players[0].play = null; lay({}); act(r, 'p0', 'takeBack', { drive: 1 });
   assert.equal(view(r, 'p1').players[0].play, null); lay({ result: T });
   act(r, 'p1', 'lay', { drive: 1 });
+  assert.equal(r.phase, 'pick', 'only the admin starts the drive'); act(r, 'p0', 'kickoff', { drive: 1 });
   assert.equal(r.phase, 'live');
   assert.equal(view(r, 'p1').players[0].play.g, 'td');
   nope(() => lay({}), /late/);
@@ -67,13 +68,13 @@ test('the deck runs out: shuffle the discards, and sit out if no Result card is 
   act(r, 'p0', 'draw', { drive: 1 }); assert.equal(r.players[0].hand.length, 7); whole(r);
   rig(r, [hand]); r.players[0].drawn = null; r.deck = r.deck.filter(x => face(x).part > 1);
   assert.equal(view(r, 'p0').me.need, 'none'); nope(() => act(r, 'p0', 'draw', { drive: 1 }), /no Result/);
-  act(r, 'p0', 'lay', { drive: 1 }); assert.equal(r.phase, 'live');
+  act(r, 'p0', 'lay', { drive: 1 }); act(r, 'p0', 'kickoff', { drive: 1 }); assert.equal(r.phase, 'live');
 });
 test('kickoff in the middle of a draw', () => {
   for (const top of [id(1, 'td'), id(3, 'even')]) {
     const r = start(2), none = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k)); rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
     r.deck = [...r.deck.filter(x => x !== top), top];
-    act(r, 'p0', 'draw', { drive: 1 }); act(r, 'p1', 'kickoff', { drive: 1 });
+    act(r, 'p0', 'draw', { drive: 1 }); act(r, 'p0', 'kickoff', { drive: 1 });
     assert.equal(r.players[0].hand.length, 6); assert.equal(r.players[0].hand.includes(top), top === id(1, 'td')); whole(r);
   }
 });
@@ -81,9 +82,9 @@ test('kickoff in the middle of a draw', () => {
 test('fixing a drive changes the scores, and double entries are safe', () => {
   const r = start(2, 2), T = id(1, 'td'), D = id(2, 0);
   rig(r, [[T, D, ...[1, 2, 3, 4].map(k => id(2, 0, k))], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
-  act(r, 'p0', 'lay', { drive: 1, result: T, detail: D }); act(r, 'p1', 'kickoff', { drive: 1 });
+  act(r, 'p0', 'lay', { drive: 1, result: T, detail: D }); act(r, 'p0', 'kickoff', { drive: 1 });
   const td = { drive: 1, g: 'td', how: 'PASS', digit: 8 };
-  act(r, 'p1', 'end', td); act(r, 'p0', 'end', td);
+  act(r, 'p0', 'end', td); act(r, 'p0', 'end', td);
   assert.equal(r.drive, 2); assert.equal(totals(r).p0.points, 1);
   nope(() => act(r, 'p0', 'end', { ...td, how: 'RUN' }), /already/);
   act(r, 'p0', 'fix', { ...td, how: 'RUN' }); assert.equal(totals(r).p0.points, 3);
@@ -93,16 +94,17 @@ test('fixing a drive changes the scores, and double entries are safe', () => {
 test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles when that is on', () => {
   const r = start(2, 9, true), T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'), sure = [T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], other = [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'));
   const lay = b => { rig(r, [sure, other]); act(r, 'p0', 'lay', { drive: r.drive, result: T, detail: D, number: O, ...b }); };
-  const end = digit => { act(r, 'p1', 'kickoff', { drive: r.drive }); act(r, 'p1', 'end', { drive: r.drive, g: 'td', how: 'RUN', digit }); return view(r, 'p0').history.at(-1).points.p0; };
-  const quarter = n => act(r, 'p1', 'quarter', { drive: r.drive, quarter: n });
+  const end = digit => { act(r, 'p0', 'kickoff', { drive: r.drive }); act(r, 'p0', 'end', { drive: r.drive, g: 'td', how: 'RUN', digit }); return view(r, 'p0').history.at(-1).points.p0; };
+  const quarter = n => act(r, 'p0', 'quarter', { drive: r.drive, quarter: n });
   nope(() => lay({ dare: true, number: null }), /all three/); nope(() => lay({ dare: true, detail: null, number: null }), /all three/);
   lay({ dare: true }); assert.equal(end(1), 12); assert.equal(view(r, 'p0').me.canDare, false); assert.equal(view(r, 'p1').me.canDare, true);
-  nope(() => lay({ dare: true }), /already/); quarter(2); nope(() => lay({ dare: true }), /already/); nope(() => quarter(5)); nope(() => quarter('3'));
+  nope(() => lay({ dare: true }), /already/); quarter(2); nope(() => lay({ dare: true }), /already/); nope(() => quarter(6)); nope(() => quarter('3'));
   lay({}); assert.equal(end(1), 6);
   quarter(3); assert.equal(view(r, 'p0').me.canDare, true); lay({ dare: true }); nope(() => quarter(1), /already/); assert.equal(end(2), 0, 'one wrong card is 0, not 3');
   quarter(4); nope(() => lay({ dare: true }), /already/); lay({}); assert.equal(end(1), 12); lay({}); assert.equal(end(2), 6);
   assert.deepEqual(totals(r).p0, { points: 36, perfect: 3 });
-  const fix = b => act(r, 'p1', 'fix', { drive: 3, g: 'td', how: 'RUN', digit: 1, ...b });
+  quarter(5); assert.equal(view(r, 'p0').me.canDare, true, 'one more in overtime'); lay({ dare: true }); assert.equal(end(1), 24, 'and overtime doubles'); quarter(5); nope(() => lay({ dare: true }), /overtime/); r.history.pop(); r.drive--;
+  const fix = b => act(r, 'p0', 'fix', { drive: 3, g: 'td', how: 'RUN', digit: 1, ...b });
   nope(() => fix({ quarter: 2 }), /already/); assert.equal(totals(r).p0.points, 36, 'a refused fix changes nothing');
   fix({ quarter: 4 }); assert.equal(view(r, 'p0').history[2].points.p0, 24);
   fix({}); assert.equal(view(r, 'p0').history[2].points.p0, 24, 'an older page that sends no quarter keeps it');
@@ -110,22 +112,43 @@ test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles wh
 test('fourth quarter doubles are off unless the starter turns them on before the deal', () => {
   const r = newRoom('BCDF', 5); join(r, 'p0', 'P0'); join(r, 'p1', 'P1');
   assert.equal(view(r, 'p1').doubles, false);
-  nope(() => act(r, 'p1', 'doubles', { on: true }), /started the room/);
+  nope(() => act(r, 'p1', 'doubles', { on: true }), /admin/);
   act(r, 'p0', 'doubles', { on: true }); assert.equal(view(r, 'p1').doubles, true); act(r, 'p0', 'doubles', { on: false }); act(r, 'p0', 'deal', {});
   nope(() => act(r, 'p0', 'doubles', { on: true }), /already started/);
   const T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'); rig(r, [[T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
-  act(r, 'p1', 'quarter', { drive: 1, quarter: 4 }); act(r, 'p0', 'lay', { drive: 1, result: T, detail: D, number: O, dare: true }); act(r, 'p1', 'kickoff', { drive: 1 });
-  act(r, 'p1', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }); assert.equal(totals(r).p0.points, 12);
+  act(r, 'p0', 'quarter', { drive: 1, quarter: 4 }); act(r, 'p0', 'lay', { drive: 1, result: T, detail: D, number: O, dare: true }); act(r, 'p0', 'kickoff', { drive: 1 });
+  act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }); assert.equal(totals(r).p0.points, 12);
   delete r.doubles; assert.equal(totals(r).p0.points, 24, 'a game dealt before this was optional keeps its doubles');
   const old = newRoom('BCDF', 5); delete old.doubles; join(old, 'p0', 'P0'); act(old, 'p0', 'deal', {}); assert.equal(view(old, 'p0').doubles, false, 'not dealt yet: off');
 });
+test('one deck of 54 for every 6 players', () => {
+  for (const [n, decks] of [[1, 1], [6, 1], [7, 2], [12, 2], [13, 3], [18, 3]]) { const r = start(n), v = view(r, 'p0'); assert.equal(v.decks, decks); assert.equal(v.deck, 54 * decks - 6 * n); whole(r); }
+  nope(() => join(start(18), 'x', 'X'), /full/);
+});
+test('one player at a time looks for a Result card', () => {
+  const r = start(2), none = k => [0, 1, 2, 3, 4, 5].map(i => id(2, k, i)), E = id(3, 'even'), b = { drive: 1 }; rig(r, [none(0), none(1)]); r.deck = [...r.deck.filter(x => x !== E), E];
+  act(r, 'p0', 'draw', b); nope(() => act(r, 'p1', 'draw', b), /P0 is drawing/); act(r, 'p0', 'toss', { ...b, card: E }); assert.equal(view(r, 'p1').me.wait, 'p0');
+  nope(() => act(r, 'p1', 'draw', b), /next/); act(r, 'p1', 'draw', { ...b, away: ['p0'] }); r.deck.push(r.players[1].hand.pop()); r.players[1].drawn = null;
+  act(r, 'p0', 'lay', b); assert.equal(view(r, 'p1').me.wait, null); act(r, 'p1', 'draw', b);
+});
+test('the admin runs the game', () => {
+  const r = start(3), end = { drive: 1, g: 'td', how: 'RUN', digit: 1 }, b = { drive: 1 };
+  for (const p of ['p0', 'p1', 'p2']) act(r, p, 'lay', b);
+  assert.equal(r.phase, 'pick'); nope(() => act(r, 'p1', 'kickoff', b), /admin.*P0/); nope(() => act(r, 'p1', 'quarter', { drive: 1, quarter: 2 }), /admin/);
+  act(r, 'p0', 'kickoff', b); nope(() => act(r, 'p1', 'takeBack', b), /late/); nope(() => act(r, 'p1', 'end', end), /admin/); act(r, 'p0', 'end', end);
+  nope(() => act(r, 'p1', 'fix', end), /admin/); nope(() => act(r, 'p1', 'handOver', { who: 'p1' }), /admin/); nope(() => act(r, 'p1', 'takeOver', {}), /still here/);
+  act(r, 'p0', 'handOver', { who: 'p2' }); assert.equal(view(r, 'p2').me.host, true); assert.equal(view(r, 'p0').me.host, false); nope(() => act(r, 'p0', 'fix', end), /admin/);
+  act(r, 'p1', 'takeOver', { away: ['p2'] }); assert.equal(view(r, 'p1').me.host, true);
+  act(r, 'p1', 'leave', {}); assert.equal(view(r, 'p0').me.host, true, 'the admin left, so the longest-playing one is next');
+  act(r, 'p0', 'finish', {}); nope(() => act(r, 'p2', 'more', {}), /admin/); act(r, 'p0', 'more', {}); assert.equal(r.phase, 'pick');
+});
 test('a room from before quarters still works', () => {
-  const r = start(1); delete r.quarter; act(r, 'p0', 'lay', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
+  const r = start(1); delete r.quarter; act(r, 'p0', 'kickoff', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
   delete r.history[0].quarter; assert.equal(view(r, 'p0').quarter, 1); assert.equal(view(r, 'p0').history[0].quarter, 1);
 });
 test('coming late and leaving early', () => {
   const r = start(2), T = id(1, 'td'); rig(r, [[T, ...[0, 1, 2, 3, 4].map(k => id(2, 0, k))], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
-  act(r, 'p0', 'lay', { drive: 1, result: T }); act(r, 'p1', 'kickoff', { drive: 1 }); act(r, 'p1', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
+  act(r, 'p0', 'lay', { drive: 1, result: T }); act(r, 'p0', 'kickoff', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
   join(r, 'late', 'Late'); assert.equal(r.players[2].hand.length, 6); assert.equal(totals(r).late.points, 0);
   const gone = [...r.players[1].hand]; act(r, 'p1', 'leave', {});
   assert.ok(gone.every(c => r.discard.includes(c))); assert.equal(r.players[1].hand.length, 0); whole(r);
@@ -133,7 +156,7 @@ test('coming late and leaving early', () => {
 
 test('1000 random games never lose, copy or leak a card', () => {
   for (let game = 0; game < 1000; game++) {
-    const n = 1 + below(16), r = start(n, 6); let extra = n;
+    const n = 1 + below(18), r = start(n, 6); let extra = n;
     for (let step = 0; step < 400 && r.phase !== 'over'; step++) {
       const on = r.players.filter(p => !p.left); if (!on.length) break;
       const p = on[below(on.length)], b = { drive: r.drive };
@@ -171,7 +194,8 @@ test('the server: keys, open hands, a secret deck and everybody tapping at once'
   for (const v of views) { const text = JSON.stringify(v.body); assert.ok(!text.includes('keys')); assert.ok(v.body.view.players.every(p => p.hand.length === 6)); assert.equal(typeof v.body.view.deck, 'number'); assert.equal(typeof v.body.view.discard, 'number'); }
   const laid = await Promise.all(keys.map(key => ask({ do: 'lay', drive: 1, code, key })));
   assert.ok(laid.every(l => l.status === 200));
-  assert.equal((await ask({ do: 'look', code, key: a.key })).body.view.phase, 'live');
+  assert.equal((await ask({ do: 'kickoff', drive: 1, code, key: a.key })).body.view.phase, 'live');
+  assert.equal((await ask({ do: 'takeOver', code, key: js[0].body.key, away: [a.view.me.id] })).status, 400, "a phone can't claim the admin is away");
   const v = (await ask({ do: 'look', code, key: a.key })).body.version;
   assert.equal((await ask({ do: 'look', code, key: a.key, version: v })).body.view, undefined);
 });
