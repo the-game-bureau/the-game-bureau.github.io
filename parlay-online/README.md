@@ -20,7 +20,7 @@ The live function is a few lines that import `server/index.ts` from GitHub at on
 
 ## Choices to revisit
 - Open hands: everybody can see everybody's cards (Kevin, 2026-12-29).
-- No Result card: draw one, discard one, face up, until there is one. The first Result card or joker drawn is the one they keep (Kevin, 2026-12-29). If none are left in the deck or the discards, the player sits out. Kevin is still thinking about that last part: see `needFor` in `server/game.js`.
+- No Result card: draw one, discard one, face up, until there is one. The first Result card or wildcard drawn is the one they keep (Kevin, 2026-12-29). If none are left in the deck or the discards, the player sits out. Kevin is still thinking about that last part: see `needFor` in `server/game.js`.
 - Parlays are face up for the whole room as soon as they're laid down (Kevin, 2026-12-28). Once they're down, they can't be changed (Kevin, 2026-12-29). Somebody sitting out can still change their mind.
 - "Go for it!" (Kevin, 2026-12-29): once each half, with all three cards down, a perfect parlay is 12 and anything else is 0. Drives that start in the fourth quarter or overtime count double, so that can be 24. Anyone can tap the quarter, and fixing a drive can fix its quarter too.
 - 7 or more players: a second deck is shuffled in (Kevin, 2026-12-29).

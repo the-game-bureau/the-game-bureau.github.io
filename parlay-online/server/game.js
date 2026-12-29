@@ -103,7 +103,7 @@ const actions = {
     if (dare === true && cards.length < 3) no('You need all three cards to go for it.');
     if (dare === true && dared(room, p, halfOf(quarterNow(room)))) no('You already went for it this half.');
     let g = null;
-    if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your joker: Touchdown, Field Goal or Turn Over.');
+    if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your wildcard: Touchdown, Field Goal or Turn Over.');
     p.play = { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null, dare: dare === true };
     startIfReady(room);
   },
@@ -114,8 +114,8 @@ const actions = {
     p.play = null;
   },
 
-  // No Result card: draw one, discard one, until there's a Result card or joker in the hand. All of it is face up,
-  // and the first Result card or joker drawn is the one they keep (Kevin, 2026-12-29).
+  // No Result card: draw one, discard one, until there's a Result card or wildcard in the hand. All of it is face up,
+  // and the first Result card or wildcard drawn is the one they keep (Kevin, 2026-12-29).
   draw(room, p, { drive }) {
     picking(room, drive);
     const need = needFor(room, p);
@@ -129,7 +129,7 @@ const actions = {
     picking(room, drive);
     if (p.drawn == null) no('Draw a card first.');
     if (!p.hand.includes(card)) no("That card isn't in your hand.");
-    if (isResult(card)) no('You keep the first Result card or joker you draw. Discard another card.');
+    if (isResult(card)) no('You keep the first Result card or wildcard you draw. Discard another card.');
     toss(room, p, card);
   },
 
