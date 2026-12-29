@@ -1,5 +1,5 @@
 // Makes the pictures that stand for the game outside the page, from the logo and the cards:
-//   images/share-6.png          1200 x 630, shown when the link is texted or posted
+//   images/share-7.png          1200 x 630, shown when the link is texted or posted
 //   images/apple-touch-icon.png  180 x 180, the iPhone and iPad home screen icon
 //   favicon.ico                  16, 32 and 48 px, from images/tab-icon-overlap.svg
 // Run: node parlay-cards/tools/build-images.js   (needs Playwright). Rename a picture when it changes, or phones keep the old one.
@@ -36,23 +36,15 @@ function ico(pngs) {
     return png;
   };
   const save = (f, data) => { fs.writeFileSync(path.join(ROOT, f), data); console.log(f, Math.round(data.length / 1024) + ' KB'); };
-  // The share picture is made on the real page, so it has the page's own lettering, colors and cards.
+  // The share picture is made on the real page, so it is the hero without the buttons and the small words.
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
   await page.goto('file://' + path.join(ROOT, 'index.html'));
-  await page.evaluate(() => {
-    const title = document.querySelector('.hero h1').outerHTML, { parlay } = ParlayCards;
-    document.body.innerHTML = `<style>
-      body{margin:0;width:1200px;height:630px;position:relative;overflow:hidden;background:var(--green);color:var(--ink)}
-      .left{position:absolute;left:64px;top:0;height:630px;width:540px;display:flex;flex-direction:column;justify-content:center}
-      .left img{display:block;width:540px}.left h1{display:flex;gap:.28em;margin:30px 0 26px;font-size:78.8px;line-height:1}
-      .left p{margin:0;font:400 46px/1.15 "Head";letter-spacing:.02em}
-      .won{position:absolute;right:46px;top:0;height:630px;display:flex;flex-direction:column;justify-content:center;gap:26px;--i:76px}
-      .won .card{box-shadow:0 4px 12px rgba(0,0,0,.35)}</style>
-      <div class="left"><img src="./images/logo-overlap.svg" alt="">${title}<p>A card game to play while<br>you watch American football.</p></div>
-      <div class="won">${parlay('td', 0, 'odd')}${parlay('fg', 1, 'even')}</div>`;
-  });
+  await page.addStyleTag({ content: `
+    body{width:1200px;height:630px;overflow:hidden}.guide,footer,.btns,.words>:not(.tag){display:none}
+    .hero{height:630px;align-content:center;gap:44px 20px;padding-top:0;padding-bottom:0}.hero .tag{font-size:60px;line-height:1.12;margin:0}
+` });
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
-  save('images/share-6.png', await page.screenshot());
+  save('images/share-7.png', await page.screenshot());
   save('images/apple-touch-icon.png', await shot(180, 180, `<style>body{background:#179B46}</style>${icon}`));
   const sizes = [];
   for (const s of [16, 32, 48]) sizes.push([s, await shot(s, s, `<img src="${uri('images/tab-icon-overlap.svg', 'image/svg+xml')}" width="${s}" height="${s}">`, true)]);
