@@ -65,13 +65,11 @@ The gift address is only used to deliver the gift. It never goes on the sign-up 
 
 ## The printed deck
 
-ORDER CARDS opens `parlay-cards/order/`, with the cost and a note on why it's that much, and its button goes to `/deck` in the shop: $19.99, US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
+ORDER CARDS opens `parlay-cards/order/`, with the cost and a note on why it's that much, and its button goes to `/deck` in the shop: US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
 
-- `open`: `true` to sell, `false` for Coming Soon. The shop won't sell while either of the next two is missing.
-- `preorder`: `true` calls it a preorder on the page and at checkout. Set it to `false` once decks are in hand.
+- `open`: `true` to sell, `false` for Coming Soon. The shop won't sell while any of the next three is missing.
+- `price`: the deck's price in cents, before shipping. 1999 is $19.99.
 - `shipping`: what the buyer pays for shipping, in cents. 850 is $8.50, 0 is included in the price. $8.50 is about the middle of what a boxed deck costs to mail from January 17, 2027 ($7.66 to $9.18 by distance, plus a mailer).
-- `ships`: finishes "Ships ...", such as `by January 31, 2027`. Buyers see it before they pay, and it's kept with their order, so changing it later doesn't change what earlier buyers were told. If a date can't be met, federal rules say to write to those buyers with a new date and offer a refund.
-
-The price is in `PRODUCTS` in `worker.js`, which needs a new paste of the shop's code.
+- `ships`: finishes "Ships ...", such as `within 10 business days`. Buyers see it before they pay, and it's kept with their order, so changing it later doesn't change what earlier buyers were told. If it can't be met, federal rules say to write to those buyers with a new date and offer a refund.
 
 For each order the shop emails the buyer (`parlay-cards/deck-email.html`) and sends "New deck order" with the mailing address to the CONTACT address, or to the variable `ORDERS` if it's set. Orders and refunds are in the Stripe dashboard under Payments. Checkouts already open when the switch closes can still be paid for up to an hour.

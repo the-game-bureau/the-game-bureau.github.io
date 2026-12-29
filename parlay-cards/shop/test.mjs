@@ -215,8 +215,8 @@ const tests = {
     assert.equal((await hit('/')).headers.get('location'), 'https://parlaycards.net/');
   },
   async 'the deck is only for sale once deck.json is open with a shipping charge and a ship date'() {
-    const ok = { open: true, shipping: 500, ships: 'by February 5, 2027' };
-    for (const d of [null, 'nonsense', { open: false }, { open: true }, { ...ok, shipping: null }, { ...ok, shipping: 5.5 }, { ...ok, shipping: -1 }, { ...ok, ships: '' }, { ...ok, ships: '<b>soon</b>' }]) {
+    const ok = { open: true, price: 1999, shipping: 500, ships: 'by February 5, 2027' };
+    for (const d of [null, 'nonsense', { open: false }, { open: true }, { ...ok, price: undefined }, { ...ok, price: 19.99 }, { ...ok, shipping: null }, { ...ok, shipping: 5.5 }, { ...ok, shipping: -1 }, { ...ok, ships: '' }, { ...ok, ships: '<b>soon</b>' }]) {
       deck = d && (typeof d === 'string' ? d : JSON.stringify(d)); checkout = null;
       assert.equal((await hit('/deck')).status, 503, deck); assert.equal(checkout, null);
     }
@@ -224,7 +224,7 @@ const tests = {
     assert.equal(checkout.get('line_items[0][price_data][unit_amount]'), '1999'); assert.equal(checkout.get('line_items[1][price_data][unit_amount]'), '500');
     assert.equal(checkout.get('shipping_address_collection[allowed_countries][0]'), 'US'); assert.equal(checkout.get('allow_promotion_codes'), null);
     assert.match(checkout.get('custom_text[submit][message]'), /^Your deck ships by February 5, 2027/); assert.equal(checkout.get('metadata[ships]'), ok.ships);
-    deck = JSON.stringify({ ...ok, preorder: true }); await hit('/deck'); assert.match(checkout.get('line_items[0][price_data][product_data][name]'), /, preorder$/); assert.match(checkout.get('custom_text[submit][message]'), /^This is a preorder\. You pay today, and your deck ships by February 5/);
+    deck = JSON.stringify({ ...ok, price: 2999, ships: 'within 10 business days' }); await hit('/deck'); assert.equal(checkout.get('line_items[0][price_data][unit_amount]'), '2999'); assert.match(checkout.get('custom_text[submit][message]'), /^Your deck ships within 10 business days, to US/); assert.ok(!/preorder/i.test(checkout.toString()));
     deck = JSON.stringify({ ...ok, shipping: 0 }); await hit('/deck'); assert.ok(!checkout.has('line_items[1][quantity]')); assert.match(checkout.get('custom_text[submit][message]'), /shipping included/);
     deck = readFileSync(new URL('../deck.json', import.meta.url), 'utf8'); assert.equal(typeof JSON.parse(deck).open, 'boolean');
     deck = '{"open":false}'; assert.equal((await hit('/deck')).status, 503); // and it closes again
@@ -240,7 +240,7 @@ const tests = {
       await hit('/thanks?session_id=' + id); assert.equal((await hit('/stripe', event(id))).status, 200); assert.equal(mails.length, 2);
       const buyer = mails.find((m) => m.to[0] === 'fan@example.com'), us = mails.find((m) => m.to[0] === 'missioncontrol@thegamebureau.com');
       for (const m of [buyer, us]) { assert.ok(m.text.includes("Pat <O'Neil>\n1 Main St\nApt 2\nNew Orleans, LA 70112"), m.text); assert.ok(!m.html.includes('<O')); assert.match(m.text, /ships by February 5, 2027/); assert.ok(!/\{\{|<!--/.test(m.html)); }
-      assert.ok(buyer.html.includes(`${O}/d/${id}"`)); assert.equal(us.subject, "New deck order: Pat <O'Neil>, New Orleans, LA"); assert.match(us.text, /Paid: \$24\.99[^]*payments\/pi_1/);
+      assert.ok(buyer.html.includes(`${O}/d/${id}"`)); assert.equal(us.subject, "New deck order: Pat <O'Neil>, New Orleans, LA"); assert.match(us.text, /Ordered \w+day, \w+ \d+\./); assert.match(us.text, /Paid: \$24\.99[^]*payments\/pi_1/);
       assert.equal(await (await hit(`/d/${id}/pdf`)).text(), 'REAL');
     }
     words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
@@ -250,7 +250,7 @@ const tests = {
   },
   async 'both checkouts have an optional gift box, and an order without a gift never touches the gift files'() {
     await hit('/buy'); assert.equal(checkout.get('custom_fields[0][optional]'), 'true'); assert.ok(checkout.get('custom_fields[0][label][custom]').length <= 50); assert.ok(!checkout.has('custom_text[shipping_address][message]'));
-    deck = '{"open":true,"shipping":850,"ships":"by January 31, 2027"}'; await hit('/deck'); assert.equal(checkout.get('custom_fields[0][key]'), 'gift'); assert.match(checkout.get('custom_text[shipping_address][message]'), /gift/);
+    deck = '{"open":true,"price":1999,"shipping":850,"ships":"by January 31, 2027"}'; await hit('/deck'); assert.equal(checkout.get('custom_fields[0][key]'), 'gift'); assert.match(checkout.get('custom_text[shipping_address][message]'), /gift/);
     const { env, kept } = giftEnv();
     for (const v of [null, '', 'Fan@Example.com']) { // blank, or their own address
       mails = []; sessions.cs_live_g = giftOrder('cs_live_g', v); await hit('/stripe', event('cs_live_g'), env);
