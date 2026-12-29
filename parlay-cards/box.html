@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Parlay Cards box</title>
+<!-- The tuck box for a printed deck (Kevin picked "solid green with the logo", December 2026). tools/build-box.js makes the PDFs and pictures.
+     ?view=art    the flat box, printing only          ?view=lines  the same with cut and fold lines
+     ?view=home   one Letter page to print and fold    ?view=3d     the finished box, front and back
+     Box size, in inches: change W, H and D below and everything follows. -->
+<link rel="stylesheet" href="./cards.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{--i:1in;font-family:Inter,sans-serif;color:var(--ink);background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.flat{position:relative;overflow:hidden}
+.flat>*{position:absolute}
+.pn{overflow:hidden;background:#fff}
+svg{overflow:visible;stroke-linejoin:round}
+.sheet{position:absolute;inset:calc(.13*var(--i))}
+.pn.side .sheet,.pn.cap .sheet{inset:calc(.1*var(--i))}
+.sheet{border-radius:calc(.1*var(--i));display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.h{font-family:Head;line-height:1.12;letter-spacing:.02em;text-align:center}
+.tag{font-size:calc(.18*var(--i))}
+.logo{display:block;width:calc(1.9*var(--i))}
+.backside .sheet{justify-content:space-between;padding:calc(.36*var(--i)) calc(.08*var(--i)) calc(.14*var(--i))}
+.backside .tag{font-size:calc(.165*var(--i))}
+.backside p{font-size:calc(.112*var(--i));line-height:1.38;font-weight:600;text-align:center}
+.backside .count{font-size:calc(.17*var(--i))}
+.url{font-weight:650;font-size:calc(.112*var(--i))}
+.show{--k:var(--i);height:calc(3.5*.33*var(--k))}
+.show .parlay{--i:calc(var(--k)*.33)}
+.show .parlay .card{box-shadow:none;outline:calc(.006*var(--k)) solid var(--gray)}
+.turn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}
+/* the finished box */
+.scene{width:1500px;height:1000px;position:relative;background:linear-gradient(#f4f4f2,#e4e4e1);overflow:hidden;--i:200px}
+.spot{position:absolute;top:140px;width:calc(var(--W)*var(--i));height:calc(var(--H)*var(--i));perspective:3600px;perspective-origin:50% 20%}
+.box{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-7deg) rotateY(var(--turn))}
+.box .pn{position:absolute;backface-visibility:hidden;left:50%;top:50%}
+.box .pn::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dark,0))}
+.thumb{position:absolute;left:calc(50% - .3*var(--i));top:0;width:calc(.6*var(--i));height:calc(.3*var(--i));border-radius:0 0 calc(.3*var(--i)) calc(.3*var(--i));background:linear-gradient(#cfcfcb,#ecece9)}
+.shadow{position:absolute;left:50%;top:50%;width:calc(3.1*var(--i));height:calc(1.35*var(--i));margin:calc(-.675*var(--i)) calc(-1.55*var(--i));background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,.28) 60%,transparent);transform:translateY(calc(var(--H)*.5*var(--i))) rotateX(90deg);filter:blur(12px)}
+.home{position:relative;width:8.5in;height:11in}
+.home .flat{position:absolute;top:.6in}
+.steps{position:absolute;left:.85in;right:.85in;top:7.5in;font-size:13px;line-height:1.5}
+.steps b{font:400 24px Head}.steps ol{padding-left:1.3em;margin-top:6px}
+</style></head><body>
+<script src="./letters.js"></script><script src="./cards.js"></script>
+<script>
+const W = 2.6, H = 3.6, D = .75;           // the box: 54 cards are 2.5 x 3.5 and about .7 thick
+const GLUE = .5, TUCK = .6, DUST = .6;     // the glue tab, the tucks at both ends, and the four side flaps
+const BLEED = .125, NOTCH = .3;            // the thumb notch's radius, at the top of the back
+const view = new URLSearchParams(location.search).get('view') || 'lines';
+const n = v => `calc(${v}*var(--i))`;
+
+// The lettering from cards.js in any color, sized by its width in inches. Full Deck, or Short Stack without the black edge.
+function word(text, width, { face = 'var(--green)', short } = {}) {
+  let x = 11;
+  const row = [...text].map(c => { const [w, d] = LETTERS[c], at = x; x += w + (short ? 4 : 12); return d && `<path transform="translate(${at} 80)" d="${d}"/>`; }).join('');
+  const w = x - (short ? 4 : 12) + 11, g = (c, s) => `<g fill="${c}"${s ? ` stroke="${c}" stroke-width="${s}"` : ''}>${row}</g>`;
+  return `<svg viewBox="0 0 ${w} 91" role="img" aria-label="${text}" style="display:block;flex:none;width:${n(width)};height:${n(width * 91 / w)}">${short ? g('#fff', 10) + g('var(--ink)') : g('var(--ink)', 17) + g('#fff', 13) + g(face)}</svg>`;
+}
+const sheet = (color, inner) => `<div class="sheet" style="background:var(--${color})">${inner}</div>`;
+const TAG = '<div class="h tag">A card game to play while you<br>watch American football.</div>';
+const LOGO = '<img class="logo" src="./images/logo-overlap.svg" alt="">';
+const side = sheet('yellow', '') + `<div class="turn">${word('PARLAY CARDS', 2.5, { short: 1 })}</div>`;
+const PANELS = {
+  front: sheet('green', `<div>${word('PARLAY', 1.98)}<div style="height:${n(.06)}"></div>${word('CARDS', 1.98)}</div>${LOGO}${TAG}`),
+  back: sheet('orange', `${word('PARLAY CARDS', 1.98, { face: 'var(--orange)' })}${TAG}<div class="show">${ParlayCards.parlay('td', 0, 'odd')}</div>
+    <p>Before each drive, build a parlay with up to three cards. The more you get right, the more you score.</p>
+    <div class="h count">54 CARDS &nbsp;|&nbsp; 1 TO 8 PLAYERS</div><div class="url">thegamebureau.com/parlay-cards</div>`),
+  left: side, right: side,
+  top: sheet('green', word('PARLAY CARDS', 1.9, { short: 1 })),
+  bottom: sheet('green', '<div class="url">thegamebureau.com/parlay-cards</div>'),
+};
+const KIND = { front: '', back: 'backside', left: 'side', right: 'side', top: 'cap', bottom: 'cap' };
+const panel = (k, w, h, css) => `<div class="pn ${KIND[k]}" style="width:${n(w)};height:${n(h)};${css}">${PANELS[k]}</div>`;
+
+// The flat box, seen from the outside: glue tab, back, left side, front, right side. The top and bottom hang on the front.
+const xB = GLUE, xL = xB + W, xF = xL + D, xR = xF + W, xE = xR + D, y0 = TUCK + D, y1 = y0 + H, yE = y1 + D + TUCK;
+function flat(lines) {
+  const at = (x, y) => `left:${n(x + BLEED)};top:${n(y + BLEED)}`;
+  const art = panel('back', W, H, at(xB, y0)) + panel('left', D, H, at(xL, y0)) + panel('front', W, H, at(xF, y0)) + panel('right', D, H, at(xR, y0))
+    + panel('top', W, D, at(xF, TUCK)) + panel('bottom', W, D, at(xF, y1))
+    + [TUCK / 2, yE - TUCK / 2].map(y => `<img src="./images/logo-overlap.svg" alt="" style="width:${n(.72)};${at(xF + W / 2 - .36, y - .17)}">`).join('');
+  // side flaps, up at the top (s = -1) and down at the bottom (s = 1)
+  const dust = (x, y, s) => `L${x} ${y}L${x + .05} ${y + s * .12}L${x + .12} ${y + s * DUST}L${x + D - .12} ${y + s * DUST}L${x + D - .05} ${y + s * .12}L${x + D} ${y}`;
+  const r = .25;
+  const cut = `M${xB} ${y0}L0 ${y0 + .15}V${y1 - .15}L${xB} ${y1}H${xL}${dust(xL, y1, 1)}`
+    + `V${y1 + D}L${xF + .03} ${y1 + D + .05}V${yE - r}Q${xF + .03} ${yE} ${xF + .03 + r} ${yE}H${xR - .03 - r}Q${xR - .03} ${yE} ${xR - .03} ${yE - r}V${y1 + D + .05}L${xR} ${y1 + D}V${y1}${dust(xR, y1, 1)}`
+    + `V${y0}L${xE - .05} ${y0 - .12}L${xE - .12} ${y0 - DUST}H${xR + .12}L${xR + .05} ${y0 - .12}L${xR} ${y0}V${TUCK}L${xR - .03} ${TUCK - .05}V${r}Q${xR - .03} 0 ${xR - .03 - r} 0H${xF + .03 + r}Q${xF + .03} 0 ${xF + .03} ${r}V${TUCK - .05}L${xF} ${TUCK}V${y0}`
+    + `L${xF - .05} ${y0 - .12}L${xF - .12} ${y0 - DUST}H${xL + .12}L${xL + .05} ${y0 - .12}L${xL} ${y0}H${xB + W / 2 + NOTCH}A${NOTCH} ${NOTCH} 0 0 1 ${xB + W / 2 - NOTCH} ${y0}Z`;
+  const fold = [xB, xL, xF, xR].map(x => `M${x} ${y0}V${y1}`).join('') + `M${xF} ${TUCK}H${xR}M${xF} ${y1 + D}H${xR}M${xL} ${y0}H${xE}M${xL} ${y1}H${xE}`;
+  const w = xE + 2 * BLEED, h = yE + 2 * BLEED;
+  const over = lines ? `<svg viewBox="${-BLEED} ${-BLEED} ${w} ${h}" style="left:0;top:0;width:${n(w)};height:${n(h)}" fill="none"><path d="${cut}" stroke="#E6007E" stroke-width=".012"/><path d="${fold}" stroke="#009FE3" stroke-width=".012" stroke-dasharray=".07 .05"/></svg>` : '';
+  return { w, h, html: `<div class="flat" style="width:${n(w)};height:${n(h)}">${art}${over}</div>` };
+}
+const page = (w, h) => document.head.insertAdjacentHTML('beforeend', `<style>@page{size:${w}in ${h}in;margin:0}</style>`);
+
+if (view === '3d') {
+  const place = (k, w, h, spin, out, dark) => panel(k, w, h, `margin:${n(-h / 2)} 0 0 ${n(-w / 2)};transform:${spin} translateZ(${n(out)});--dark:${dark}`);
+  const box = '<div class="shadow"></div>' + place('front', W, H, '', D / 2, 0) + place('back', W, H, 'rotateY(180deg)', D / 2, 0).replace(/<\/div>$/, '<div class="thumb"></div></div>')
+    + place('right', D, H, 'rotateY(90deg)', W / 2, .13) + place('left', D, H, 'rotateY(-90deg)', W / 2, .13) + place('top', W, D, 'rotateX(90deg)', H / 2, 0);
+  document.body.innerHTML = `<div class="scene" style="--W:${W};--H:${H}"><div class="spot" style="left:150px"><div class="box" style="--turn:-27deg">${box}</div></div><div class="spot" style="left:855px"><div class="box" style="--turn:207deg">${box}</div></div></div>`;
+} else if (view === 'home') {
+  const f = flat(true);
+  page(8.5, 11);
+  document.body.innerHTML = `<div class="home">${f.html.replace('style="', `style="left:${n((8.5 - f.w) / 2)};`)}<div class="steps"><b>FOLD YOUR BOX</b><ol>
+    <li>Print this page on heavy paper at 100% or "Actual size". Don't pick "Fit to page".</li><li>Cut along the solid pink lines, including the half circle.</li><li>Fold back along every dashed blue line, with the printing on the outside.</li>
+    <li>Glue the narrow white tab inside the open yellow side.</li><li>Fold in the small side flaps at the bottom, then tuck in the bottom.</li><li>Put in the cards and close the top the same way.</li></ol></div></div>`;
+} else {
+  const f = flat(view === 'lines');
+  page(f.w, f.h);
+  document.body.innerHTML = f.html;
+}
+</script></body></html>
