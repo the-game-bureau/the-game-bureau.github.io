@@ -4,7 +4,7 @@
 (function () {
   // Kevin's pictures, each in the color of its card's header (made by tools/trace-pictures.py).
   const RESULTS = {
-    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img class="a-td" src="./images/card-touchdown.svg" alt="">' },
+    td: { name: 'TOUCHDOWN', means: 'touchdown by offense', art: '<img class="a-td" src="./images/card-touchdown-2.svg" alt="">' },
     fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: '<img class="a-fg" src="./images/card-field-goal.svg" alt="">' },
     to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img class="a-to" src="./images/card-turn-over.svg" alt="">' },
   };
