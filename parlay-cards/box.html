@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Parlay Cards box</title>
 <!-- Shows the tuck box from box.js. tools/build-box.js makes the files from it.
      ?view=art    the flat box for a printer, printing only   ?view=lines  the same with cut and fold lines
-     ?view=home   one Letter page to make at home             ?view=3d     the finished box, front and back -->
+     ?view=home   one Letter page to make at home             ?view=3d     the finished box, front and back
+     ?view=mpc    MakePlayingCards' own sheet             ?view=mpclines  the same with cut and fold lines, to check it -->
 <link rel="stylesheet" href="./cards.css"><link rel="stylesheet" href="./box.css">
 <style>body{margin:0;background:#fff}</style></head><body>
 <script src="./letters.js"></script><script src="./cards.js"></script><script src="./box.js"></script>
@@ -11,5 +12,6 @@ const view = new URLSearchParams(location.search).get('view') || 'lines';
 const show = (html, w, h) => { document.head.insertAdjacentHTML('beforeend', `<style>@page{size:${w}in ${h}in;margin:0}</style>`); document.body.innerHTML = html; };
 if (view === '3d') document.body.innerHTML = ParlayBox.scene(ParlayBox.PRINTER);
 else if (view === 'home') show(ParlayBox.home(), 8.5, 11);
+else if (view.startsWith('mpc')) { const f = ParlayBox.mpc(view === 'mpclines'); show(`<div class="tuck">${f.html}</div>`, f.w, f.h); }
 else { const f = ParlayBox.flat(ParlayBox.PRINTER, view === 'lines' && 'printer'); show(`<div class="tuck">${f.html}</div>`, f.w, f.h); }
 </script></body></html>
