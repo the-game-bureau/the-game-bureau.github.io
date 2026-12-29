@@ -34,7 +34,7 @@ Lay your three cards side by side, so only the strip you need shows on the detai
 
 ## How to play
 
-If you're using the score sheet, write everyone's name on it before the game.
+If you're using the score card, write everyone's name on it before the game.
 
 1. Shuffle all the cards together, with the jokers. **7 or more players?** Shuffle two decks together and deal them as one.
 2. Deal out the whole deck, as evenly as you can. It's fine if some players get one more card than others.
@@ -183,7 +183,7 @@ Ignore it. The drive ended with the touchdown.
 
 ## Printing tips
 
-Everything is in one PDF for US Letter paper. The first six sheets are the 54 cards, at standard poker size (2.5 x 3.5 inches). The last two pages are the rules and the score sheet, on two sides of one sheet.
+Everything is in one PDF for US Letter paper. The first six sheets are the 54 cards, at standard poker size (2.5 x 3.5 inches). The last two pages are the rules and the score card, on two sides of one sheet.
 
 - Use card stock for the cards, so they last and nobody can see through them. Regular paper is fine for the last sheet.
 - Print on both sides and flip on the long edge, so the backs line up.

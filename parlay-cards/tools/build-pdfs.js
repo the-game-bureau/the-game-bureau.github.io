@@ -1,9 +1,9 @@
 // Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html. The PDF is sold, so that folder
 // is not committed: upload parlay-cards.pdf to the shop (see shop/README.md).
 //   parlay-cards.pdf              the one download: 54 cards, Letter, fronts and backs, then the
-//                                 box (its back stays blank) and the score sheet (15 pages, flip on long edge)
+//                                 box (its back stays blank) and the score card (15 pages, flip on long edge)
 //   parlay-cards-fronts-only.pdf  54 cards, Letter, no backs (6 pages, not linked)
-//   ../score-sheet.pdf            only the score sheet, 1 page. This one is public: commit it. The rule book links to it
+//   ../score-card.pdf            only the score card, 1 page. This one is public: commit it. The rule book links to it
 //   parlay-cards-a4.pdf           54 cards, A4, fronts and backs (12 pages, not linked)
 // Run after any change to cards.js, cards.css or print.html:
 //   node parlay-cards/tools/build-pdfs.js   (needs playwright)
@@ -18,7 +18,7 @@ const JOBS = [
   ['parlay-cards.pdf', 'what=deck&paper=letter', 15],
   ['parlay-cards-fronts-only.pdf', 'what=fronts&paper=letter', 6],
   ['parlay-cards-a4.pdf', 'what=deck&paper=a4', 12],
-  ['../score-sheet.pdf', 'what=score&paper=letter', 1],
+  ['../score-card.pdf', 'what=score&paper=letter', 1],
 ];
 
 (async () => {
