@@ -164,18 +164,21 @@
   }
   const people = () => `<ul class="people">${here().map(p => `<li class="${away.includes(p.id) && p.id !== v.me.id ? 'away' : ''}">${esc(p.name)}</li>`).join('')}</ul>`;
   /* Every button is in one bar at the bottom, always in the same place (Kevin, 2026-12-29). The big button is the next thing to do.
-     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee's controls sit on top. */
+     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee plays too, so that bar has
+     two sections: the referee's buttons, then the ones every player has (Kevin, 2026-12-29). */
+  const bottom = (boss, mine) => `<div class="dock">${v.me.host && boss ? `<section class="admin" aria-label="Referee"><h2 class="tag">REFEREE</h2>${boss}</section><section class="mine" aria-label="Player"><h2 class="tag">PLAYER</h2>${mine}</section>` : mine}</div>`;
   function dock(main, { out = false, dare = false } = {}) {
-    const live = v.phase === 'live', boss = !v.me.host ? '' : `<div class="admin">${v.phase === 'pick' ? quarters('quarter', v.quarter) + starting('low') : live ? started('low') : ''}</div>`;
-    return `<div class="dock">${boss}${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div>`;
+    const boss = v.phase === 'pick' ? quarters('quarter', v.quarter) + starting('low') : started('low') + go('openEnd', 'HOW DID IT END?', 'low');
+    return bottom(boss, `${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`);
   }
   const started = cls => `<div class="go green started ${cls}" role="img" aria-label="Drive started. Cards are locked.">${lock(false)}${T('DRIVE STARTED')}</div>`;
 
   function lobby() {
     return `<div class="play"><div class="panel"><h1 class="head h" aria-label="Get everybody in">${T('GET EVERYBODY IN')}</h1><div class="body">${invite()}</div></div>
       <div class="panel"><h2 class="head y h" aria-label="Who's here">${T("WHO'S HERE")}</h2><div class="body">${people()}
-      <div class="stepper"><span>How many drives?<br><span class="small">There are about 20 in a game.</span></span><div>${v.me.host ? '<button data-do="fewer" aria-label="Fewer drives">-</button>' : ''}<span>${v.drives}</span>${v.me.host ? '<button data-do="extra" aria-label="More drives">+</button>' : ''}</div></div></div></div>
-      ${v.me.host ? '' : `<p class="center">The referee deals when everybody's in.</p>`}<div class="dock">${v.me.host ? go('deal', 'DEAL THE CARDS', 'green') : rescue()}<div class="row">${go('share', 'SHARE', 'yellow low')}${go('room', 'ROOM', 'plain low')}</div></div></div>`;
+      <p>${v.drives} ${v.drives === 1 ? 'drive' : 'drives'}. There are about 20 in a game.</p></div></div>
+      ${v.me.host ? '' : `<p class="center">The referee deals when everybody's in.</p>`}${bottom(`<div class="stepper"><span>How many drives?</span><div><button data-do="fewer" aria-label="Fewer drives">-</button><span>${v.drives}</span><button data-do="extra" aria-label="More drives">+</button></div></div>${go('deal', 'DEAL THE CARDS', 'green low')}`,
+        `${rescue()}<div class="row">${go('share', 'SHARE', 'yellow low')}${go('room', 'ROOM', 'plain low')}</div>`)}</div>`;
   }
 
   const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
@@ -222,7 +225,7 @@
     const p = v.me.play;
     return `<div class="play"><div class="ask center"><h1 aria-label="Watch the drive">${title('WATCH THE DRIVE')}</h1><p>${v.me.host ? "When it's over, enter how it ended." : "When it's over, the referee enters how it ended."}</p>${double()}</div>
       <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'You called a time out.' : "You're in on the next drive."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
-      ${dock(rescue() + (v.me.host ? go('openEnd', 'HOW DID IT END?') : started('')))}</div>`;
+      ${dock(rescue() + (v.me.host ? '' : started('')))}</div>`;
   }
 
   // Most points wins, then most perfect parlays, then they share it.
@@ -231,7 +234,7 @@
     const r = ranked(), top = r.filter(p => p.points === r[0]?.points && p.perfect === r[0]?.perfect), names = top.map(p => p.id === v.me.id ? 'You' : esc(p.name));
     return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`}</p></div>
       <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
-      <div class="dock">${rescue()}${v.me.host ? go('more', 'PLAY ONE MORE DRIVE', 'green') : ''}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div></div>`;
+      ${bottom(go('more', 'PLAY ONE MORE DRIVE', 'green low'), `${rescue()}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`)}</div>`;
   }
 
   // ---------- pop-ups ----------
