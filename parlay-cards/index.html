@@ -115,8 +115,8 @@ p{max-width:44em}
 /* one card in each box, set out like the players' boxes in SCORING */
 .build{--i:80px;grid-template-columns:repeat(3,1fr)}
 .build .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray),0 calc(.03*var(--i)) calc(.09*var(--i)) rgba(0,0,0,.2)}
-/* the full-size PUNT card, which is only an example and isn't in the deck */
-.build .only .art img{height:calc(1.56*var(--i));margin-right:auto}
+/* the full-size PASS card, which is only an example and isn't in the deck */
+.build .only .art img{height:calc(1.72*var(--i));align-self:flex-end}
 .build .only .is{border-top:calc(.025*var(--i)) solid var(--b);height:calc(.66*var(--i));display:flex;align-items:center;justify-content:center;gap:calc(.08*var(--i));font-size:calc(.24*var(--i))}
 .build .only .is svg:last-child{width:calc(.43*var(--i));height:calc(.2*var(--i));fill:var(--ink)}
 .show{width:calc(2.5*var(--i));height:calc(3.5*var(--i))}
@@ -211,9 +211,9 @@ footer .home{max-width:none;margin:28px 0 0;padding-top:14px;border-top:1px soli
     <li class="wide"><h3>BUILD YOUR PARLAY</h3><div>
       <p class="lead">Play 1, 2, or 3 cards before the drive begins.</p>
       <ol class="build">
-        <li><h4>HOW DOES IT END?</h4><div class="show" data-card="to" role="img" aria-label="A Turn Over card"></div>
+        <li><h4>HOW DOES IT END?</h4><div class="show" data-card="td" role="img" aria-label="A Touchdown card"></div>
           <div class="why">Lay down a <span class="rp"></span>&nbsp;point Result card.</div></li>
-        <li><h4>HOW EXACTLY?</h4><div class="show" data-card="punt" role="img" aria-label="An orange Punt card: plus 2 points, clock is"></div>
+        <li><h4>HOW EXACTLY?</h4><div class="show" data-card="pass" role="img" aria-label="A green Pass card: plus 2 points, jersey is"></div>
           <div class="why">Add a <span class="dp"></span>&nbsp;point Detail card.</div></li>
         <li><h4>ODD OR EVEN?</h4><div class="show" data-card="odd" role="img" aria-label="An Odd card"></div>
           <div class="why">Add a <span class="np"></span>&nbsp;point Number card.</div></li>
@@ -300,7 +300,7 @@ footer .home{max-width:none;margin:28px 0 0;padding-top:14px;border-top:1px soli
   <p class="home"><a href="/">thegamebureau.com</a></p></div></footer>
 
 <script src="./letters.js?v=a7e33b59"></script>
-<script src="./cards.js?v=d821dcc8"></script>
+<script src="./cards.js?v=2897cbb6"></script>
 <script>
 const { RESULT, DETAIL, NUMBER } = ParlayCards;
 for (const [c, n] of [['.rp', RESULT], ['.dp', DETAIL], ['.np', NUMBER]]) document.querySelectorAll(c).forEach(e => { e.textContent = n; });
@@ -310,10 +310,10 @@ document.querySelectorAll('.steps h3, .call h3, .mid, .guide summary').forEach(h
   const words = h.textContent, art = h.dataset.art;
   h.innerHTML = `<span class="say" aria-hidden="true">${words.split(' ').map(ParlayCards.short).join('')}</span><span class="read">${words}</span>${art ? `<span class="art" aria-hidden="true">${ParlayCards.RESULTS[art].art}</span>` : ''}`;
 });
-// The PUNT card is a made-up one, only for this example: the real Detail cards hold three details each.
-const punt = `<div class="card f1 c-to only"><div class="face"><div class="top h">${ParlayCards.short('PUNT')}<span class="pts">${ParlayCards.short('+' + DETAIL)}<small>${ParlayCards.short('POINTS')}</small></span></div>
-  <div class="art"><img src="./images/card-punt.svg" alt=""></div><div class="is h">${ParlayCards.short('CLOCK IS')}<svg viewBox="0 0 30 14"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg></div></div></div>`;
-const EXAMPLES = { joker: ParlayCards.front({ part: 0 }), to: ParlayCards.front({ part: 1, v: 'to' }), punt, odd: ParlayCards.front({ part: 3, v: 'odd' }) };
+// The PASS card is a made-up one, only for this example: the real Detail cards hold three details each.
+const pass = `<div class="card f1 c-td only"><div class="face"><div class="top h">${ParlayCards.short('PASS')}<span class="pts">${ParlayCards.short('+' + DETAIL)}<small>${ParlayCards.short('POINTS')}</small></span></div>
+  <div class="art"><img src="./images/card-pass.svg" alt=""></div><div class="is h">${ParlayCards.short('JERSEY IS')}<svg viewBox="0 0 30 14"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg></div></div></div>`;
+const EXAMPLES = { joker: ParlayCards.front({ part: 0 }), td: ParlayCards.front({ part: 1, v: 'td' }), pass, odd: ParlayCards.front({ part: 3, v: 'odd' }) };
 document.querySelectorAll('[data-card]').forEach(e => { e.innerHTML = EXAMPLES[e.dataset.card]; });
 
 // The score bubbles, drawn like the ones on the score sheet in print.html: they grow with the points, and the top score has a ring in the
