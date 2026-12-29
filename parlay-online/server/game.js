@@ -35,7 +35,7 @@ const isHost = (room, p) => active(room)[0] === p;
 const say = (room, words) => { room.log.push(words); if (room.log.length > 30) room.log.shift(); };
 
 export function newRoom(code, drives) {
-  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], history: [], log: [] };
+  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, history: [], log: [] };
 }
 function cleanDrives(n) {
   n = Number(n);
@@ -91,7 +91,7 @@ const actions = {
   },
 
   // Lay down 0 to 3 cards, face up: everybody sees them right away (Kevin, 2026-12-28).
-  lay(room, p, { drive, result, call, detail, number }) {
+  lay(room, p, { drive, result, call, detail, number, dare }) {
     picking(room, drive);
     if (p.play) no('Your cards are already down.');
     if (p.drawn != null) no('Discard a card first.');
@@ -100,9 +100,11 @@ const actions = {
     if (cards.length && (result == null || !isResult(result))) no('Start with a Result card.');
     if (detail != null && face(detail).part !== 2) no('The second card has to be a Detail card.');
     if (number != null && (detail == null || face(number).part !== 3)) no('A Number card goes on a Detail card.');
+    if (dare === true && cards.length < 3) no('You need all three cards to go for it.');
+    if (dare === true && dared(room, p, halfOf(quarterNow(room)))) no('You already went for it this half.');
     let g = null;
     if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your joker: Touchdown, Field Goal or Turn Over.');
-    p.play = { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null };
+    p.play = { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null, dare: dare === true };
     startIfReady(room);
   },
   takeBack(room, p, { drive }) {
@@ -131,6 +133,16 @@ const actions = {
     toss(room, p, card);
   },
 
+  // Anyone can say which quarter it is. 4 also means overtime. It counts for the drive that's about to start.
+  quarter(room, p, { drive, quarter }) {
+    picking(room, drive);
+    quarter = cleanQuarter(quarter);
+    if (quarter === quarterNow(room)) return;
+    for (const q of active(room)) if (q.play?.dare && dared(room, q, halfOf(quarter))) no(`${q.name} already went for it in that half.`);
+    room.quarter = quarter;
+    say(room, `${p.name} set the game to ${quarter === 4 ? 'the fourth quarter. Points count double!' : `quarter ${quarter}.`}`);
+  },
+
   // Anyone can start the drive when it kicks off. Whoever hasn't laid cards down sits out.
   kickoff(room, p, { drive }) { picking(room, drive); start(room); },
 
@@ -141,7 +153,7 @@ const actions = {
       const plays = { ...room.gone };
       for (const q of active(room)) if (q.play) plays[q.id] = record(q);
       delete room.gone;
-      room.history.push({ n: room.drive, end: result, by: p.name, plays });
+      room.history.push({ n: room.drive, quarter: quarterNow(room), end: result, by: p.name, plays });
       huddle(room);
       if (room.drive >= room.drives) room.phase = 'over'; else { room.drive++; room.phase = 'pick'; }
       return;
@@ -151,9 +163,14 @@ const actions = {
     if (old.end.g === result.g && old.end.how === result.how && old.end.digit === result.digit) return;
     no(`${old.by} already entered drive ${drive}. To change it, open the score card and tap that drive.`);
   },
-  fix(room, p, { drive, g, how, digit }) {
+  fix(room, p, { drive, g, how, digit, quarter }) {
     const old = room.history.find(d => d.n === drive) || no("That drive isn't over yet.");
-    old.end = cleanEnd(g, how, digit); old.by = p.name;
+    const end = cleanEnd(g, how, digit);
+    if (quarter != null && cleanQuarter(quarter) !== (old.quarter ?? 1)) {
+      for (const q of room.players) if (old.plays[q.id]?.dare && (dared(room, q, halfOf(quarter), old) || (q.play?.dare && halfOf(quarterNow(room)) === halfOf(quarter)))) no(`${q.name} already went for it in that half.`);
+      old.quarter = quarter;
+    }
+    old.end = end; old.by = p.name;
     say(room, `${p.name} fixed drive ${drive}.`);
   },
   // An extra drive, when the football game goes longer than planned.
@@ -194,7 +211,13 @@ function cleanEnd(g, how, digit) {
   if (!Number.isInteger(digit) || digit < 0 || digit > 9) no('Pick the last digit.');
   return { g, how, digit };
 }
-const record = p => ({ g: p.play.g, joker: p.play.joker, how: p.play.how, number: p.play.number });
+const record = p => ({ g: p.play.g, joker: p.play.joker, how: p.play.how, number: p.play.number, dare: !!p.play.dare });
+
+// Quarters. Rooms from before 2026-12-29 don't have one, so they count as the first.
+const quarterNow = room => room.quarter ?? 1, halfOf = quarter => quarter > 2 ? 2 : 1;
+const cleanQuarter = n => [1, 2, 3, 4].includes(n) ? n : no('Pick a quarter.');
+// Has this player gone for it in this half, in a drive that's over? "Go for it!" is once each half.
+const dared = (room, p, half, except) => room.history.some(d => d !== except && halfOf(d.quarter ?? 1) === half && d.plays[p.id]?.dare);
 
 /* What a player has to do before building a parlay: toss (just drew, so discard one), draw (no Result card), none (no Result card, and
    none left in the deck or the discards, so all they can do is sit out), or null (nothing). Kevin is still thinking about "none". */
@@ -210,7 +233,7 @@ function start(room) {
   for (const p of active(room)) {
     // Caught halfway through a draw: the new card goes, unless it's the Result card they were after.
     if (p.drawn != null) toss(room, p, isResult(p.drawn) ? p.hand.find(c => !isResult(c)) : p.drawn);
-    p.play ??= { cards: [], g: null, joker: false, how: null, number: null };
+    p.play ??= { cards: [], g: null, joker: false, how: null, number: null, dare: false };
   }
   room.phase = 'live';
 }
@@ -232,10 +255,17 @@ export function score(play, end) {
   if (play.number == null || (play.number !== 'any' && play.number !== (end.digit % 2 ? 'odd' : 'even'))) return POINTS[0] + POINTS[1];
   return POINTS[0] + POINTS[1] + POINTS[2];
 }
+/* What a drive is worth to a player (Kevin, 2026-12-29). "Go for it!" is double or nothing: with all three cards down, a perfect parlay is 12 and anything else is 0.
+   Drives that start in the fourth quarter or overtime count double, on top of that. */
+export function worth(play, d) {
+  let n = score(play, d.end);
+  if (play?.dare) n = n === 6 ? 12 : 0;
+  return d.quarter === 4 ? n * 2 : n;
+}
 export function totals(room) {
   return Object.fromEntries(room.players.map(p => {
-    const got = room.history.map(d => score(d.plays[p.id], d.end));
-    return [p.id, { points: got.reduce((a, b) => a + b, 0), perfect: got.filter(n => n === 6).length }];
+    const got = room.history.map(d => worth(d.plays[p.id], d)), perfect = room.history.filter(d => score(d.plays[p.id], d.end) === 6).length;
+    return [p.id, { points: got.reduce((a, b) => a + b, 0), perfect }];
   }));
 }
 
@@ -249,11 +279,11 @@ export function view(room, pid) {
   const me = find(room, pid), sum = totals(room);
   const show = id => ({ id, ...face(id) });
   return {
-    code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks,
-    me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn },
+    code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks, quarter: quarterNow(room),
+    me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn, canDare: !dared(room, me, halfOf(quarterNow(room))) },
     players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
       hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
-    history: room.history.map(d => ({ ...d, points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, score(play, d.end)])) })),
+    history: room.history.map(d => ({ ...d, quarter: d.quarter ?? 1, points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d)])) })),
     log: room.log.slice(-6),
   };
 }
