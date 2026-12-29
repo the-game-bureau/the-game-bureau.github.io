@@ -68,15 +68,43 @@ section{padding:52px 0}
 .looks img[src*="other"]{padding-bottom:0;object-position:bottom}
 .rows .looks p{margin:0;line-height:1.4}
 .pic .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray)}
+/* REFERENCE folds up on phones only (see the script in index.html), so on wider screens its titles are plain headings */
+.tabs{display:none}
+.fold summary{display:block;list-style:none;pointer-events:none}.fold summary::-webkit-details-marker{display:none}
 @media(max-width:700px){
-  .guide{--i:34px}
-  .guide h2{font-size:46px}.guide h3{margin-top:40px;font-size:31px}
-  .rows>li,.rows>li:has(>.pic){grid-template-columns:38px minmax(0,1fr);gap:0 13px}
-  .rows i,.rows .n::before{width:38px;height:38px;font-size:24px;line-height:38px}
-  .rows p{font-size:16px;line-height:1.45}.rows>li{padding-top:16px}.rows>li+li{margin-top:16px;padding-top:34px}
-  .rows h4{font-size:26px;margin-top:3px}
-  .pic{grid-column:2}.build>li{grid-template-columns:minmax(0,1fr)}.build .pic{grid-column:1}
-  .tally{grid-template-columns:1fr 1fr;gap:14px 12px}.tally .pic{--i:calc((100cqw - 12px)/2/5.85)}.rows .tally p{gap:6px;font-size:15px;line-height:1.15}.rows .tally b{width:min-content}.rows .tally i{width:28px;height:28px;font-size:18px;line-height:28px}.rows .tally [data-points="3"]{line-height:20px}
+  .guide{--i:min(48px,(100cqw - 72px)/5.8333);container-type:inline-size;padding-top:0}
+  .guide h2{font-size:50px}.guide h3{margin-top:44px;font-size:40px;scroll-margin-top:52px}
+  .tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:26px;background:var(--ink)}
+  .tabs a{padding:13px 0 9px;border-bottom:4px solid transparent;color:#fff;font:400 20px/1.1 "Head",Impact,sans-serif;letter-spacing:.04em;text-align:center;text-decoration:none}
+  .tabs a[aria-current]{border-color:var(--yellow);color:var(--yellow)}.tabs a:focus-visible{outline-offset:-4px;box-shadow:none}
+  .jump{display:none}
+  .rows>li[id]{scroll-margin-top:44px}
+  /* the tile sits beside the large line, and everything under it is as wide as the page */
+  .rows>li,.rows>li:has(>.pic){display:block;padding-top:18px}
+  .rows>li+li,.rows>li+li:has(>.pic){margin-top:24px;padding-top:36px}
+  .rows>li>i,.rows .n::before{float:left;margin:1px 13px 0 0;width:44px;height:44px;font-size:28px;line-height:44px}
+  .rows h4{display:flow-root;min-height:46px;margin:0 0 10px;font-size:29px;line-height:1.12}
+  .rows p{clear:left;margin-bottom:10px;line-height:1.5}
+  .rows h5{margin-bottom:6px;font-size:26px}
+  /* every picture is in the middle of a pale green panel */
+  .rows>li>.pic,.build .pic{isolation:isolate;margin:34px auto 0}.rows>li:has(>.pic){padding-bottom:18px}
+  .rows>li>.pic::before,.build .pic::before{content:"";position:absolute;z-index:-1;inset:-18px calc((var(--pic) - 100cqw + 40px)/2);border-radius:12px;background:#E3F3E9}
+  .pic[data-pic="table"]{--i:calc(var(--pic)/8.1)}
+  /* the picture comes first, then what it shows */
+  .build>li{display:flex;flex-direction:column;align-items:stretch;padding:0}.build>li+li{margin-top:12px}
+  .build .pic{order:-1;margin:30px auto 32px}.build>li:first-child .pic{margin-top:26px}
+  .tally{grid-template-columns:1fr 1fr;gap:18px 14px;margin:14px 0 16px}.tally .pic{--i:calc((100cqw - 14px)/2/5.85)}
+  .rows .tally p{gap:9px;font-size:16px;line-height:1.15}.rows .tally b{width:min-content}.rows .tally i{width:38px;height:38px;font-size:24px;line-height:38px}.rows .tally [data-points="3"]{line-height:30px}
+  /* REFERENCE: tap a title to open it. The tile is on top of the title's left end */
+  .guide .rows.fold>li{position:relative;margin:0;padding:0;background:none;border-bottom:1.5px solid var(--ink)}
+  .rows.fold{margin-top:14px;border-top:1.5px solid var(--ink)}
+  .rows.fold>li>i{position:absolute;top:13px;left:0;margin:0;pointer-events:none}
+  .fold summary{display:flex;align-items:center;min-height:70px;padding:10px 34px 10px 57px;position:relative;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .fold summary h4{min-height:0;margin:0;font-size:24px}
+  .fold summary::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;border:solid var(--ink);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}
+  .fold [open] summary::after{transform:translateY(-20%) rotate(225deg)}
+  .fold summary:focus-visible{outline:3px solid var(--green);outline-offset:-3px}
+  .fold [open]{padding-bottom:12px}
   .looks{grid-template-columns:minmax(0,1fr)}
 }
 footer{background:var(--green);color:var(--ink);padding:32px 0 18px;font-size:16px}

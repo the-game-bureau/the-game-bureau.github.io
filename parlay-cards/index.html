@@ -24,7 +24,7 @@
 <link rel="preload" href="./fonts/SairaCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="./fonts/Inter-Latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./cards.css?v=0aece1ca">
-<link rel="stylesheet" href="./page.css?v=627d47c9">
+<link rel="stylesheet" href="./page.css?v=9ab43367">
 <style>
 /* four buttons in a row, as wide as the words above them, --bw. On phones they are two rows of two, so their words stay easy to read */
 .btns{--bw:var(--w);--gap:calc(var(--bw)*.03);display:flex;gap:var(--gap);margin-top:28px}
@@ -64,7 +64,17 @@
   .hero{--w:min(500px,var(--full));grid-template-columns:minmax(0,1fr);justify-items:center;gap:22px;padding-top:30px;padding-bottom:36px;text-align:center}.hero p{margin-inline:auto;font-size:18px}.hero .tag{margin:0 auto 8px;font-size:29px}.hero .small{font-size:15px}
   .btns{justify-content:center;margin-top:22px}.hand{--i:min(76px,var(--full)/7.1)}
 }
-@media(max-width:560px){.field{background:#0E7A1B url(./images/turf-photo-phone.webp) 0 0/cover}.btns{--bw:min(300px,var(--w));--gap:12px;flex-wrap:wrap}.btns .btn{--h:calc((var(--bw) - var(--gap))/2.8)}}
+@media(max-width:560px){.field{background:#0E7A1B url(./images/turf-photo-phone.webp) 0 0/cover}.btns{--bw:min(300px,var(--w));--gap:12px;flex-wrap:wrap}.btns .btn{--h:calc((var(--bw) - var(--gap))/2.8)}
+  /* phones: the name is two big lines with the logo still on its left. The hand comes up from the bottom of the turf, and the small print is on white below it */
+  .hero{gap:0;padding-top:26px;padding-bottom:0}
+  .hero h1{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:.04em .17em;font-size:calc(min(var(--full),420px)/5.9)}
+  .hero h1 img{grid-row:1/3;height:.92em}
+  .words{display:contents}
+  .hero .tag{margin:18px auto 6px;font-size:clamp(25px,7.6cqw,31px);line-height:1.1}
+  .btns{margin-top:18px;width:var(--w)}
+  .hand{--i:min(76px,var(--full)/6.5);order:1;margin:26px 0 calc(-1.25*var(--i))}
+  .hero .small{position:relative;order:2;justify-self:stretch;max-width:none;margin:0 -20px;padding:24px 20px 28px;background:#fff;color:var(--soft,#3B4046);font-size:16px;font-weight:400;line-height:1.45;text-align:left;text-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -89,13 +99,16 @@
 <!-- Earlier versions: the longer one in 14 steps is in commit dae3a70, plain text is in commit 96f0157, and the one with boxes, a TV and Ann, Bob, Cal and Dee is in d7d58f1. -->
 <!-- #play is the old address of this section, kept for old links -->
 <span id="play"></span>
-<section class="guide" id="rulebook"><div class="wrap">
+<section class="guide" id="rulebook">
+<!-- phones only: stays at the top of the screen, for looking something up during the game -->
+<nav class="tabs" aria-label="Rule book"><a href="#rulebook">RULES</a><a href="#scoring">SCORING</a><a href="#reference">REFERENCE</a></nav>
+<div class="wrap">
   <h2>RULE BOOK</h2>
   <ul class="rows">
     <li class="q"><i><img src="./images/logo-overlap.svg?v=2" alt=""></i><div><h4>A parlay is a string of predictions.</h4>
       <p>The more you add, the more you can score, but one wrong guess stops the scoring. If we have to define American football for you, this may not be the game for you.</p>
       <p>Here, you predict how each drive will end. A drive is one team's turn with the ball.</p>
-      <p>Already playing? Jump to <a href="#scoring">scoring</a> or <a href="#reference">reference</a>.</p></div></li>
+      <p class="jump">Already playing? Jump to <a href="#scoring">scoring</a> or <a href="#reference">reference</a>.</p></div></li>
     <li class="n"><div><h4>Deal six cards each. Mutually decide how many drives you'll play.</h4>
       <p>There are about 20 drives per game, sometimes more. Keep your cards to yourself until you play them. The other cards are the deck, face down.</p>
       <p>7 or more players? Shuffle two decks together first.</p></div>
@@ -133,7 +146,7 @@
         <li><div class="pic" data-pic="s3" role="img" aria-label="Touchdown, Run, Odd. All three cards score."></div><p><i data-points="3"></i><b>Correct Number</b></p></li>
       </ul>
       <div class="after"><p>Everybody who's right scores. Sat out? You score 0. Write it on any piece of paper, or <a href="./score-card.pdf?v=d28af2d3">print our score card</a>.</p></div></li>
-    <li class="n"><div><h4>Huddle! Discard the cards you played and draw back up to six.</h4>
+    <li id="huddle" class="n"><div><h4>Huddle! Discard the cards you played and draw back up to six.</h4>
       <p>Right or wrong, they go in the discard pile. Keep the rest of your hand. Deck gone? Shuffle the discard pile, and that's your new deck.</p>
       <p>Next drive? <a href="#build">Go back to step 2</a>.</p></div>
       <div class="pic" data-pic="piles" role="img" aria-label="The deck, face down, and the discard pile, face up"></div></li>
@@ -143,36 +156,36 @@
   </ul>
 
   <h3 id="reference">REFERENCE</h3>
-  <ul class="rows">
-    <li class="td"><i>TD</i><div><h4>Touchdown: the offense gets in.</h4>
+  <ul class="rows fold">
+    <li class="td"><i>TD</i><details open><summary><h4>Touchdown: the offense gets in.</h4></summary>
       <ul class="looks">
         <li><img src="./images/card-pass-narrow.svg?v=5" alt="" loading="lazy"><p><b>Pass:</b> somebody caught it.</p></li>
         <li><img src="./images/card-run-narrow.svg?v=5" alt="" loading="lazy"><p><b>Run:</b> any other way in.</p></li>
       </ul>
-      <p><b>Number:</b> the scorer's jersey. On a pass, that's the receiver.</p></div></li>
-    <li class="fg"><i>FG</i><div><h4>Field Goal: the offense kicks for three.</h4>
+      <p><b>Number:</b> the scorer's jersey. On a pass, that's the receiver.</p></details></li>
+    <li class="fg"><i>FG</i><details open><summary><h4>Field Goal: the offense kicks for three.</h4></summary>
       <ul class="looks">
         <li><img src="./images/card-good-narrow.svg?v=5" alt="" loading="lazy"><p><b>Good:</b> it counts.</p></li>
         <li><img src="./images/card-miss-narrow.svg?v=5" alt="" loading="lazy"><p><b>Miss:</b> wide, short or blocked, even if somebody picks it up and scores.</p></li>
       </ul>
-      <p><b>Number:</b> the official length of the kick in yards, good or missed.</p></div></li>
-    <li class="to"><i>TO</i><div><h4>Turn Over: the drive ends any other way.</h4>
+      <p><b>Number:</b> the official length of the kick in yards, good or missed.</p></details></li>
+    <li class="to"><i>TO</i><details open><summary><h4>Turn Over: the drive ends any other way.</h4></summary>
       <ul class="looks">
         <li><img src="./images/card-punt-narrow.svg?v=5" alt="" loading="lazy"><p><b>Punt:</b> the offense kicks it away, even if it's blocked or returned for a touchdown.</p></li>
         <li><img src="./images/card-other-narrow.svg?v=5" alt="" loading="lazy"><p><b>Other:</b> interception, lost fumble, fourth-down stop, safety, or the half or game ends, even if the defense scores.</p></li>
       </ul>
-      <p><b>Number:</b> the game clock when the last play is over.</p></div></li>
-    <li class="q"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3c5-2 9 2 15 0-1 4-1 7 0 11-6 2-10-2-13 0z" fill="var(--yellow)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 3l3.5 18.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></i><div><h4>Kickoffs, fumbles, fakes and flags</h4>
+      <p><b>Number:</b> the game clock when the last play is over.</p></details></li>
+    <li class="q"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3c5-2 9 2 15 0-1 4-1 7 0 11-6 2-10-2-13 0z" fill="var(--yellow)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 3l3.5 18.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></i><details open><summary><h4>Kickoffs, fumbles, fakes and flags</h4></summary>
       <p><b>Kickoff returned for a touchdown?</b> That's a whole drive: Touchdown, Run and the returner's jersey.</p>
       <p><b>Kicking team recovers the kickoff?</b> That's a whole drive too: Turn Over, Other and the game clock. Then a new drive starts, so play new cards.</p>
       <p><b>The offense gets the ball right back?</b> Same drive, keep going. Think of a punt the other team drops, or an interception that's fumbled back.</p>
       <p><b>End of the first or third quarter?</b> Same drive, keep going.</p>
       <p><b>Fake punt or field goal?</b> A touchdown counts as Touchdown. A first down keeps the drive going. If it fails, it's Turn Over and Other.</p>
       <p><b>Penalty or replay?</b> Go with the final ruling. <b>Extra point?</b> Ignore it, even if it's blocked and run back.</p>
-      <p><b>Overtime?</b> Those drives count like any others.</p></div></li>
-    <li class="q"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.6"/><path d="M1 20c0-9 14-9 14 0z"/><circle cx="17" cy="7" r="3"/><path d="M16.5 20c0-3-.8-5.2-2.300-6.800 3.5-2.2 8.800-.4 8.800 6.800z"/></svg></i><div><h4>Players and cards</h4>
+      <p><b>Overtime?</b> Those drives count like any others.</p></details></li>
+    <li class="q"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.6"/><path d="M1 20c0-9 14-9 14 0z"/><circle cx="17" cy="7" r="3"/><path d="M16.5 20c0-3-.8-5.2-2.300-6.800 3.5-2.2 8.800-.4 8.800 6.800z"/></svg></i><details open><summary><h4>Players and cards</h4></summary>
       <p><b>7 or more players?</b> Shuffle two decks together. <b>9 or more?</b> Use two score cards, too. <b>Playing alone?</b> Try to beat your best score.</p>
-      <p><b>In the deck:</b> 54 cards. 5 of each Result, 3 jokers, 9 of each Detail, 8 Odds, 8 Evens and 2 Anys.</p></div></li>
+      <p><b>In the deck:</b> 54 cards. 5 of each Result, 3 jokers, 9 of each Detail, 8 Odds, 8 Evens and 2 Anys.</p></details></li>
   </ul>
 </div></section>
 </main>
@@ -215,6 +228,22 @@ document.querySelectorAll('[data-points]').forEach(e => { e.textContent = SCORES
 // The hand in the hero: six cards, like every player holds. Screen readers get one description of it, not every word on the cards.
 document.querySelector('.hand').innerHTML = `<div aria-hidden="true">${HAND
   .map(([part, v], n) => ParlayCards.front({ part, v }).replace('<div ', `<div style="--t:${2 * n - 5}" `)).join('')}</div>`;
+
+// Phones: REFERENCE is a list of titles to tap open, and the tab for the part on the screen is marked. Wider screens show everything.
+const phone = matchMedia('(max-width:700px)');
+const folds = [...document.querySelectorAll('.fold details')];
+const fold = () => folds.forEach(d => { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; });
+fold();
+phone.addEventListener('change', fold);
+const tabs = [...document.querySelectorAll('.tabs a')];
+const mark = () => {
+  if (!phone.matches) return;
+  const past = id => document.querySelector(id).getBoundingClientRect().top < 120;
+  const now = past('#reference') ? 2 : past('#scoring') && !past('#huddle') ? 1 : 0;
+  tabs.forEach((a, n) => { if (n === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+};
+addEventListener('scroll', mark, { passive: true });
+mark();
 
 let soon;
 document.getElementById('buy').addEventListener('click', () => {
