@@ -31,15 +31,15 @@ export function shuffle(cards) {
 const active = room => room.players.filter(p => !p.left);
 const laid = p => p.play ? p.play.cards : [];
 const find = (room, pid) => room.players.find(p => p.id === pid && !p.left) || no("You're not in this room.");
-/* The admin is whoever created the room (Kevin, 2026-12-29). Only they start drives and enter results. If they leave, the player who has been
+/* The referee is whoever created the room (Kevin, 2026-12-29). Only they start drives and enter results. If they leave, the player who has been
    there longest is next. They can hand it over, and if their phone drops off, anybody can take over. */
 export const adminOf = room => active(room).find(p => p.id === room.admin) ?? active(room)[0];
 const isHost = (room, p) => adminOf(room) === p;
-const adminOnly = (room, p, what) => isHost(room, p) || no(`Only the admin can ${what}. That's ${adminOf(room).name}.`);
+const adminOnly = (room, p, what) => isHost(room, p) || no(`Only the referee can ${what}. That's ${adminOf(room).name}.`);
 const say = (room, words) => { room.log.push(words); if (room.log.length > 30) room.log.shift(); };
 
 export function newRoom(code, drives) {
-  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, doubles: false, history: [], log: [] };
+  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, doubles: true, history: [], log: [] };
 }
 function cleanDrives(n) {
   n = Number(n);
@@ -82,21 +82,15 @@ function leave(room, p) {
 
 const actions = {
   drives(room, p, { drives }) {
-    if (!isHost(room, p)) no('Only the admin can change that.');
+    if (!isHost(room, p)) no('Only the referee can change that.');
     if (room.phase !== 'lobby') no('The game has already started.');
     room.drives = cleanDrives(drives);
   },
-  // Fourth quarter doubles are optional (Kevin, 2026-12-29). The starter picks before the deal, and then it stays that way.
-  doubles(room, p, { on }) {
-    if (!isHost(room, p)) no('Only the admin can change that.');
-    if (room.phase !== 'lobby') no('The game has already started.');
-    room.doubles = on === true;
-  },
   deal(room, p) {
-    if (!isHost(room, p)) no('Only the admin can deal.');
+    if (!isHost(room, p)) no('Only the referee can deal.');
     if (room.phase !== 'lobby') return;
     for (const q of active(room)) draw(room, q);
-    room.doubles = doublesOn(room);
+    room.doubles = true;
     room.phase = 'pick';
     say(room, 'The cards are dealt.');
   },
@@ -112,7 +106,7 @@ const actions = {
     if (detail != null && face(detail).part !== 2) no('The second card has to be a Detail card.');
     if (number != null && (detail == null || face(number).part !== 3)) no('A Number card goes on a Detail card.');
     if (dare === true && cards.length < 3) no('You need all three cards to go for it.');
-    if (dare === true && dared(room, p, partOf(quarterNow(room)))) no(`You already went for it in ${['', 'this half', 'this half', 'overtime'][partOf(quarterNow(room))]}.`);
+    if (dare === true && dared(room, p, partOf(quarterNow(room)))) no(`You already went for it ${quarterNow(room) === 5 ? 'in overtime' : 'this quarter'}.`);
     let g = null;
     if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your wildcard: Touchdown, Field Goal or Turn Over.');
     p.play = { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null, dare: dare === true };
@@ -145,21 +139,21 @@ const actions = {
     toss(room, p, card);
   },
 
-  // The admin says which part of the game it is. It counts for the drive that's about to start.
+  // The referee says which quarter it is. It counts for the drive that's about to start.
   quarter(room, p, { drive, quarter }) {
     adminOnly(room, p, 'set the time');
     picking(room, drive);
     quarter = cleanQuarter(quarter);
     if (quarter === quarterNow(room)) return;
-    for (const q of active(room)) if (q.play?.dare && dared(room, q, partOf(quarter))) no(`${q.name} already went for it in that part of the game.`);
+    for (const q of active(room)) if (q.play?.dare && dared(room, q, partOf(quarter))) no(`${q.name} already went for it in that quarter.`);
     room.quarter = quarter;
-    say(room, `${p.name} set the game to ${quarter === 5 ? 'overtime' : quarter === 4 ? 'the fourth quarter' : partOf(quarter) === 2 ? 'the second half' : 'the first half'}.${doublesOn(room) && quarter > 3 ? ' Points count double!' : ''}`);
+    say(room, `${p.name} set the game to ${['the first quarter', 'the second quarter', 'the third quarter', 'the fourth quarter', 'overtime'][quarter - 1]}.${doublesOn(room) && quarter > 3 ? ' Points count double!' : ''}`);
   },
 
-  // The admin starts the drive, and that locks everybody's cards. Whoever hasn't laid cards down sits out.
+  // The referee starts the drive, and that locks everybody's cards. Whoever hasn't laid cards down sits out.
   kickoff(room, p, { drive }) { adminOnly(room, p, 'start the drive'); picking(room, drive); start(room); },
 
-  // How the drive ended. The admin enters it, and can fix any drive later.
+  // How the drive ended. The referee enters it, and can fix any drive later.
   end(room, p, { drive, g, how, digit }) {
     adminOnly(room, p, 'enter how a drive ended');
     const result = cleanEnd(g, how, digit);
@@ -181,8 +175,8 @@ const actions = {
     adminOnly(room, p, 'fix a drive');
     const old = room.history.find(d => d.n === drive) || no("That drive isn't over yet.");
     const end = cleanEnd(g, how, digit);
-    if (quarter != null && cleanQuarter(quarter) !== (old.quarter ?? 1)) {
-      for (const q of room.players) if (old.plays[q.id]?.dare && (dared(room, q, partOf(quarter), old) || (q.play?.dare && partOf(quarterNow(room)) === partOf(quarter)))) no(`${q.name} already went for it in that part of the game.`);
+    if (quarter != null && cleanQuarter(quarter) !== partOf(old.quarter)) {
+      for (const q of room.players) if (old.plays[q.id]?.dare && (dared(room, q, partOf(quarter), old) || (q.play?.dare && partOf(quarterNow(room)) === partOf(quarter)))) no(`${q.name} already went for it in that quarter.`);
       old.quarter = quarter;
     }
     old.end = end; old.by = p.name;
@@ -197,7 +191,7 @@ const actions = {
     say(room, 'One more drive!');
   },
   finish(room, p) {
-    if (!isHost(room, p)) no('Only the admin can end the game.');
+    if (!isHost(room, p)) no('Only the referee can end the game.');
     if (room.phase === 'lobby') no("The game hasn't started.");
     room.phase = 'over';
     say(room, `${p.name} ended the game.`);
@@ -206,18 +200,18 @@ const actions = {
     adminOnly(room, p, 'do that');
     const q = find(room, who);
     room.admin = q.id;
-    say(room, `${q.name} is the admin now.`);
+    say(room, `${q.name} is the referee now.`);
   },
   // The away list comes from api.js, never from a phone.
   takeOver(room, p, { away = [] }) {
     if (isHost(room, p)) return;
     if (!away.includes(adminOf(room).id)) no(`${adminOf(room).name} is still here.`);
     room.admin = p.id;
-    say(room, `${p.name} is the admin now.`);
+    say(room, `${p.name} is the referee now.`);
   },
   leave(room, p) { leave(room, p); },
   remove(room, p, { who }) {
-    if (!isHost(room, p)) no('Only the admin can do that.');
+    if (!isHost(room, p)) no('Only the referee can do that.');
     const q = find(room, who);
     if (q === p) no('Use LEAVE to go yourself.');
     leave(room, q);
@@ -242,13 +236,14 @@ function cleanEnd(g, how, digit) {
 }
 const record = p => ({ g: p.play.g, joker: p.play.joker, how: p.play.how, number: p.play.number, dare: !!p.play.dare });
 
-// Quarters, and 5 is overtime. "Go for it!" is once in each part: first half, second half, overtime (Kevin, 2026-12-29). Rooms from before 2026-12-29 don't have one, so they count as the first.
-const quarterNow = room => room.quarter ?? 1, partOf = quarter => quarter > 4 ? 3 : quarter > 2 ? 2 : 1;
-// Games dealt before doubles were optional keep the doubles they started with.
-const doublesOn = room => room.doubles ?? room.phase !== 'lobby';
-const cleanQuarter = n => [1, 2, 3, 4, 5].includes(n) ? n : no('Pick a part of the game.');
-// Has this player gone for it in this part of the game, in a drive that's over?
-const dared = (room, p, part, except) => room.history.some(d => d !== except && partOf(d.quarter ?? 1) === part && d.plays[p.id]?.dare);
+// Four quarters, and 5 is overtime. "Go for it!" is once in each, so five at most for each player (Kevin, 2026-12-29).
+// Rooms from before that can have no quarter, which counts as the first.
+const partOf = quarter => quarter ?? 1, quarterNow = room => partOf(room.quarter);
+// The fourth quarter and overtime count double in every game. Games dealt while that was optional keep what they started with.
+const doublesOn = room => room.phase === 'lobby' || room.doubles !== false;
+const cleanQuarter = n => [1, 2, 3, 4, 5].includes(n) ? n : no('Pick a quarter.');
+// Has this player gone for it in this quarter, in a drive that's over?
+const dared = (room, p, part, except) => room.history.some(d => d !== except && partOf(d.quarter) === part && d.plays[p.id]?.dare);
 
 /* What a player has to do before building a parlay: toss (just drew, so discard one), draw (no Result card), none (no Result card, and
    none left in the deck or the discards, so all they can do is take a time out), or null (nothing). Kevin is still thinking about "none". */
@@ -288,7 +283,7 @@ export function score(play, end) {
   return POINTS[0] + POINTS[1] + POINTS[2];
 }
 /* What a drive is worth to a player (Kevin, 2026-12-29). "Go for it!" is double or nothing: with all three cards down, a perfect parlay is 12 and anything else is 0.
-   With fourth quarter doubles on, drives that start in the fourth quarter or overtime count double, on top of that. */
+   Drives that start in the fourth quarter or overtime count double, on top of that. */
 export function worth(play, d, doubles) {
   let n = score(play, d.end);
   if (play?.dare) n = n === 6 ? 12 : 0;
@@ -315,7 +310,7 @@ export function view(room, pid) {
     me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn, wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
     players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
       hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
-    history: room.history.map(d => ({ ...d, quarter: d.quarter ?? 1, points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d, doublesOn(room))])) })),
+    history: room.history.map(d => ({ ...d, quarter: partOf(d.quarter), points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d, doublesOn(room))])) })),
     log: room.log.slice(-6),
   };
 }

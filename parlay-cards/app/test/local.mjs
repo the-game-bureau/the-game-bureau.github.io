@@ -1,4 +1,4 @@
-// Plays the game on this computer, with rooms kept in memory: node parlay-online/test/local.mjs, then open http://localhost:8787/parlay-online/
+// Plays the game on this computer, with rooms kept in memory: node parlay-cards/app/test/local.mjs, then open http://localhost:8787/parlay-cards/app/
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -19,7 +19,7 @@ export function memory() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL('../../', import.meta.url)), store = memory();
+  const root = fileURLToPath(new URL('../../../', import.meta.url)), store = memory();
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon' };
   createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
@@ -32,5 +32,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const file = join(root, normalize(path.endsWith('/') ? path + 'index.html' : path));
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file));
     } catch (e) { if (path === '/api') console.error(e); res.writeHead(path === '/api' ? 500 : 404).end(); }
-  }).listen(process.env.PORT || 8787, () => console.log('http://localhost:8787/parlay-online/'));
+  }).listen(process.env.PORT || 8787, () => console.log('http://localhost:8787/parlay-cards/app/'));
 }
