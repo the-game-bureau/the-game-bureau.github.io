@@ -163,6 +163,7 @@ const tests = {
     for (const email of ['', 'fan', 'fan@example', 'a b@example.com', 'a,b@example.com', '=cmd@example.com', 'a@b@example.com', 'a@example.com\nb@example.com', 'a'.repeat(250) + '@example.com']) assert.equal((await sign({ email }, env)).status, 400, email);
     assert.equal((await sign({ email: 'bot@example.com', website: 'x' }, env)).status, 200);
     assert.equal((await sign({ email: 'fan@example.com' }, env, { origin: 'https://evil.example' })).status, 403);
+    const net = await sign({ email: 'net@example.com' }, bucket().env, { origin: 'https://parlaycards.net' }); assert.equal(net.status, 200); assert.equal(net.headers.get('access-control-allow-origin'), 'https://parlaycards.net');
     assert.equal((await sign({ email: 'fan@example.com', website: '', pad: 'x'.repeat(3000) }, env)).status, 400);
     assert.equal(kept.size, 0);
     const all = []; for (let i = 0; i < 25; i++) all.push((await sign({ email: `p${i}@example.com` }, env, { 'cf-connecting-ip': '9.9.9.9' })).status);

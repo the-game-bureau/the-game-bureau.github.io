@@ -226,7 +226,7 @@ async function download(env, req, id) {
 // Kept in the same private bucket, apart from orders: one small file per address, named by its hash so the same address
 // is only kept once, and signups.csv, the whole list, rebuilt after each new one. Nothing here can be read through the
 // Worker; it is only in the Cloudflare dashboard. No email is sent.
-const FORM_SITE = 'https://thegamebureau.com';
+const FORM_SITES = ['https://thegamebureau.com', 'https://parlaycards.net', 'https://www.parlaycards.net'];
 const EMAIL = /^[a-z0-9_][a-z0-9._%+'-]*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/; // also keeps out commas and spreadsheet formulas
 const PER_VISITOR = 20; // tries an hour from one connection, enough for a watch party on one wifi
 const PER_DAY = 500; // new addresses
@@ -242,9 +242,10 @@ function tooMany(ip) {
 }
 
 async function signup(env, ctx, req) {
-  const answer = (status) => Response.json({ ok: status === 200 }, { status, headers: { 'access-control-allow-origin': FORM_SITE, 'cache-control': 'no-store' } });
+  const from = req.headers.get('origin');
+  const answer = (status) => Response.json({ ok: status === 200 }, { status, headers: { 'access-control-allow-origin': FORM_SITES.includes(from) ? from : FORM_SITES[0], vary: 'origin', 'cache-control': 'no-store' } });
   try {
-    if (req.headers.get('origin') !== FORM_SITE) return answer(403);
+    if (!FORM_SITES.includes(from)) return answer(403);
     if (tooMany(req.headers.get('cf-connecting-ip') || '')) return answer(429);
     if (!(Number(req.headers.get('content-length')) <= 2000)) return answer(400);
     const form = new URLSearchParams((await req.text()).slice(0, 2000));
