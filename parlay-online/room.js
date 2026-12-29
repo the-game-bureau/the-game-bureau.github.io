@@ -12,6 +12,9 @@
   const T = words => words.split(' ').map(w => short([...w].filter(c => c in LETTERS).join(''))).join('');
   const title = (words, cls = '') => `<span class="title h ${cls}">${T(words)}</span>`;
   const go = (act, words, cls = '', extra = '') => `<button class="go ${cls}" data-do="${act}" aria-label="${words}" ${extra}>${T(words)}</button>`;
+  // The admin's button, and the sign everybody sees once it's tapped (Kevin, 2026-12-29).
+  const lock = open => `<svg class="lock" viewBox="0 0 ${open ? 33 : 24} 28" aria-hidden="true"><path d="${open ? 'M18 13V8a6 6 0 0 1 12 0v3' : 'M6 13V8a6 6 0 0 1 12 0v5'}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="2" y="12" width="20" height="14" rx="3" fill="currentColor"/><path d="M12 17v4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const starting = cls => `<button class="go green wide ${cls}" data-do="kickoff" aria-label="Drive starting. Lock everybody's cards">${lock(true)}${T('DRIVE STARTING')}</button>`;
   const NAMES = { td: 'Touchdown', fg: 'Field Goal', to: 'Turn Over' }, COLOR = { td: '', fg: 'y', to: 'o' };
   const nice = w => w[0] + w.slice(1).toLowerCase();
   const COUNTS = { td: 'jersey', fg: 'yards', to: 'clock' };
@@ -99,6 +102,7 @@
     if (v.phase !== 'pick' || v.me.play) sel = {};
     if (drivesSeen === null) drivesSeen = v.history.length;
     if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
+    else if (pop?.kind === 'end' && !v.me.host) pop = null;
     else if (pop?.kind === 'dare' && (v.phase !== 'pick' || v.me.play)) pop = null;
     else if (pop?.kind === 'end' && v.phase !== 'live' && !pop.fix) pop = null;
   }
@@ -111,14 +115,20 @@
     const cards = [how != null && [2.5 - STRIP * Object.keys(RESULTS).indexOf(g), front({ part: 2, v: how })], [0, joker ? `<div class="call-${g}">${front({ part: 0 })}</div>` : front({ part: 1, v: g })], number != null && [2.5 + STRIP, front({ part: 3, v: number })]].filter(Boolean);
     return `<div class="parlay ${how == null ? 'n1' : ''}" aria-hidden="true">${cards.map(([left, html]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${html}</div>`).join('')}</div>`;
   }
-  const words = p => p?.g == null ? 'Sat this one out' : [NAMES[p.g] + (p.joker ? ' (wildcard)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ') + (p.dare ? '. Going for it!' : '');
+  const words = p => p?.g == null ? 'Time out' : [NAMES[p.g] + (p.joker ? ' (wildcard)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ') + (p.dare ? '. Going for it!' : '');
   const cardWords = c => c.part === 0 ? 'Wildcard' : c.part === 1 ? `${NAMES[c.v]}, Result card` : c.part === 2 ? `Detail card: ${Object.values(HOWS[c.v]).map(nice).join(', ')}` : `${nice(c.v.toUpperCase())}, Number card`;
   const score = n => `<span class="score pt${n >= 6 ? 6 : n >= 3 ? 3 : n ? 1 : 0}">${n}</span>`;
-  const QUARTERS = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th or OT' };
-  // With doubles off, the game only needs to know the half, for "Go for it!". Quarters 1 and 3 stand for the halves.
-  const quarters = (act, now) => { const list = v.doubles ? QUARTERS : { 1: '1st', 3: '2nd or OT' }, on = v.doubles ? now : now > 2 ? 3 : 1, what = v.doubles ? 'Quarter' : 'Half'; return `<div class="quarters ${v.doubles ? '' : 'halves'}" role="group" aria-label="${what}"><span>${what}</span>${Object.entries(list).map(([n, w]) => `<button data-do="${act}" data-id="${n}" aria-pressed="${on === Number(n)}">${w}</button>`).join('')}</div>`; };
+  // The admin's switch: "Go for it!" is once each half and once in overtime, and the fourth quarter and overtime can count double.
+  // The server keeps quarters 1 to 4, and 5 for overtime. The 4th only matters with doubles on.
+  const PARTS = { 1: '1st half', 3: '2nd half', 4: '4th', 5: 'OT' };
+  const partNow = q => q > 4 ? 5 : q === 4 && v.doubles ? 4 : q > 2 ? 3 : 1;
+  const quarters = (act, now) => `<div class="quarters" role="group" aria-label="Part of the game">${Object.entries(PARTS).filter(([n]) => n !== '4' || v.doubles).map(([n, w]) => `<button data-do="${act}" data-id="${n}" aria-pressed="${partNow(now) === Number(n)}">${w}</button>`).join('')}</div>`;
+  const doubling = q => v.doubles && q > 3, late = q => q === 5 ? 'Overtime' : 'Fourth quarter';
   const endWords = e => `${NAMES[e.g]}, ${nice(e.how)}, ${COUNTS[e.g]} ends in ${e.digit}`;
   const right = (d, p) => p.g === d.end.g && HOWS[p.how]?.[p.g] === d.end.how && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'));
+  const admin = () => here().find(p => p.host), bossGone = () => !v.me.host && away.includes(admin()?.id);
+  // Shown to everybody else when the admin's phone has been gone for a minute.
+  const rescue = () => bossGone() ? go('takeOver', 'ADMIN IS AWAY - TAKE OVER', 'yellow low') : '';
   const person = id => v.players.find(p => p.id === id);
   const here = () => v.players.filter(p => !p.left);
   const card = id => v.me.hand.find(c => c.id === id);
@@ -141,64 +151,68 @@
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>${go('share', 'SEND A LINK', 'plain low')}`;
   }
-  const people = () => `<ul class="people">${here().map(p => {
-    const gone = away.includes(p.id) && p.id !== v.me.id, st = gone ? 'away' : v.phase === 'pick' ? (p.play?.g ? NAMES[p.play.g] : p.ready ? 'sitting out' : 'picking') : '';
-    return `<li ${v.phase === 'lobby' ? '' : `data-do="hands" data-id="${p.id}" role="button" tabindex="0" aria-label="See ${esc(p.name)}'s cards. ${p.points} points. ${st}"`} class="${p.ready && v.phase === 'pick' ? `ready r-${p.play?.g}` : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
-  }).join('')}</ul>`;
+  const people = () => `<ul class="people">${here().map(p => `<li class="${away.includes(p.id) && p.id !== v.me.id ? 'away' : ''}">${esc(p.name)}</li>`).join('')}</ul>`;
+  /* Every button is in one bar at the bottom, always in the same place (Kevin, 2026-12-29). The big button is the next thing to do.
+     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The admin's controls sit on top. */
+  function dock(main, { out = false, dare = false } = {}) {
+    const live = v.phase === 'live', boss = !v.me.host ? '' : `<div class="admin">${v.phase === 'pick' ? quarters('quarter', v.quarter) + starting('low') : live ? started('low') : ''}</div>`;
+    return `<div class="dock">${boss}${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div>`;
+  }
+  const started = cls => `<div class="go green started ${cls}" role="img" aria-label="Drive started. Cards are locked.">${lock(false)}${T('DRIVE STARTED')}</div>`;
 
   function lobby() {
-    return `<div class="stack"><div class="panel"><h1 class="head h" aria-label="Get everybody in">${T('GET EVERYBODY IN')}</h1><div class="body">${invite()}</div></div>
+    return `<div class="play"><div class="panel"><h1 class="head h" aria-label="Get everybody in">${T('GET EVERYBODY IN')}</h1><div class="body">${invite()}</div></div>
       <div class="panel"><h2 class="head y h" aria-label="Who's here">${T("WHO'S HERE")}</h2><div class="body">${people()}
       <div class="stepper"><span>How many drives?<br><span class="small">There are about 20 in a game.</span></span><div>${v.me.host ? '<button data-do="fewer" aria-label="Fewer drives">-</button>' : ''}<span>${v.drives}</span>${v.me.host ? '<button data-do="extra" aria-label="More drives">+</button>' : ''}</div></div>
       <div class="stepper"><span>Fourth quarter doubles<br><span class="small">Optional. Drives that start in the fourth quarter or overtime count double.</span></span>${v.me.host ? `<button class="switch" data-do="doubles" role="switch" aria-checked="${v.doubles}" aria-label="Fourth quarter doubles">${v.doubles ? 'On' : 'Off'}</button>` : `<div>${v.doubles ? 'On' : 'Off'}</div>`}</div></div></div>
-      ${v.me.host ? go('deal', 'DEAL THE CARDS', 'green') : `<p class="center">Waiting for ${esc(here().find(p => p.host)?.name)} to deal.</p>`}</div>`;
+      ${v.me.host ? '' : `<p class="center">The admin deals when everybody's in.</p>`}<div class="dock">${v.me.host ? go('deal', 'DEAL THE CARDS', 'green') : rescue()}${go('room', 'ROOM', 'plain low')}</div></div>`;
   }
 
   const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
-  // Everybody's parlay, face up. Yours is first, unless it's already on the screen.
-  const table = list => `<ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span>${p.points} ${p.points === 1 ? 'point' : 'points'}</span></div>${p.play?.dare ? `<div class="dare h" aria-hidden="true">${T('GO FOR IT!')}</div>` : ''}${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : 'Joined during this drive'}</p></li>`).join('')}</ul>`;
+  // Everybody's parlay, face up, on the score card. Yours is first.
+  const table = list => `<ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span class="small">${away.includes(p.id) && p.id !== v.me.id ? 'Away' : ''}</span></div>${p.play?.dare ? `<div class="dare h" aria-hidden="true">${T('GO FOR IT!')}</div>` : ''}${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : v.phase === 'live' ? 'Joined during this drive' : 'Still picking'}</p></li>`).join('')}</ul>`;
+  const status = p => p.play?.g ? ['Cards played', 'down'] : p.play ? ['Time out', ''] : away.includes(p.id) && p.id !== v.me.id ? ['Away', 'away'] : v.phase === 'live' ? ['Next drive', ''] : p.drawn != null || p.tossed.length ? ['Drawing', ''] : ['Picking', ''];
   // Somebody with no Result card draws and discards face up, so the room can follow along.
   const mini = list => `<div class="mini" aria-hidden="true">${list.map(front).join('')}</div>`;
   const hunts = list => list.map(p => {
     const got = p.hand.find(c => c.id === p.drawn);
     return got || p.tossed.length ? `<li><div class="who"><span>${esc(p.name)}</span><span class="small">${p.hand.some(c => c.part < 2) ? 'Got a Result card' : 'Looking for a Result card'}</span></div>${got ? `<p>Drew ${cardWords(got)}</p>${mini([got])}` : ''}${p.tossed.length ? `<p>Discarded ${p.tossed.map(cardWords).join('; ')}</p>${mini(p.tossed)}` : ''}</li>` : '';
   }).join('');
+  // The main screen is only about you. Everybody else is on the score card (Kevin, 2026-12-29).
+  const double = () => doubling(v.quarter) ? `<p><b>${late(v.quarter)}: points count double!</b></p>` : '';
   function pickScreen() {
-    const me = v.me, mine = me.play ?? chosen(), need = me.need, waiting = here().filter(p => !p.ready);
-    let ask, hint, dock;
+    const me = v.me, mine = me.play ?? chosen(), need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null;
+    const wait = me.wait && !away.includes(me.wait), picking = !me.play && !need, tossing = need === 'toss', got = card(me.drawn);
+    let ask, hint, main, can = {};
     if (me.play) {
-      ask = me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET" : 'SITTING OUT';
-      hint = `${me.play.dare ? 'Double or nothing. ' : ''}${waiting.length ? `Still picking: ${waiting.map(p => esc(p.name)).join(', ')}.` : ''} Tap KICKOFF when the drive starts.`;
-      dock = `${go('kickoff', 'KICKOFF', 'green')}${me.play.g ? '<p class="small center">Once your cards are down, you can\'t change them.</p>' : go('takeBack', 'CHANGE MY MIND', 'plain low')}`;
+      ask = me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET" : 'TIME OUT';
+      const left = here().filter(p => !p.ready).length;
+      hint = `${me.play.dare ? 'Double or nothing. ' : ''}${me.host ? `${left ? `${left} still picking.` : 'Everybody is ready.'} Tap DRIVE STARTING when it starts.` : 'Watch for the drive to start.'}`;
+      main = me.play.g ? go('lay', 'CARDS ARE DOWN', '', 'disabled') : go('takeBack', 'CHANGE MY MIND');
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
-      const got = card(me.drawn);
-      hint = { draw: 'Sit this one out, or draw a card and discard a card, face up, until you get a Result card. You keep the first one you draw.', toss: got && `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
-      dock = need === 'toss' ? '' : `${need === 'draw' ? go('draw', 'DRAW A CARD') : ''}<div class="row">${go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
+      hint = { draw: wait ? "Somebody else is drawing. You're next, or call a time out." : 'Draw one, discard one, until you get a Result card. Or call a time out.', toss: got && `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: 'There are none left in the deck either. Call a time out.' }[need];
+      main = go('draw', 'DRAW A CARD', '', need !== 'draw' || wait ? 'disabled' : ''); can = { out: !tossing };
     } else {
-      const r = sel.result != null, d = sel.detail != null, n = sel.number != null;
       ask = !r ? 'HOW DOES IT END?' : !d ? 'HOW EXACTLY?' : !n ? 'ODD OR EVEN?' : 'LOOKS GOOD!';
-      hint = !r ? 'Tap a Result card, or sit this one out.' : !d ? 'Add a Detail card, or stop here.' : !n ? 'Add a Number card, or stop here.' : 'Lay them down before the drive starts. Then you can\'t change them.';
-      dock = `${r ? go('lay', 'LAY THEM DOWN') : ''}<div class="row">${!r ? go('sit', 'SIT OUT', 'plain low') : n && me.canDare ? go('dare', 'GO FOR IT!', 'orange low') : ''}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
+      hint = !r ? 'Tap a Result card, or call a time out.' : !d ? 'Add a Detail card, or stop here.' : !n ? 'Add a Number card, or stop here.' : 'Lay them down before the drive starts.';
+      main = go('lay', 'LAY THEM DOWN', '', r ? '' : 'disabled'); can = { out: !r, dare: n && me.canDare };
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    const down = here().filter(p => p.play && p.id !== me.id), hunt = hunts(here().filter(p => !p.play && p.id !== me.id)),
-      others = down.length || hunt ? `<h2 aria-label="On the table">${title('ON THE TABLE', 'mid')}</h2>${hunt ? `<ul class="shown">${hunt}</ul>` : ''}${down.length ? table(down) : ''}` : '';
-    const picking = !me.play && !need, tossing = need === 'toss';
-    return `<div class="play">${people()}${quarters('quarter', v.quarter)}<div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${v.doubles && v.quarter === 4 ? '<p><b>Fourth quarter: points count double!</b></p>' : ''}</div>
-      <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(card(me.drawn)) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
-      ${me.play ? others : ''}<h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
-        const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = c.part < 2 || (c.part === 2 ? sel.result != null : sel.detail != null);
-        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : (tossing && c.part > 1) || (picking && can) ? '' : 'dim'}" ${picking || (tossing && c.part > 1) ? '' : 'disabled'}>${front(c)}</button>`;
-      }).join('')}</div>${here().length > 1 ? go('hands', "EVERYONE'S CARDS", 'plain low') : ''}${me.play ? '' : others}${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
+    return `<div class="play fit ${me.host ? 'boss' : ''}"><div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${double()}</div>
+      <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(got) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
+      <h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
+        const at = [sel.result, sel.detail, sel.number].indexOf(c.id), ok = c.part < 2 || (c.part === 2 ? r : d);
+        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : (tossing && c.part > 1) || (picking && ok) ? '' : 'dim'}" ${picking || (tossing && c.part > 1) ? '' : 'disabled'}>${front(c)}</button>`;
+      }).join('')}</div>${dock(rescue() + main, can)}</div>`;
   }
 
   function liveScreen() {
-    const list = [...here()].sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id));
-    return `<div class="play"><div class="ask center"><h1 aria-label="Cards down!">${title('CARDS DOWN!')}</h1><p>Watch the drive. When it's over, anybody can enter how it ended.${v.doubles && v.quarter === 4 ? ' <b>Points count double!</b>' : ''}</p></div>
-      ${table(list)}${here().length > 1 ? go('hands', "EVERYONE'S CARDS", 'plain low') : ''}
-      <div class="dock">${go('openEnd', 'HOW DID IT END?')}</div></div>`;
+    const p = v.me.play;
+    return `<div class="play"><div class="ask center"><h1 aria-label="Watch the drive">${title('WATCH THE DRIVE')}</h1><p>${v.me.host ? "When it's over, enter how it ended." : "When it's over, the admin enters how it ended."}</p>${double()}</div>
+      <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'You called a time out.' : "You're in on the next drive."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
+      ${dock(rescue() + (v.me.host ? go('openEnd', 'HOW DID IT END?') : started('')))}</div>`;
   }
 
   // Most points wins, then most perfect parlays, then they share it.
@@ -207,20 +221,20 @@
     const r = ranked(), top = r.filter(p => p.points === r[0]?.points && p.perfect === r[0]?.perfect), names = top.map(p => p.id === v.me.id ? 'You' : esc(p.name));
     return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`}</p></div>
       <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
-      ${go('sheet', 'SCORE CARD', 'plain low')}${go('more', 'PLAY ONE MORE DRIVE', 'green')}${go('fresh', 'START A NEW ROOM', 'plain low')}</div>`;
+      <div class="dock">${rescue()}${v.me.host ? go('more', 'PLAY ONE MORE DRIVE', 'green') : ''}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div></div>`;
   }
 
   // ---------- pop-ups ----------
   const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
   const pops = {
-    dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${v.doubles && v.quarter === 4 ? '24 points instead of 12, because it\'s the fourth quarter' : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once each half, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
+    dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${doubling(v.quarter) ? '24 points instead of 12, because it\'s ' + (v.quarter === 5 ? 'overtime' : 'the fourth quarter') : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once each half and once in overtime, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
     call: () => `${head('CALL YOUR WILDCARD', 'y')}<div class="in"><p>A wildcard can be any of the three. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
-    kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. Anybody who isn't down sits this drive out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
+    kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. This locks everybody's cards, and anybody who isn't down takes a time out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
     // Everybody's hand. The player who was tapped comes first.
     hands() {
       const list = here().filter(p => p.id !== v.me.id || pop.who === p.id).sort((a, b) => (b.id === pop.who) - (a.id === pop.who));
       const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
-      return `${head("EVERYONE'S CARDS")}<div class="in">${list.map(p => `<section class="stack"><h3>${p.id === v.me.id ? 'You' : esc(p.name)}<span class="small">${p.play ? (p.play.g ? `On the table: ${words(p.play)}` : 'Sitting out') : v.phase === 'pick' ? 'Picking' : ''}</span></h3><ul class="open">${[...p.hand].sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v))).map(c => `<li><span class="sr">${cardWords(c)}</span><div aria-hidden="true">${front(c)}</div></li>`).join('')}</ul></section>`).join('')}</div>`;
+      return `${head('PEEK AT CARDS')}<div class="in">${list.map(p => `<section class="stack"><h3>${p.id === v.me.id ? 'You' : esc(p.name)}<span class="small">${p.play ? (p.play.g ? `On the table: ${words(p.play)}` : 'Time out') : v.phase === 'pick' ? 'Picking' : ''}</span></h3><ul class="open">${[...p.hand].sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v))).map(c => `<li><span class="sr">${cardWords(c)}</span><div aria-hidden="true">${front(c)}</div></li>`).join('')}</ul></section>`).join('')}</div>`;
     },
     end() {
       const { g, how, digit } = pop;
@@ -229,21 +243,22 @@
       return `${head(pop.fix ? `FIX DRIVE ${pop.drive}` : 'HOW DID IT END?', 'y')}<div class="in"><div class="picks">${Object.keys(NAMES).map(x => pickButton('endG', x, RESULTS[x].name, RESULTS[x].art, x, g && g !== x, g === x)).join('')}</div>
         ${g ? `<div class="picks two">${HOWS.map(h => pickButton('endHow', h[g], h[g], ICONS[h[g]], g, how && how !== h[g], how === h[g])).join('')}</div>${how ? `<p class="small center">${help[how]}</p>` : ''}` : '<p class="small">Touchdown means the offense scored it. A kickoff returned for a touchdown counts too: pick Run. If the defense scores, it\'s a Turn Over.</p>'}
         ${how ? `<p class="center"><b>${what}</b></p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-do="endDigit" data-id="${n}" aria-pressed="${digit === n}">${n}</button>`).join('')}</div>` : ''}
-        ${pop.fix ? `<p class="small">Which ${v.doubles ? 'quarter' : 'half'} did this drive start in?</p>${quarters('endQuarter', pop.quarter)}` : ''}${digit != null ? go('saveEnd', 'SAVE IT', 'green') : ''}</div>`;
+        ${pop.fix ? `<p class="small">When did this drive start?</p>${quarters('endQuarter', pop.quarter)}` : ''}${digit != null ? go('saveEnd', 'SAVE IT', 'green') : ''}</div>`;
     },
     ended() {
       const d = v.history.find(x => x.n === pop.n), my = d.plays[v.me.id], mine = d.points[v.me.id];
-      const list = Object.keys(d.plays).map(person).filter(Boolean).sort((a, b) => d.points[b.id] - d.points[a.id]);
-      return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}. Entered by ${esc(d.by)}.${v.doubles && d.quarter === 4 ? ' <b>Fourth quarter: points counted double.</b>' : ''}</p>
+      return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}.${doubling(d.quarter) ? ` <b>${late(d.quarter)}: points counted double.</b>` : ''}</p>
         ${mine === undefined ? '' : `<p class="center" style="font-size:22px;font-weight:700">${mine && right(d, my) ? `Perfect parlay! ${mine} points!` : mine ? `You got ${mine} ${mine === 1 ? 'point' : 'points'}.` : 'No points this time.'}</p>`}
-        <ul class="list">${list.map(p => `<li><span><b>${p.id === v.me.id ? 'You' : esc(p.name)}</b><br><span class="small">${words(d.plays[p.id])}</span></span>${score(d.points[p.id])}</li>`).join('')}</ul>
-        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}<button class="link" data-do="fix" data-id="${d.n}">That's wrong, fix it</button></div>`;
+        ${my ? `<p class="center">You played: ${words(my)}</p>` : ''}
+        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}${go('sheet', 'SCORE CARD', 'plain low')}${v.me.host ? `<button class="link" data-do="fix" data-id="${d.n}">That's wrong, fix it</button>` : ''}</div>`;
     },
     sheet() {
       const ps = v.players;
-      return `${head('SCORE CARD')}<div class="in">${v.history.length ? '<p class="small">Tap a drive to fix how it ended.</p>' : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td><button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button></td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div></div>`;
+      return `${head('SCORE CARD')}<div class="in">${['pick', 'live'].includes(v.phase) ? `<ul class="list status">${here().map(p => { const [st, cls] = status(p); return `<li><b>${p.id === v.me.id ? 'You' : esc(p.name)}</b><span class="st ${cls}">${st}</span></li>`; }).join('')}</ul>` : ''}${v.history.length ? (v.me.host ? '<p class="small">Tap a drive to fix how it ended.</p>' : '') : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td>${v.me.host ? `<button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button>` : `${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}`}</td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div>
+        ${['pick', 'live'].includes(v.phase) ? `<h3>Cards on the table</h3>${here().some(p => p.play?.g) || hunts(here()) ? '' : '<p>Nothing yet.</p>'}${table([...here()].filter(p => p.play?.g).sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id)))}<ul class="shown">${hunts(here().filter(p => !p.play))}</ul>${here().length > 1 ? go('hands', 'PEEK AT CARDS', 'yellow low') : ''}` : ''}${go('room', 'ROOM', 'plain low')}${lastLog()}
+        <p class="small center">${v.decks > 1 ? `${v.decks} decks, ` : ''}${v.decks * 54} cards: ${v.deck} in the deck, ${v.decks * 54 - v.deck - v.discard} with the players, ${v.discard} discarded</p></div>`;
     },
-    room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'lobby' ? '' : `<p class="center">Fourth quarter doubles are <b>${v.doubles ? 'on' : 'off'}</b> in this game.</p>`}${v.phase === 'over' ? '' : invite()}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}</b>${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`) : ''}</li>`).join('')}</ul>
+    room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'lobby' ? '' : `<p class="center">Fourth quarter doubles are <b>${v.doubles ? 'on' : 'off'}</b> in this game.</p>`}${v.phase === 'over' ? '' : invite()}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}${p.host ? '<br><span class="small">Admin</span>' : ''}</b>${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === 'admin:' + p.id ? 'REALLY?' : 'MAKE ADMIN', 'plain low', `data-id="admin:${p.id}"`) : ''}${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`) : ''}</li>`).join('')}</ul>
       ${v.me.host && ['pick', 'live'].includes(v.phase) ? go('sure', pop.sure === 'finish' ? 'REALLY END IT?' : 'END THE GAME', 'plain low', 'data-id="finish"') : ''}${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
       <p class="small">If your phone dies or you close this page, open the link again on the same phone and your cards will be here.</p></div>`,
   };
@@ -255,7 +270,7 @@
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
     bar.hidden = !v;
-    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt="Parlay Cards"><div class="now h">${v.phase === 'lobby' ? `<span>${T('ROOM ' + v.code)}</span>` : `<span>${T(`DRIVE ${v.drive}`)}</span><span class="of">of ${v.drives}</span>`}</div><div class="btns"><button class="h" data-do="sheet" aria-label="Your points: ${person(v.me.id).points}. Open the score card">${short(String(person(v.me.id).points))}<small>${person(v.me.id).points === 1 ? 'point' : 'points'}</small></button><button class="h" data-do="room" aria-label="Room ${v.code}">${short(v.code)}<small>room</small></button></div></div>`;
+    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[partNow(v.quarter)]}`}</span></div><div class="now h">${v.phase === 'lobby' ? '' : `<span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span>`}</div></div>`;
     app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
     // A new step starts at the top of the screen.
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : '';
@@ -307,8 +322,9 @@
     lay() { layDown(false); },
     sit() { act('lay'); },
     takeBack() { act('takeBack'); }, draw() { act('draw'); }, toss(el) { act('toss', { card: Number(el.dataset.id) }); },
-    // Cards picked but not laid down yet go down first, so tapping KICKOFF never throws them away.
-    async kickoff() { if (!v.me.play && sel.result != null && !await layDown(false)) return; if (v.phase !== 'pick') return; open({ kind: 'kickoff' }); },
+    // Cards picked but not laid down yet go down first, so tapping DRIVE STARTING never throws them away.
+    takeOver() { act('takeOver'); },
+    async kickoff() { if (!v.me.play && sel.result != null && !await layDown(false)) return; if (v.phase !== 'pick') return; if (here().every(p => p.ready)) return act('kickoff'); open({ kind: 'kickoff' }); },
     async kickoffNow() { const ok = await act('kickoff'); if (ok) open(null); },
     openEnd() { open({ kind: 'end', drive: v.drive }); },
     endG(el) { open({ ...pop, g: el.dataset.id, how: null, digit: null }); },
@@ -324,6 +340,7 @@
       const id = el.dataset.id;
       if (pop.sure !== id) return open({ ...pop, sure: id });
       if (id === 'leave') { if (await act('leave')) lost('You left the room.'); return; }
+      if (id.startsWith('admin:')) { if (await act('handOver', { who: id.slice(6) })) open(null); return; }
       if (await (id === 'finish' ? act('finish') : act('remove', { who: id }))) open(id === 'finish' ? null : { kind: 'room' });
     },
   };

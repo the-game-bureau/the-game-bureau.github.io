@@ -20,9 +20,11 @@ The live function is a few lines that import `server/index.ts` from GitHub at on
 
 ## Choices to revisit
 - Open hands: everybody can see everybody's cards (Kevin, 2026-12-29).
-- No Result card: draw one, discard one, face up, until there is one. The first Result card or wildcard drawn is the one they keep (Kevin, 2026-12-29). If none are left in the deck or the discards, the player sits out. Kevin is still thinking about that last part: see `needFor` in `server/game.js`.
-- Parlays are face up for the whole room as soon as they're laid down (Kevin, 2026-12-28). Once they're down, they can't be changed (Kevin, 2026-12-29). Somebody sitting out can still change their mind.
-- "Go for it!" (Kevin, 2026-12-29): once each half, with all three cards down, a perfect parlay is 12 and anything else is 0. Fourth quarter doubles are optional and off unless the person starting the game turns them on before the deal: then drives that start in the fourth quarter or overtime count double, so that can be 24. With doubles off, the page asks only for the half. Anyone can tap the quarter, and fixing a drive can fix its quarter too.
-- 7 or more players: a second deck is shuffled in (Kevin, 2026-12-29).
-- Anyone can start the drive and anyone can enter or fix how it ended.
+- No Result card: draw one, discard one, face up, until there is one. The first Result card or wildcard drawn is the one they keep (Kevin, 2026-12-29). If none are left in the deck or the discards, the player takes a time out. Kevin is still thinking about that last part: see `needFor` in `server/game.js`.
+- Parlays are face up for the whole room as soon as they're laid down (Kevin, 2026-12-28). Once they're down, they can't be changed (Kevin, 2026-12-29). Somebody taking a time out can still change their mind.
+- "Go for it!" (Kevin, 2026-12-29): once each half and once in overtime, with all three cards down, a perfect parlay is 12 and anything else is 0. Fourth quarter doubles are optional and off unless the person starting the game turns them on before the deal: then drives that start in the fourth quarter or overtime count double, so that can be 24. The admin has a switch for the part of the game (1st half, 2nd half, 4th, OT; no 4th when doubles are off), and fixing a drive can fix that too.
+- One 54-card deck for every 6 players, up to 18 players and three decks, like the rule book. If somebody is looking for a Result card, the next player waits their turn.
+- Keep the rules the same as the rule book (Kevin, 2026-12-29). Only the admin is online only.
+- The player's screen is only about them (Kevin, 2026-12-29): every button is in one bar at the bottom, and other players, their status and PEEK AT CARDS are only on the score card.
+- Whoever creates the room is the admin (Kevin, 2026-12-29). Only they start a drive, which locks everybody's cards, and only they enter or fix how it ended. If they leave, the player who has been there longest takes over. They can also hand it over, and if their phone has been gone for a minute, anybody can take over (Claude's choices).
 - Rooms are deleted after 3 days without use. A lost phone or a cleared browser means joining again as a new player.
