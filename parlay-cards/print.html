@@ -14,7 +14,7 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .grid{position:absolute;left:calc((var(--w) - 7.5in)/2);top:calc((var(--h) - 10.5in)/2);display:grid;grid-template-columns:repeat(3,2.5in)}
 .cut{position:absolute;background:var(--gray)}
 .note{position:absolute;font-size:6pt;color:var(--gray);white-space:nowrap;writing-mode:vertical-rl;left:.14in;top:50%;transform:translateY(-50%) rotate(180deg)}
-/* The score sheet is one drawing, where 100 units are one inch. */
+/* The score card is one drawing, where 100 units are one inch. */
 .field{display:block;width:var(--w);height:var(--h)}
 .field text{font-family:Inter,sans-serif}
 .field .h{font-family:"Head"}
@@ -36,11 +36,11 @@ const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${card
 const { deck, front, back } = ParlayCards;
 let out = '';
 let last = '';
-if (what === 'score') document.title = 'Parlay Cards score sheet';
-if (what === 'score' || what === 'deck' && !a4) { // after the cards: the box to cut, fold and glue, a blank page for its back, and the score sheet
+if (what === 'score') document.title = 'Parlay Cards score card';
+if (what === 'score' || what === 'deck' && !a4) { // after the cards: the box to cut, fold and glue, a blank page for its back, and the score card
   const { RESULT, DETAIL, NUMBER } = ParlayCards;
   const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
-  // The score sheet: a row for each drive, a column for each player, and a bubble for each score that grows with its points, so a filled 6
+  // The score card: a row for each drive, a column for each player, and a bubble for each score that grows with its points, so a filled 6
   // stands out. White with thin black lines, so it uses little ink and works in black and white. The only four scores a drive can give are
   // these, since each card counts only if the one before it is right.
   const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
@@ -65,7 +65,7 @@ if (what === 'score' || what === 'deck' && !a4) { // after the cards: the box to
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
     <defs><linearGradient id="fade"><stop offset=".18" stop-color="var(--green)"/><stop offset=".42" stop-color="var(--yellow)"/><stop offset=".58" stop-color="var(--yellow)"/><stop offset=".82" stop-color="var(--orange)"/></linearGradient></defs>
     <image href="./images/logo-overlap.svg?v=2" x="31" y="38" width="139" height="66"/>
-    ${deckTitle(190, 38, 34)}${word(188, 105, 17, 'SCORE SHEET', 'letter-spacing="4"')}
+    ${deckTitle(190, 38, 34)}${word(188, 105, 17, 'SCORE CARD', 'letter-spacing="4"')}
     ${word(538, 47, 12.5, 'AFTER EACH DRIVE,')}${word(538, 62, 12.5, 'FILL IN EACH SCORE')}${word(538, 84, 21, ParlayCards.ADDRESS.toUpperCase())}
     <image href="./images/rule-book-qr.svg" x="750" y="30" width="72" height="72"/>${mid(786, 118, 14, 'RULE BOOK')}
     ${key.map(([s, x], k) => bubble(x, 100, k) + word(x + RADII[k] + 4.5, 104.3, 12, s)).join('')}
