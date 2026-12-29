@@ -1,6 +1,6 @@
 # Parlay Cards
 
-A card game played during an American football game, made from Parlay Squares. Live at thegamebureau.com/parlay-cards; parlaycards.net forwards there.
+A card game played during an American football game, made from Parlay Squares. Live at parlaycards.net, which shows this folder and keeps its own address (`domain/`). thegamebureau.com/parlay-cards still works too. Keep links between these pages relative, never `/parlay-cards/...`.
 
 A parlay is a result, a detail (how it happened) and a number (odd, even or any), played in that order: a result alone, a result and a detail, or all three. Colors go by result, in the header of every card, and the rest of each card is white: Touchdown is green, Field Goal is yellow, Turn Over is orange. A finished parlay reads left to right: cards 1 and 3 cover the strips on card 2 that don't match. The deck has 54 cards, 18 of each kind, mixed together with the same back: 5 Touchdown, 5 Field Goal, 5 Turn Over and 3 jokers (wild results that the player declares), 9 of each detail, and 8 Odd, 8 Even and 2 Any (right either way). One deck is for 1 to 8 players; with 9 or more, mix two. Everyone always holds 6 cards. The rest are a face-down deck. After every drive, players discard the cards they played and draw back up to 6. When the deck runs out, the discards are shuffled into a new one. There are no turns: parlays go down before the kickoff, or before the first snap if the drive has no kickoff, and everyone who is right scores. A player with no result calls "Flag on the play!" and robs other players, one blind card each way and one grab per person, until they get one. A robbery is a swap, so hands stay at 6. If nobody can spare a result, or for someone playing alone, that player sits out the drive, then trades their whole hand for 6 new cards. The earlier version with three piles is in git at PR 491.
 
@@ -37,11 +37,11 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 
 ## Files
 
-- `index.html`: the rule book, the download, and the email sign-up in the footer (it posts to `https://buy.thegamebureau.com/signup`, which only accepts it from thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
+- `index.html`: the rule book, the download, and the email sign-up in the footer (it posts to `https://buy.parlaycards.net/signup`, which only accepts it from parlaycards.net and thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
 - `page.css`, `signup.js`: the look of `index.html` below the hero, and the email sign-up in its footer.
 - `more-information/index.html`: only sends old links to the rule book on the main page.
 - `score-card.pdf`: only the score card, linked from the rule book. The one PDF that is public and kept in this repo. `tools/build-pdfs.js` makes it. It used to be called `score-sheet.pdf`, and the deploy keeps a copy at that address so old links work.
-- `images/parlaycards-qr.svg`: the RULE BOOK + SCORE CARD QR code printed on the score card and the box. It opens `https://parlaycards.net`, which forwards here through Cloudflare, so printed codes can be sent somewhere else later. Someone who scans it needs to see both buttons right away, so keep them near the top on phones.
+- `images/parlaycards-qr.svg`: the RULE BOOK + SCORE CARD QR code printed on the score card and the box. It opens `https://parlaycards.net`, which shows this page through Cloudflare, so printed codes can be sent somewhere else later. Someone who scans it needs to see both buttons right away, so keep them near the top on phones.
 - `rule-book/index.html`: sends people to the rule book. An earlier QR code opens it, so keep it for good.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs. The web address printed on the card backs, score card and box is `ADDRESS` in `cards.js`.
