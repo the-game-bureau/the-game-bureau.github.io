@@ -6,7 +6,7 @@ import { act, below, DECK, face, HOWS, join, newRoom, Nope, score, totals, view 
 import { handle } from '../server/api.js';
 import { memory } from './local.mjs';
 
-const start = (n, drives = 20) => { const r = newRoom('BCDF', drives); for (let i = 0; i < n; i++) join(r, 'p' + i, 'P' + i); act(r, 'p0', 'deal', {}); return r; };
+const start = (n, drives = 20, doubles = false) => { const r = newRoom('BCDF', drives); for (let i = 0; i < n; i++) join(r, 'p' + i, 'P' + i); act(r, 'p0', 'doubles', { on: doubles }); act(r, 'p0', 'deal', {}); return r; };
 const all = r => [...r.deck, ...r.discard, ...r.players.flatMap(p => p.hand)].sort((a, b) => a - b);
 const whole = r => assert.deepEqual(all(r), Array.from({ length: 54 * r.decks }, (_, i) => i));
 const id = (part, v, skip = 0) => DECK.map((c, i) => [c, i]).filter(([c]) => c.part === part && c.v === v)[skip][1];
@@ -90,8 +90,8 @@ test('fixing a drive changes the scores, and double entries are safe', () => {
   nope(() => act(r, 'p0', 'fix', { ...td, how: 'PUNT' })); nope(() => act(r, 'p0', 'fix', { ...td, digit: 10 }));
 });
 
-test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles', () => {
-  const r = start(2, 9), T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'), sure = [T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], other = [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'));
+test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles when that is on', () => {
+  const r = start(2, 9, true), T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'), sure = [T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], other = [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'));
   const lay = b => { rig(r, [sure, other]); act(r, 'p0', 'lay', { drive: r.drive, result: T, detail: D, number: O, ...b }); };
   const end = digit => { act(r, 'p1', 'kickoff', { drive: r.drive }); act(r, 'p1', 'end', { drive: r.drive, g: 'td', how: 'RUN', digit }); return view(r, 'p0').history.at(-1).points.p0; };
   const quarter = n => act(r, 'p1', 'quarter', { drive: r.drive, quarter: n });
@@ -106,6 +106,18 @@ test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles', 
   nope(() => fix({ quarter: 2 }), /already/); assert.equal(totals(r).p0.points, 36, 'a refused fix changes nothing');
   fix({ quarter: 4 }); assert.equal(view(r, 'p0').history[2].points.p0, 24);
   fix({}); assert.equal(view(r, 'p0').history[2].points.p0, 24, 'an older page that sends no quarter keeps it');
+});
+test('fourth quarter doubles are off unless the starter turns them on before the deal', () => {
+  const r = newRoom('BCDF', 5); join(r, 'p0', 'P0'); join(r, 'p1', 'P1');
+  assert.equal(view(r, 'p1').doubles, false);
+  nope(() => act(r, 'p1', 'doubles', { on: true }), /started the room/);
+  act(r, 'p0', 'doubles', { on: true }); assert.equal(view(r, 'p1').doubles, true); act(r, 'p0', 'doubles', { on: false }); act(r, 'p0', 'deal', {});
+  nope(() => act(r, 'p0', 'doubles', { on: true }), /already started/);
+  const T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'); rig(r, [[T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+  act(r, 'p1', 'quarter', { drive: 1, quarter: 4 }); act(r, 'p0', 'lay', { drive: 1, result: T, detail: D, number: O, dare: true }); act(r, 'p1', 'kickoff', { drive: 1 });
+  act(r, 'p1', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }); assert.equal(totals(r).p0.points, 12);
+  delete r.doubles; assert.equal(totals(r).p0.points, 24, 'a game dealt before this was optional keeps its doubles');
+  const old = newRoom('BCDF', 5); delete old.doubles; join(old, 'p0', 'P0'); act(old, 'p0', 'deal', {}); assert.equal(view(old, 'p0').doubles, false, 'not dealt yet: off');
 });
 test('a room from before quarters still works', () => {
   const r = start(1); delete r.quarter; act(r, 'p0', 'lay', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
