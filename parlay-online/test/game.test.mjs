@@ -38,8 +38,9 @@ test('what can be laid down', () => {
   lay({ result: J, call: 'to', detail: D, number: N });
   assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd' }, 'face up right away');
   assert.ok(!JSON.stringify(view(r, 'p1')).includes('"cards"'), 'but not the rest of the hand');
-  nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /joker/);
-  r.players[0].play = null; lay({ result: T2 }); act(r, 'p0', 'takeBack', { drive: 1 });
+  nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
+  r.players[0].play = null; lay({ result: T2 }); nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
+  r.players[0].play = null; lay({}); act(r, 'p0', 'takeBack', { drive: 1 });
   assert.equal(view(r, 'p1').players[0].play, null); lay({ result: T });
   act(r, 'p1', 'lay', { drive: 1 });
   assert.equal(r.phase, 'live');
@@ -124,6 +125,7 @@ test('the server: keys, hidden hands and everybody tapping at once', async () =>
   const views = await Promise.all(keys.map(key => ask({ do: 'look', code, key })));
   const seen = views.flatMap(v => v.body.view.me.hand.map(c => c.id));
   assert.equal(new Set(seen).size, 48);
+  assert.equal(views[0].body.view.decks, 2, '7 or more players use two decks');
   for (const v of views) { const text = JSON.stringify(v.body); assert.ok(!text.includes('keys')); assert.ok(!v.body.view.players.some(p => p.hand)); assert.equal(typeof v.body.view.deck, 'number'); }
   const laid = await Promise.all(keys.map(key => ask({ do: 'lay', drive: 1, code, key })));
   assert.ok(laid.every(l => l.status === 200));

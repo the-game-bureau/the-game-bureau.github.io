@@ -11,9 +11,9 @@ export const POINTS = [1, 2, 3];
 const times = (n, part, v) => Array(n).fill({ part, v });
 export const DECK = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
   ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
-export const HAND = 6, PER_DECK = 8, MAX_PLAYERS = 16, MAX_DRIVES = 40;
+export const HAND = 6, PER_DECK = 6, MAX_PLAYERS = 16, MAX_DRIVES = 40;
 
-// A card is a number. The second deck, for 9 or more players, starts at 54.
+// A card is a number. The second deck, for 7 or more players, starts at 54.
 export const face = id => DECK[id % DECK.length];
 const isResult = id => face(id).part < 2;
 
@@ -60,7 +60,7 @@ export function join(room, id, name) {
   if (active(room).length > PER_DECK && room.decks === 1) {
     room.decks = 2;
     room.deck = shuffle([...room.deck, ...DECK.map((_, i) => i + DECK.length)]);
-    say(room, 'More than 8 players, so a second deck was shuffled in.');
+    say(room, 'More than 6 players, so a second deck was shuffled in.');
   }
   if (room.phase !== 'lobby') draw(room, p);
   say(room, `${name} joined.`);
@@ -107,7 +107,8 @@ const actions = {
   },
   takeBack(room, p, { drive }) {
     picking(room, drive);
-    if (p.play?.joker) no("You called your joker, so it can't be changed.");
+    // Only somebody sitting out can still change their mind (Kevin, 2026-12-29).
+    if (p.play?.cards.length) no("Your cards are down, so you can't change them.");
     p.play = null;
   },
 
