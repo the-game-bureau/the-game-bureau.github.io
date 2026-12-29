@@ -1,7 +1,7 @@
 // Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html. The PDF is sold, so that folder
 // is not committed: upload parlay-cards.pdf to the shop (see shop/README.md).
 //   parlay-cards.pdf              the one download: 54 cards, Letter, fronts and backs, then the
-//                                 score sheet (13 pages, flip on long edge)
+//                                 box (its back stays blank) and the score sheet (15 pages, flip on long edge)
 //   parlay-cards-fronts-only.pdf  54 cards, Letter, no backs (6 pages, not linked)
 //   parlay-cards-a4.pdf           54 cards, A4, fronts and backs (12 pages, not linked)
 // Run after any change to cards.js, cards.css or print.html:
@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const JOBS = [
-  ['parlay-cards.pdf', 'what=deck&paper=letter', 13],
+  ['parlay-cards.pdf', 'what=deck&paper=letter', 15],
   ['parlay-cards-fronts-only.pdf', 'what=fronts&paper=letter', 6],
   ['parlay-cards-a4.pdf', 'what=deck&paper=a4', 12],
 ];
