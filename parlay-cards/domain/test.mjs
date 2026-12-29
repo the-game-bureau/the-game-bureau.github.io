@@ -18,6 +18,19 @@ await moved('https://parlaycards.net/parlay-cards/score-card.pdf', 'https://parl
 await moved('https://parlaycards.net//evil.example/', 'https://parlaycards.net/evil.example/');
 await moved('https://parlaycards.net/parlay-cards//evil.example/', 'https://parlaycards.net/evil.example/');
 
+// the online game has its own address
+await moved('http://app.parlaycards.net/?room=ABCD', 'https://app.parlaycards.net/?room=ABCD');
+await moved('https://app.parlaycards.net/app/?room=ABCD', 'https://app.parlaycards.net/?room=ABCD');
+await moved('https://parlaycards.net/app?room=ABCD', 'https://app.parlaycards.net/?room=ABCD');
+await moved('https://parlaycards.net/parlay-cards/app/', 'https://app.parlaycards.net/');
+await moved('https://app.parlaycards.net/rule-book/', 'https://parlaycards.net/rule-book/');
+await moved('https://app.parlaycards.net//evil.example/', 'https://parlaycards.net/evil.example/');
+reply = () => new Response('hi');
+for (const [from, to] of [['/?room=ABCD', '/app/?room=ABCD'], ['/cards.css?v=1', '/cards.css?v=1'], ['/app/room.js?v=1', '/app/room.js?v=1'], ['/images/logo-overlap.svg', '/images/logo-overlap.svg']]) {
+  assert.equal((await go('https://app.parlaycards.net' + from)).status, 200);
+  assert.equal(asked.url, 'https://thegamebureau.com/parlay-cards' + to);
+}
+
 // files come from the folder on thegamebureau.com, without the visitor's cookies
 reply = () => new Response('hi', { headers: { 'content-type': 'text/html', 'set-cookie': 'a=1', etag: '"x"' } });
 let r = await go('https://parlaycards.net/cards.css?v=1', { headers: { cookie: 'c=1', range: 'bytes=0-9' } });
