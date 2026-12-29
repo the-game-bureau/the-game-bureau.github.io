@@ -190,7 +190,7 @@
     const r = ranked(), top = r.filter(p => p.points === r[0]?.points && p.perfect === r[0]?.perfect), names = top.map(p => p.id === v.me.id ? 'You' : esc(p.name));
     return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`}</p></div>
       <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
-      ${go('sheet', 'SCORE SHEET', 'plain low')}${go('more', 'PLAY ONE MORE DRIVE', 'green')}${go('fresh', 'START A NEW ROOM', 'plain low')}</div>`;
+      ${go('sheet', 'SCORE CARD', 'plain low')}${go('more', 'PLAY ONE MORE DRIVE', 'green')}${go('fresh', 'START A NEW ROOM', 'plain low')}</div>`;
   }
 
   // ---------- pop-ups ----------
@@ -217,7 +217,7 @@
     },
     sheet() {
       const ps = v.players;
-      return `${head('SCORE SHEET')}<div class="in">${v.history.length ? '<p class="small">Tap a drive to fix how it ended.</p>' : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td><button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button></td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div></div>`;
+      return `${head('SCORE CARD')}<div class="in">${v.history.length ? '<p class="small">Tap a drive to fix how it ended.</p>' : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td><button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button></td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div></div>`;
     },
     room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'over' ? '' : invite()}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}</b>${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`) : ''}</li>`).join('')}</ul>
       ${v.me.host && ['pick', 'live'].includes(v.phase) ? go('sure', pop.sure === 'finish' ? 'REALLY END IT?' : 'END THE GAME', 'plain low', 'data-id="finish"') : ''}${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
@@ -231,7 +231,7 @@
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
     bar.hidden = !v;
-    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt="Parlay Cards"><div class="now h">${v.phase === 'lobby' ? `<span>${T('ROOM ' + v.code)}</span>` : `<span>${T(`DRIVE ${v.drive}`)}</span><span class="of">of ${v.drives}</span>`}</div><div class="btns"><button class="h" data-do="sheet" aria-label="Your points: ${person(v.me.id).points}. Open the score sheet">${short(String(person(v.me.id).points))}<small>${person(v.me.id).points === 1 ? 'point' : 'points'}</small></button><button class="h" data-do="room" aria-label="Room ${v.code}">${short(v.code)}<small>room</small></button></div></div>`;
+    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt="Parlay Cards"><div class="now h">${v.phase === 'lobby' ? `<span>${T('ROOM ' + v.code)}</span>` : `<span>${T(`DRIVE ${v.drive}`)}</span><span class="of">of ${v.drives}</span>`}</div><div class="btns"><button class="h" data-do="sheet" aria-label="Your points: ${person(v.me.id).points}. Open the score card">${short(String(person(v.me.id).points))}<small>${person(v.me.id).points === 1 ? 'point' : 'points'}</small></button><button class="h" data-do="room" aria-label="Room ${v.code}">${short(v.code)}<small>room</small></button></div></div>`;
     app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
     // A new step starts at the top of the screen.
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : '';
