@@ -71,5 +71,5 @@
   const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
     ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
 
-  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, ADDRESS, short, front, back, parlay, deck };
+  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, ADDRESS, full, short, front, back, parlay, deck };
 })();
