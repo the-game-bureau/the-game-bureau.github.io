@@ -34,7 +34,7 @@ const BOX = pathToFileURL(path.join(ROOT, 'box.html')).href;
     if (bad.length) throw new Error(`${file}: too close to the edge: ${bad.join(', ')}`);
     await cards.screenshot({ path: path.join(OUT, file) });
   };
-  const names = await cards.evaluate(() => ParlayCards.deck.map(({ part, v }) => part === 0 ? 'joker' : part === 1 ? ParlayCards.RESULTS[v].name : part === 2 ? Object.values(ParlayCards.HOWS[v]).join('-') : v));
+  const names = await cards.evaluate(() => ParlayCards.deck.map(({ part, v }) => part === 0 ? 'wildcard' : part === 1 ? ParlayCards.RESULTS[v].name : part === 2 ? Object.values(ParlayCards.HOWS[v]).join('-') : v));
   if (names.length !== 54) throw new Error(`${names.length} cards, expected 54`);
   for (const [i, name] of names.entries()) await draw(i, `fronts/${String(i + 1).padStart(2, '0')}-${name.toLowerCase().replace(/ /g, '-')}.png`);
   await draw(-1, 'card-back.png');

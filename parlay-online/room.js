@@ -105,14 +105,14 @@
 
   // ---------- drawing cards ----------
   const STRIP = 2.5 / 3;
-  // Cards 1 and 3 lie on the detail card, like on a table. A joker stays a joker, with only the result it was called.
+  // Cards 1 and 3 lie on the detail card, like on a table. A wildcard (joker in the code and in saved games, its old name) stays a wildcard, with only the result it was called.
   function parlay({ g, joker, how, number }) {
     if (g == null) return '';
     const cards = [how != null && [2.5 - STRIP * Object.keys(RESULTS).indexOf(g), front({ part: 2, v: how })], [0, joker ? `<div class="call-${g}">${front({ part: 0 })}</div>` : front({ part: 1, v: g })], number != null && [2.5 + STRIP, front({ part: 3, v: number })]].filter(Boolean);
     return `<div class="parlay ${how == null ? 'n1' : ''}" aria-hidden="true">${cards.map(([left, html]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${html}</div>`).join('')}</div>`;
   }
-  const words = p => p?.g == null ? 'Sat this one out' : [NAMES[p.g] + (p.joker ? ' (joker)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ') + (p.dare ? '. Going for it!' : '');
-  const cardWords = c => c.part === 0 ? 'Joker' : c.part === 1 ? `${NAMES[c.v]}, Result card` : c.part === 2 ? `Detail card: ${Object.values(HOWS[c.v]).map(nice).join(', ')}` : `${nice(c.v.toUpperCase())}, Number card`;
+  const words = p => p?.g == null ? 'Sat this one out' : [NAMES[p.g] + (p.joker ? ' (wildcard)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ') + (p.dare ? '. Going for it!' : '');
+  const cardWords = c => c.part === 0 ? 'Wildcard' : c.part === 1 ? `${NAMES[c.v]}, Result card` : c.part === 2 ? `Detail card: ${Object.values(HOWS[c.v]).map(nice).join(', ')}` : `${nice(c.v.toUpperCase())}, Number card`;
   const score = n => `<span class="score pt${n >= 6 ? 6 : n >= 3 ? 3 : n ? 1 : 0}">${n}</span>`;
   const QUARTERS = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th or OT' };
   const quarters = (act, now) => `<div class="quarters" role="group" aria-label="Quarter"><span>Quarter</span>${Object.entries(QUARTERS).map(([n, w]) => `<button data-do="${act}" data-id="${n}" aria-pressed="${now === Number(n)}">${w}</button>`).join('')}</div>`;
@@ -171,7 +171,7 @@
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
       const got = card(me.drawn);
-      hint = { draw: 'Sit this one out, or draw a card and discard a card, face up, until you get a Result card. You keep the first one you draw.', toss: got && `You drew ${got.part === 0 ? 'a joker!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
+      hint = { draw: 'Sit this one out, or draw a card and discard a card, face up, until you get a Result card. You keep the first one you draw.', toss: got && `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
       dock = need === 'toss' ? '' : `${need === 'draw' ? go('draw', 'DRAW A CARD') : ''}<div class="row">${go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
     } else {
       const r = sel.result != null, d = sel.detail != null, n = sel.number != null;
@@ -211,7 +211,7 @@
   // ---------- pop-ups ----------
   const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
   const pops = {
-    call: () => `${head('CALL YOUR JOKER', 'y')}<div class="in"><p>Jokers are wild. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
+    call: () => `${head('CALL YOUR WILDCARD', 'y')}<div class="in"><p>A wildcard can be any of the three. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
     dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${v.quarter === 4 ? '24 points instead of 12, because it\'s the fourth quarter' : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once each half, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
     kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. Anybody who isn't down sits this drive out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
     // Everybody's hand. The player who was tapped comes first.
