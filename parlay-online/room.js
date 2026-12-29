@@ -1,0 +1,313 @@
+/* The phone's side of an online Parlay Cards room. It shows what the server sends and passes on taps. The server holds the deck,
+   deals the cards and checks every move (see server/game.js), so nothing here can peek or cheat. */
+(() => {
+  const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const HOST = 'lerjdnpxmnujhjtbafez.supabase.co', KEY = 'sb_publishable_N9wOHhWOFl1qoxDTmWd-aA_6H62OY7W'; // a public key: it can't read rooms or cards
+  const API = LOCAL ? '/api' : `https://${HOST}/functions/v1/room`;
+  const { RESULTS, HOWS, ICONS, front, short } = ParlayCards;
+  const $ = s => document.querySelector(s), app = $('#app'), bar = $('#bar'), box = $('#box'), toast = $('#toast');
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  // Words in Short Stack, the card lettering. Only for our own words: names people type stay in the plain font.
+  // The lettering has no question mark or colon, so those are left out of the drawing. Screen readers still get them.
+  const T = words => words.split(' ').map(w => short([...w].filter(c => c in LETTERS).join(''))).join('');
+  const title = (words, cls = '') => `<span class="title h ${cls}">${T(words)}</span>`;
+  const go = (act, words, cls = '', extra = '') => `<button class="go ${cls}" data-do="${act}" aria-label="${words}" ${extra}>${T(words)}</button>`;
+  const NAMES = { td: 'Touchdown', fg: 'Field Goal', to: 'Turn Over' }, COLOR = { td: '', fg: 'y', to: 'o' };
+  const nice = w => w[0] + w.slice(1).toLowerCase();
+  const COUNTS = { td: 'jersey', fg: 'yards', to: 'clock' };
+
+  const memory = { get(k) { try { return JSON.parse(localStorage.getItem('parlay-room:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('parlay-room:' + k, JSON.stringify(v)); } catch { /* private window: the room lasts until the page closes */ } }, drop(k) { try { localStorage.removeItem('parlay-room:' + k); } catch { /* same */ } } };
+
+  let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
+  let sel = {}, pop = null, drivesSeen = null, shown = '', place = '';
+  const asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+
+  // ---------- talking to the server ----------
+  async function send(body) {
+    const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(LOCAL ? {} : { apikey: KEY }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(out.error ?? 'Something went wrong. Try again.'), { ours: true, gone: out.gone });
+    return out;
+  }
+  let toastTimer;
+  function say(words) {
+    (box.open ? box : document.body).append(toast);
+    toast.textContent = words; toast.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 3800);
+  }
+  function take(out) {
+    if (out.away) away = out.away;
+    if (out.version < version) return;
+    version = out.version;
+    if (out.view) { v = out.view; news(); }
+    draw();
+  }
+  async function act(name, args = {}) {
+    // A second tap on the same button is dropped. A different button waits its turn.
+    if (busy === name) return false;
+    while (busy) await new Promise(r => setTimeout(r, 40));
+    if (!code) return false;
+    busy = name;
+    try { const out = await send({ do: name, code, key, ...(v ? { drive: v.drive } : {}), ...args }); offline = false; if (out.view) take(out); return out; }
+    catch (e) { if (e.gone) return lost(e.message); if (!e.ours) console.warn(e); say(e.ours ? e.message : 'No connection. Try again.'); look(); return false; }
+    finally { busy = null; }
+  }
+  async function look() {
+    if (!code || looking) return;
+    looking = true;
+    try { const out = await send({ do: 'look', code, key, version: v ? version : 0 }); offline = false; if (code) take(out); }
+    catch (e) { if (e.gone) lost(e.message); else if (!offline) { offline = true; draw(); } }
+    finally { looking = false; }
+  }
+  function lost(words) {
+    memory.drop(code); memory.drop('last');
+    code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
+    history.replaceState(null, '', location.pathname); draw(); say(words); return false;
+  }
+  function enter(out) {
+    key = out.key; code = out.view.code; version = 0; v = null; drivesSeen = null; sel = {};
+    memory.set(code, { key }); memory.set('last', code);
+    history.replaceState(null, '', `${location.pathname}?room=${code}`);
+    take(out); listen();
+  }
+
+  // The server taps every phone on the shoulder when something changes. If that line drops, the phone just checks more often.
+  let socket = null, heard = false, beat;
+  function listen() {
+    if (LOCAL || !code) return;
+    socket?.close();
+    const s = socket = new WebSocket(`wss://${HOST}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`), mine = code;
+    const out = (topic, event, payload) => s.readyState === 1 && s.send(JSON.stringify({ topic, event, payload, ref: String(Date.now()), join_ref: '1' }));
+    s.onopen = () => { out(`realtime:room-${mine}`, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [], private: false } }); clearInterval(beat); beat = setInterval(() => out('phoenix', 'heartbeat', {}), 25000); };
+    s.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.event === 'phx_reply' && m.topic !== 'phoenix') heard = m.payload?.status === 'ok';
+      if (m.event === 'broadcast' && m.payload?.event === 'changed' && !(m.payload.payload?.version <= version)) look();
+    };
+    s.onclose = () => { if (s !== socket) return; heard = false; clearInterval(beat); if (code === mine) setTimeout(() => { if (s === socket && code === mine) listen(); }, 4000); };
+  }
+  let last = 0;
+  setInterval(() => { if (!document.hidden && code && Date.now() - last > (heard ? 15000 : LOCAL ? 300 : 2500)) { last = Date.now(); look(); } }, 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { look(); if (code && socket && socket.readyState > 1) listen(); } });
+  addEventListener('online', look);
+
+  // ---------- what's new ----------
+  function news() {
+    const ids = v.me.hand.map(c => c.id);
+    for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) sel = {};
+    if (v.phase !== 'pick' || v.me.play) sel = {};
+    if (drivesSeen === null) drivesSeen = v.history.length;
+    if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
+    else if (pop?.kind === 'end' && v.phase !== 'live' && !pop.fix) pop = null;
+  }
+
+  // ---------- drawing cards ----------
+  const STRIP = 2.5 / 3;
+  // Cards 1 and 3 lie on the detail card, like on a table. A joker stays a joker, with only the result it was called.
+  function parlay({ g, joker, how, number }) {
+    if (g == null) return '';
+    const cards = [how != null && [2.5 - STRIP * Object.keys(RESULTS).indexOf(g), front({ part: 2, v: how })], [0, joker ? `<div class="call-${g}">${front({ part: 0 })}</div>` : front({ part: 1, v: g })], number != null && [2.5 + STRIP, front({ part: 3, v: number })]].filter(Boolean);
+    return `<div class="parlay ${how == null ? 'n1' : ''}" aria-hidden="true">${cards.map(([left, html]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${html}</div>`).join('')}</div>`;
+  }
+  const words = p => p?.g == null ? 'Sat this one out' : [NAMES[p.g] + (p.joker ? ' (joker)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ');
+  const cardWords = c => c.part === 0 ? 'Joker' : c.part === 1 ? `${NAMES[c.v]}, Result card` : c.part === 2 ? `Detail card: ${Object.values(HOWS[c.v]).map(nice).join(', ')}` : `${nice(c.v.toUpperCase())}, Number card`;
+  const score = n => `<span class="score pt${n}">${n}</span>`;
+  const endWords = e => `${NAMES[e.g]}, ${nice(e.how)}, ${COUNTS[e.g]} ends in ${e.digit}`;
+  const person = id => v.players.find(p => p.id === id);
+  const here = () => v.players.filter(p => !p.left);
+  const card = id => v.me.hand.find(c => c.id === id);
+  const chosen = () => { const r = card(sel.result); return r ? { g: r.part ? r.v : sel.call, joker: !r.part, how: card(sel.detail)?.v ?? null, number: card(sel.number)?.v ?? null } : { g: null }; };
+
+  // ---------- screens ----------
+  function door() {
+    const back = memory.get('last'), name = esc(memory.get('name') ?? '');
+    return `<div class="door"><img class="logo" src="./images/logo-overlap.svg" alt=""><h1 class="name h" aria-label="Parlay Cards Online">${T('PARLAY CARDS')}</h1>
+      <p class="lead">Everybody plays on their own phone and pulls from the same deck.</p>
+      ${back && !asked ? go('back', `BACK TO ROOM ${back}`, 'green') : ''}
+      <label>Your name<input id="name" maxlength="14" autocomplete="given-name" value="${name}"></label>
+      ${asked ? `${go('join', `JOIN ROOM ${asked}`, 'green')}<button class="link" data-do="elsewhere">Start or join a different room</button>`
+      : `${go('create', 'START A ROOM')}<div class="or">or</div><label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>${go('join', 'JOIN A ROOM', 'orange')}`}</div>`;
+  }
+  const link = () => `${location.origin}/parlay-online/?room=${v.code}`;
+  function invite() {
+    const q = qrcode(0, 'M'); q.addData(link()); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+    return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>${go('share', 'SEND A LINK', 'plain low')}`;
+  }
+  const people = () => `<ul class="people">${here().map(p => {
+    const gone = away.includes(p.id) && p.id !== v.me.id, st = gone ? 'away' : v.phase === 'pick' ? (p.ready ? 'cards down' : 'picking') : '';
+    return `<li class="${p.ready && v.phase === 'pick' ? 'ready' : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
+  }).join('')}</ul>`;
+
+  function lobby() {
+    return `<div class="stack"><div class="panel"><h1 class="head h" aria-label="Get everybody in">${T('GET EVERYBODY IN')}</h1><div class="body">${invite()}</div></div>
+      <div class="panel"><h2 class="head y h" aria-label="Who's here">${T("WHO'S HERE")}</h2><div class="body">${people()}
+      <div class="stepper"><span>How many drives?<br><span class="small">There are about 20 in a game.</span></span><div>${v.me.host ? '<button data-do="fewer" aria-label="Fewer drives">-</button>' : ''}<span>${v.drives}</span>${v.me.host ? '<button data-do="extra" aria-label="More drives">+</button>' : ''}</div></div></div></div>
+      ${v.me.host ? go('deal', 'DEAL THE CARDS', 'green') : `<p class="center">Waiting for ${esc(here().find(p => p.host)?.name)} to deal.</p>`}</div>`;
+  }
+
+  const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
+  function pickScreen() {
+    const me = v.me, mine = me.play ?? chosen(), need = me.need, waiting = here().filter(p => !p.ready);
+    let ask, hint, dock;
+    if (me.play) {
+      ask = me.play.g ? "YOU'RE SET" : 'SITTING OUT';
+      hint = `${waiting.length ? `Still picking: ${waiting.map(p => esc(p.name)).join(', ')}.` : ''} Tap KICKOFF when the drive starts.`;
+      dock = `${go('kickoff', 'KICKOFF', 'green')}${go('takeBack', me.play.g ? 'TAKE THEM BACK' : 'CHANGE MY MIND', 'plain low')}`;
+    } else if (need) {
+      ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
+      const got = card(me.drawn);
+      hint = { draw: 'Draw a card, then discard one, until you get a Result card.', toss: got && `You drew ${got.part === 0 ? 'a joker!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
+      dock = need === 'toss' ? '' : `${need === 'draw' ? go('draw', 'DRAW A CARD') : ''}<div class="row">${go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
+    } else {
+      const r = sel.result != null, d = sel.detail != null, n = sel.number != null;
+      ask = !r ? 'HOW DOES IT END?' : !d ? 'HOW EXACTLY?' : !n ? 'ODD OR EVEN?' : 'LOOKS GOOD!';
+      hint = !r ? 'Tap a Result card, or sit this one out.' : !d ? 'Add a Detail card, or stop here.' : !n ? 'Add a Number card, or stop here.' : 'Lay them down before the drive starts.';
+      dock = `${r ? go('lay', 'LAY THEM DOWN') : ''}<div class="row">${r ? '' : go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
+    }
+    const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
+    const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
+    const picking = !me.play && !need, tossing = need === 'toss';
+    return `<div class="play">${people()}<div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p></div>
+      <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(card(me.drawn)) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
+      <h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
+        const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = c.part < 2 || (c.part === 2 ? sel.result != null : sel.detail != null);
+        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : tossing || (picking && can) ? '' : 'dim'}" ${picking || tossing ? '' : 'disabled'}>${front(c)}</button>`;
+      }).join('')}</div>${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
+  }
+
+  function liveScreen() {
+    const list = [...here()].sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id));
+    return `<div class="play"><div class="ask center"><h1 aria-label="Cards down!">${title('CARDS DOWN!')}</h1><p>Watch the drive. When it's over, anybody can enter how it ended.</p></div>
+      <ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span>${p.points} ${p.points === 1 ? 'point' : 'points'}</span></div>${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : 'Joined during this drive'}</p></li>`).join('')}</ul>
+      <div class="dock">${go('openEnd', 'HOW DID IT END?')}</div></div>`;
+  }
+
+  // Most points wins, then most perfect parlays, then they share it.
+  const ranked = () => v.players.filter(p => !p.left || p.points).sort((a, b) => b.points - a.points || b.perfect - a.perfect);
+  function overScreen() {
+    const r = ranked(), top = r.filter(p => p.points === r[0]?.points && p.perfect === r[0]?.perfect), names = top.map(p => p.id === v.me.id ? 'You' : esc(p.name));
+    return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`}</p></div>
+      <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
+      ${go('sheet', 'SCORE SHEET', 'plain low')}${go('more', 'PLAY ONE MORE DRIVE', 'green')}${go('fresh', 'START A NEW ROOM', 'plain low')}</div>`;
+  }
+
+  // ---------- pop-ups ----------
+  const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
+  const pops = {
+    call: () => `${head('CALL YOUR JOKER', 'y')}<div class="in"><p>Jokers are wild. How will this drive end?</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
+    kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. Anybody who isn't down sits this drive out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
+    end() {
+      const { g, how, digit } = pop;
+      const what = { td: how === 'PASS' ? "Last digit of the receiver's jersey" : "Last digit of the scorer's jersey", fg: 'Last digit of the kick, in yards', to: 'Last digit of the game clock when the play is over' }[g];
+      const help = { RUN: 'Any way in but a catch, or a kickoff returned for a touchdown', PASS: 'Somebody caught it', GOOD: 'It counts', MISS: 'Wide, short or blocked', PUNT: 'The offense kicks it away', OTHER: 'Interception, lost fumble, fourth-down stop, safety, or time runs out' };
+      return `${head(pop.fix ? `FIX DRIVE ${pop.drive}` : 'HOW DID IT END?', 'y')}<div class="in"><div class="picks">${Object.keys(NAMES).map(x => pickButton('endG', x, RESULTS[x].name, RESULTS[x].art, x, g && g !== x, g === x)).join('')}</div>
+        ${g ? `<div class="picks two">${HOWS.map(h => pickButton('endHow', h[g], h[g], ICONS[h[g]], g, how && how !== h[g], how === h[g])).join('')}</div>${how ? `<p class="small center">${help[how]}</p>` : ''}` : '<p class="small">Touchdown means the offense scored it. If the defense scores, it\'s a Turn Over.</p>'}
+        ${how ? `<p class="center"><b>${what}</b></p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-do="endDigit" data-id="${n}" aria-pressed="${digit === n}">${n}</button>`).join('')}</div>` : ''}
+        ${digit != null ? go('saveEnd', 'SAVE IT', 'green') : ''}</div>`;
+    },
+    ended() {
+      const d = v.history.find(x => x.n === pop.n), mine = d.points[v.me.id];
+      const list = Object.keys(d.plays).map(person).filter(Boolean).sort((a, b) => d.points[b.id] - d.points[a.id]);
+      return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}. Entered by ${esc(d.by)}.</p>
+        ${mine === undefined ? '' : `<p class="center" style="font-size:22px;font-weight:700">${mine === 6 ? 'Perfect parlay! 6 points!' : mine ? `You got ${mine} ${mine === 1 ? 'point' : 'points'}.` : 'No points this time.'}</p>`}
+        <ul class="list">${list.map(p => `<li><span><b>${p.id === v.me.id ? 'You' : esc(p.name)}</b><br><span class="small">${words(d.plays[p.id])}</span></span>${score(d.points[p.id])}</li>`).join('')}</ul>
+        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}<button class="link" data-do="fix" data-id="${d.n}">That's wrong, fix it</button></div>`;
+    },
+    sheet() {
+      const ps = v.players;
+      return `${head('SCORE SHEET')}<div class="in">${v.history.length ? '<p class="small">Tap a drive to fix how it ended.</p>' : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td><button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button></td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div></div>`;
+    },
+    room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'over' ? '' : invite()}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}</b>${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`) : ''}</li>`).join('')}</ul>
+      ${v.me.host && ['pick', 'live'].includes(v.phase) ? go('sure', pop.sure === 'finish' ? 'REALLY END IT?' : 'END THE GAME', 'plain low', 'data-id="finish"') : ''}${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
+      <p class="small">If your phone dies or you close this page, open the link again on the same phone and your cards will be here.</p></div>`,
+  };
+  const pickButton = (act, id, name, art, g, off, on) => `<button class="pickb c-${g} ${off ? 'off' : ''}" data-do="${act}" data-id="${id}" aria-label="${name}" aria-pressed="${!!on}"><span class="pic">${art}</span><span class="t h">${T(name)}</span></button>`;
+
+  function draw() {
+    const now = JSON.stringify([v, away, sel, pop, offline, code]);
+    if (now === shown) return;
+    shown = now;
+    const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
+    bar.hidden = !v;
+    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt="Parlay Cards"><div class="now h">${v.phase === 'lobby' ? `<span>${T('ROOM ' + v.code)}</span>` : `<span>${T(`DRIVE ${v.drive}`)}</span><span class="of">of ${v.drives}</span>`}</div><div class="btns"><button class="h" data-do="sheet" aria-label="Your points: ${person(v.me.id).points}. Open the score sheet">${short(String(person(v.me.id).points))}<small>${person(v.me.id).points === 1 ? 'point' : 'points'}</small></button><button class="h" data-do="room" aria-label="Room ${v.code}">${short(v.code)}<small>room</small></button></div></div>`;
+    app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
+    // A new step starts at the top of the screen.
+    const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : '';
+    if (spot !== place) { place = spot; scrollTo(0, 0); }
+    if (pop && v) {
+      const top = box.scrollTop, same = box.dataset.kind === pop.kind;
+      box.innerHTML = pops[pop.kind](); box.dataset.kind = pop.kind;
+      if (!box.open) box.showModal();
+      box.scrollTop = same ? top : 0;
+    } else if (box.open) box.close();
+    if (focus) document.querySelector(`${box.open ? '#box ' : ''}[data-do="${focus[0]}"]${focus[1] ? `[data-id="${CSS.escape(focus[1])}"]` : ''}`)?.focus({ preventScroll: true });
+  }
+  box.addEventListener('close', () => { if (pop && !box.open) { pop = null; draw(); } });
+
+  // ---------- taps ----------
+  const open = p => { pop = p; draw(); };
+  const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } memory.set('name', n); return n; };
+  async function getIn(body) {
+    if (busy) return; busy = 'in';
+    try { enter(await send(body)); } catch (e) { say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
+  }
+  const layDown = () => act('lay', { result: sel.result, call: sel.call, detail: sel.detail, number: sel.number });
+  const taps = {
+    create() { const name = nameIn(); if (name) getIn({ do: 'create', name }); },
+    join() { const name = nameIn(); if (!name) return; const c = asked || $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) return say('Type the 4-letter room code.'); getIn({ do: 'join', name, code: c }); },
+    back() { resume(memory.get('last')); },
+    elsewhere() { location.href = location.pathname; },
+    fresh() { memory.drop('last'); location.href = location.pathname; },
+    async share() { const data = { title: 'Parlay Cards', text: `Join my Parlay Cards room: ${v.code}`, url: link() }; try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); say('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') say(data.url); } },
+    fewer() { act('drives', { drives: v.drives - 1 }); }, extra() { act('drives', { drives: v.drives + 1 }); },
+    deal() { act('deal'); },
+    tap(el) {
+      const id = Number(el.dataset.id), c = card(id);
+      if (c.part < 2) {
+        if (sel.result === id) sel = {};
+        else if (c.part === 0) return open({ kind: 'call', id });
+        else sel = { ...sel, result: id, call: null };
+      } else if (c.part === 2) {
+        if (sel.result == null) return say('Start with a Result card.');
+        if (sel.detail === id) { delete sel.detail; delete sel.number; } else sel = { ...sel, detail: id };
+      } else {
+        if (sel.detail == null) return say(sel.result == null ? 'Start with a Result card.' : 'Add a Detail card first.');
+        if (sel.number === id) delete sel.number; else sel = { ...sel, number: id };
+      }
+      draw();
+    },
+    call(el) { sel = { ...sel, result: pop.id, call: el.dataset.id }; open(null); },
+    lay: layDown,
+    sit() { act('lay'); },
+    takeBack() { act('takeBack'); }, draw() { act('draw'); }, toss(el) { act('toss', { card: Number(el.dataset.id) }); },
+    // Cards picked but not laid down yet go down first, so tapping KICKOFF never throws them away.
+    async kickoff() { if (!v.me.play && sel.result != null && !await layDown()) return; if (v.phase !== 'pick') return; open({ kind: 'kickoff' }); },
+    async kickoffNow() { const ok = await act('kickoff'); if (ok) open(null); },
+    openEnd() { open({ kind: 'end', drive: v.drive }); },
+    endG(el) { open({ ...pop, g: el.dataset.id, how: null, digit: null }); },
+    endHow(el) { open({ ...pop, how: el.dataset.id, digit: null }); },
+    endDigit(el) { open({ ...pop, digit: Number(el.dataset.id) }); },
+    async saveEnd() { const { fix, drive, g, how, digit } = pop, ok = await act(fix ? 'fix' : 'end', { drive, g, how, digit }); if (ok && fix) open({ kind: 'ended', n: drive }); },
+    fix(el) { const d = v.history.find(x => x.n === Number(el.dataset.id)); open({ kind: 'end', fix: true, drive: d.n, ...d.end }); },
+    sheet() { open({ kind: 'sheet' }); }, room() { open({ kind: 'room' }); }, close() { open(null); },
+    more() { act('more'); },
+    async sure(el) {
+      const id = el.dataset.id;
+      if (pop.sure !== id) return open({ ...pop, sure: id });
+      if (id === 'leave') { if (await act('leave')) lost('You left the room.'); return; }
+      if (await (id === 'finish' ? act('finish') : act('remove', { who: id }))) open(id === 'finish' ? null : { kind: 'room' });
+    },
+  };
+  document.addEventListener('click', e => { const el = e.target.closest('[data-do]'); if (el && !el.disabled) taps[el.dataset.do](el); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[asked || $('#code')?.value ? 'join' : 'create'](); } });
+
+  function resume(c) {
+    const saved = memory.get(c); if (!saved) return false;
+    code = c; key = saved.key; memory.set('last', c);
+    history.replaceState(null, '', `${location.pathname}?room=${c}`);
+    draw(); look(); listen(); return true;
+  }
+  if (!(asked && resume(asked))) draw();
+})();

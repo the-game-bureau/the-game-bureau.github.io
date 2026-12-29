@@ -1,0 +1,132 @@
+// node --test parlay-online/test/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { act, below, DECK, face, HOWS, join, newRoom, Nope, score, totals, view } from '../server/game.js';
+import { handle } from '../server/api.js';
+import { memory } from './local.mjs';
+
+const start = (n, drives = 20) => { const r = newRoom('BCDF', drives); for (let i = 0; i < n; i++) join(r, 'p' + i, 'P' + i); act(r, 'p0', 'deal', {}); return r; };
+const all = r => [...r.deck, ...r.discard, ...r.players.flatMap(p => p.hand)].sort((a, b) => a - b);
+const whole = r => assert.deepEqual(all(r), Array.from({ length: 54 * r.decks }, (_, i) => i));
+const id = (part, v, skip = 0) => DECK.map((c, i) => [c, i]).filter(([c]) => c.part === part && c.v === v)[skip][1];
+// Give players exact hands, and put everything else in the deck.
+const rig = (r, hands) => { hands.forEach((h, i) => { r.players[i].hand = h; }); const used = hands.flat(); r.deck = DECK.map((_, i) => i).filter(i => !used.includes(i)); r.discard = []; };
+const nope = (f, words) => assert.throws(f, e => e instanceof Nope && (!words || words.test(e.message)));
+
+test('same deck, details and points as the printed cards', () => {
+  globalThis.window = {}; globalThis.LETTERS = {};
+  (0, eval)(readFileSync(new URL('../../parlay-cards/cards.js', import.meta.url), 'utf8'));
+  const P = window.ParlayCards;
+  assert.deepEqual(JSON.parse(JSON.stringify(DECK)), JSON.parse(JSON.stringify(P.deck)));
+  assert.deepEqual(HOWS, P.HOWS);
+  assert.deepEqual([P.RESULT, P.DETAIL, P.NUMBER], [1, 2, 3]);
+});
+
+test('scoring', () => {
+  const end = { g: 'td', how: 'RUN', digit: 1 };
+  for (const [play, n] of [[{ g: 'fg', how: 1, number: 'odd' }, 0], [{ g: 'td', how: 1, number: 'any' }, 1], [{ g: 'td', how: 0, number: 'even' }, 3], [{ g: 'td', how: 0, number: 'odd' }, 6], [{ g: 'td', how: 0, number: 'any' }, 6], [{ g: 'td', how: null, number: null }, 1], [{ g: null, how: null, number: null }, 0], [undefined, 0]]) assert.equal(score(play, end), n);
+  assert.equal(score({ g: 'td', how: 0, number: 'even' }, { ...end, digit: 0 }), 6);
+});
+
+test('what can be laid down', () => {
+  const r = start(2), T = id(1, 'td'), J = id(0), D = id(2, 0), N = id(3, 'odd'), T2 = id(1, 'td', 1);
+  rig(r, [[T, J, D, N, T2, id(2, 1)], [id(1, 'fg'), id(1, 'fg', 1), id(1, 'fg', 2), id(3, 'even'), id(3, 'even', 1), id(3, 'even', 2)]]);
+  const lay = b => act(r, 'p0', 'lay', { drive: 1, ...b });
+  nope(() => lay({ detail: D })); nope(() => lay({ result: T, number: N })); nope(() => lay({ result: D })); nope(() => lay({ result: T, detail: N }));
+  nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /joker/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
+  lay({ result: J, call: 'to', detail: D, number: N });
+  const other = view(r, 'p1');
+  assert.equal(other.players[0].play, null, 'hidden before the drive starts');
+  assert.ok(!JSON.stringify(other).includes('"joker":true'));
+  act(r, 'p0', 'takeBack', { drive: 1 }); lay({ result: T });
+  act(r, 'p1', 'lay', { drive: 1 });
+  assert.equal(r.phase, 'live');
+  assert.equal(view(r, 'p1').players[0].play.g, 'td');
+  nope(() => lay({}), /late/);
+});
+
+test('no Result card: draw one, discard one, until there is one', () => {
+  const r = start(2), none = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k));
+  rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+  const T = id(1, 'td'), E = id(3, 'even'); r.deck = [...r.deck.filter(x => x !== T && x !== E), T, E]; // E is on top, then T
+  const go = (what, b = {}) => act(r, 'p0', what, { drive: 1, ...b }), need = () => view(r, 'p0').me.need;
+  nope(() => act(r, 'p1', 'draw', { drive: 1 }), /already/); nope(() => go('toss', { card: none[0] }), /Draw/);
+  assert.equal(need(), 'draw'); go('draw'); assert.equal(need(), 'toss');
+  nope(() => go('draw'), /Discard/); nope(() => go('lay'), /Discard/); nope(() => go('toss', { card: T }), /hand/);
+  go('toss', { card: E }); assert.equal(need(), 'draw'); go('draw');
+  nope(() => go('toss', { card: T }), /only Result/); go('toss', { card: none[0] });
+  assert.equal(need(), null); assert.equal(r.players[0].hand.length, 6); whole(r); go('lay', { result: T });
+});
+test('the deck runs out: shuffle the discards, and sit out if no Result card is left', () => {
+  const r = start(1), hand = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k)); rig(r, [hand]);
+  r.discard = r.deck; r.deck = [];
+  act(r, 'p0', 'draw', { drive: 1 }); assert.equal(r.players[0].hand.length, 7); whole(r);
+  rig(r, [hand]); r.players[0].drawn = null; r.deck = r.deck.filter(x => face(x).part > 1);
+  assert.equal(view(r, 'p0').me.need, 'none'); nope(() => act(r, 'p0', 'draw', { drive: 1 }), /no Result/);
+  act(r, 'p0', 'lay', { drive: 1 }); assert.equal(r.phase, 'live');
+});
+test('kickoff in the middle of a draw', () => {
+  for (const top of [id(1, 'td'), id(3, 'even')]) {
+    const r = start(2), none = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k)); rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+    r.deck = [...r.deck.filter(x => x !== top), top];
+    act(r, 'p0', 'draw', { drive: 1 }); act(r, 'p1', 'kickoff', { drive: 1 });
+    assert.equal(r.players[0].hand.length, 6); assert.equal(r.players[0].hand.includes(top), top === id(1, 'td')); whole(r);
+  }
+});
+
+test('fixing a drive changes the scores, and double entries are safe', () => {
+  const r = start(2, 2), T = id(1, 'td'), D = id(2, 0);
+  rig(r, [[T, D, ...[1, 2, 3, 4].map(k => id(2, 0, k))], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+  act(r, 'p0', 'lay', { drive: 1, result: T, detail: D }); act(r, 'p1', 'kickoff', { drive: 1 });
+  const td = { drive: 1, g: 'td', how: 'PASS', digit: 8 };
+  act(r, 'p1', 'end', td); act(r, 'p0', 'end', td);
+  assert.equal(r.drive, 2); assert.equal(totals(r).p0.points, 1);
+  nope(() => act(r, 'p0', 'end', { ...td, how: 'RUN' }), /already/);
+  act(r, 'p0', 'fix', { ...td, how: 'RUN' }); assert.equal(totals(r).p0.points, 3);
+  nope(() => act(r, 'p0', 'fix', { ...td, how: 'PUNT' })); nope(() => act(r, 'p0', 'fix', { ...td, digit: 10 }));
+});
+
+test('1000 random games never lose, copy or leak a card', () => {
+  for (let game = 0; game < 1000; game++) {
+    const n = 1 + below(16), r = start(n, 6); let extra = n;
+    for (let step = 0; step < 400 && r.phase !== 'over'; step++) {
+      const on = r.players.filter(p => !p.left); if (!on.length) break;
+      const p = on[below(on.length)], b = { drive: r.drive };
+      try {
+        const roll = below(40), f = view(r, p.id).me.need;
+        if (roll === 0) act(r, p.id, 'leave', b);
+        else if (roll === 1) join(r, 'p' + extra, 'P' + extra++);
+        else if (r.phase === 'live') { const g = ['td', 'fg', 'to'][below(3)]; act(r, p.id, 'end', { ...b, g, how: HOWS[below(2)][g], digit: below(10) }); }
+        else if (roll === 2) act(r, p.id, 'kickoff', b);
+        else if (f === 'draw') act(r, p.id, 'draw', b);
+        else if (f === 'toss') act(r, p.id, 'toss', { ...b, card: p.hand.find(x => face(x).part > 1) });
+        else { const c = k => p.hand.find(x => k(face(x).part)), x = c(q => q < 2); act(r, p.id, 'lay', x == null ? b : { ...b, result: x, call: 'td', detail: c(q => q === 2) }); }
+      } catch (e) { if (!(e instanceof Nope)) throw e; }
+      whole(r);
+      for (const q of r.players.filter(q => !q.left)) assert.equal(q.hand.length, q.drawn == null ? 6 : 7);
+    }
+  }
+});
+
+test('the server: keys, hidden hands and everybody tapping at once', async () => {
+  const store = memory(), ask = b => handle(b, store);
+  const a = (await ask({ do: 'create', name: 'Ann' })).body, code = a.view.code;
+  const js = await Promise.all(['Bob', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal'].map(name => ask({ do: 'join', code: code.toLowerCase(), name })));
+  assert.ok(js.every(j => j.status === 200));
+  assert.equal((await ask({ do: 'join', code, name: 'ann' })).status, 400);
+  assert.equal((await ask({ do: 'look', code, key: 'x' })).status, 403);
+  assert.equal((await ask({ do: 'look', code: 'ZZZZ', key: a.key })).status, 404);
+  assert.equal((await ask({ do: 'deal', code, key: js[0].body.key })).status, 400);
+  assert.equal((await ask({ do: 'deal', code, key: a.key })).status, 200);
+  const keys = [a.key, ...js.map(j => j.body.key)];
+  const views = await Promise.all(keys.map(key => ask({ do: 'look', code, key })));
+  const seen = views.flatMap(v => v.body.view.me.hand.map(c => c.id));
+  assert.equal(new Set(seen).size, 48);
+  for (const v of views) { const text = JSON.stringify(v.body); assert.ok(!text.includes('keys')); assert.ok(!v.body.view.players.some(p => p.hand)); assert.equal(typeof v.body.view.deck, 'number'); }
+  const laid = await Promise.all(keys.map(key => ask({ do: 'lay', drive: 1, code, key })));
+  assert.ok(laid.every(l => l.status === 200));
+  assert.equal((await ask({ do: 'look', code, key: a.key })).body.view.phase, 'live');
+  const v = (await ask({ do: 'look', code, key: a.key })).body.version;
+  assert.equal((await ask({ do: 'look', code, key: a.key, version: v })).body.view, undefined);
+});
