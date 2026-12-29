@@ -57,5 +57,6 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
 - `fonts/Inter-Latin.woff2`: Inter with only the letters and weights (400 to 700) we use, cut from the full variable font with fontTools to load fast.
+- `images/turf-lines.svg`: the turf with angled yard lines behind the home page hero, and only there.
 - `images/turf-1.webp`: plain green. It used to be a drawing of grass, and the shop's pages still use the file by name as their background.
 - `images/tv-touchdown-2.webp`: the moving TV on the SCORING card. Kevin made it (2026-12-28). Only its edges were cleaned up, and the set was held still. `tv-touchdown-3.webp` is one frame of it, for people who have motion turned off.
