@@ -65,7 +65,7 @@ The gift address is only used to deliver the gift. It never goes on the sign-up 
 
 ## The printed deck
 
-ORDER CARDS goes to `/deck`: $19.99, US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
+ORDER CARDS opens `parlay-cards/order/`, with the cost and a note on why it's that much, and its button goes to `/deck` in the shop: $19.99, US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
 
 - `open`: `true` to sell, `false` for Coming Soon. The shop won't sell while either of the next two is missing.
 - `preorder`: `true` calls it a preorder on the page and at checkout. Set it to `false` once decks are in hand.

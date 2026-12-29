@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order Parlay Cards</title>
+<!-- ORDER CARDS on the home page opens this once deck.json says open, and the button here goes on to the shop's checkout.
+     Shipping and the ship date come from deck.json. The price is in shop/worker.js too, so change both. -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://parlaycards.net/order/">
+<link rel="icon" href="../favicon.ico?v=5" sizes="48x48">
+<meta name="theme-color" content="#179B46">
+<link rel="preload" href="../fonts/SairaCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../cards.css?v=cf376058">
+<link rel="stylesheet" href="../page.css?v=7b226dd0">
+<style>
+body{min-height:100vh;background:var(--green)}
+.top{display:block;width:152px;margin:22px auto 0}
+.top img{display:block;width:100%;height:auto}
+.box{width:calc(100% - 40px);max-width:560px;margin:24px auto 40px;padding:28px;border-radius:14px;background:#fff}
+.box h1,.box h2{color:var(--ink)}
+.box h1{font-size:40px;text-align:center}
+.box h2{font-size:28px;margin-bottom:8px}
+.box p{margin:12px 0}
+.cost{display:grid;grid-template-columns:1fr auto;gap:6px 20px;margin:20px 0;padding:14px 18px;border:1.5px solid var(--ink);border-radius:8px}
+.cost dt,.cost dd{margin:0}.cost dd{text-align:right}
+.cost .sum{font-weight:700}
+.go{display:block;margin:20px 0;padding:16px;border:2px solid var(--ink);border-radius:8px;background:var(--yellow);color:var(--ink);font:400 28px/1.1 "Head",Impact,sans-serif;letter-spacing:.02em;text-align:center;text-decoration:none}
+.go:hover{filter:brightness(1.06)}
+.box .go:focus-visible,.box a:focus-visible{outline-color:var(--ink)}
+.why{margin-top:28px;padding-top:24px;border-top:1.5px solid var(--ink)}
+</style>
+</head>
+<body>
+<a class="top" href="../"><img src="../images/logo-overlap.svg" alt="Parlay Cards home" width="760" height="360"></a>
+<main class="box">
+  <h1>ORDER CARDS</h1>
+  <p id="soon" role="status">Ready-made decks are coming soon.</p>
+  <div id="open" hidden>
+    <p>A ready-made deck of 54 cards in a card box, mailed to any US address. <span id="ships"></span></p>
+    <dl class="cost"><dt>One deck</dt><dd id="price">$19.99</dd><dt>Shipping</dt><dd id="shipping"></dd><dt class="sum">Total</dt><dd class="sum" id="total"></dd></dl>
+    <p>Your order comes with the PDF, so you can print a set and play while you wait.<span id="gift"></span></p>
+    <a class="go" href="https://buy.parlaycards.net/deck">CONTINUE TO CHECKOUT</a>
+  </div>
+  <div class="why">
+    <h2>WHY IS THIS SO EXPENSIVE?</h2>
+    <p>Because printing cards a few decks at a time costs a lot per deck. To bring the price down, we'd have to manufacture 500 decks or more at once.</p>
+    <p>Do you know a cheaper way to print cards? Please tell us: <!--email_off--><a href="mailto:missioncontrol@thegamebureau.com?subject=A%20cheaper%20way%20to%20print%20cards">missioncontrol@thegamebureau.com</a><!--/email_off--></p>
+  </div>
+</main>
+<script>
+const at = id => document.getElementById(id);
+fetch('../deck.json?t=' + Math.floor(Date.now() / 300000)).then(r => r.json()).then(d => {
+  if (d.open !== true) return;
+  const cost = cents => '$' + (cents / 100).toFixed(2);
+  at('ships').textContent = (d.preorder ? 'This is a preorder. You pay today, and your deck ships ' : 'It ships ') + d.ships + '.';
+  at('shipping').textContent = d.shipping ? cost(d.shipping) : 'Included';
+  at('total').textContent = cost(1999 + d.shipping);
+  if (d.gifts === true) at('gift').textContent = ' Buying a gift? Add their email at checkout.';
+  at('open').hidden = false; at('soon').hidden = true;
+}).catch(() => {});
+</script>
+</body>
+</html>
