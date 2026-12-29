@@ -144,7 +144,9 @@ async function webhook(env, req, origin) {
 // The key makes Resend drop a repeat, so the webhook and the thank-you page can both ask for the same email.
 async function sendEmail(env, origin, order) {
   if (!order.email) throw new Error('no email address on ' + order.id);
-  const link = `${origin}/d/${order.id}`;
+  const values = { link: esc(`${origin}/d/${order.id}`), contact: mailto(env) };
+  const words = fill((await shared('email.html')) || MAIL, values).replace(/<!--[^]*?-->/g, '');
+  const html = words.replace(TITLE, '').trim();
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': 'parlay-cards-' + order.id },
@@ -152,21 +154,32 @@ async function sendEmail(env, origin, order) {
       from: env.MAIL_FROM || 'Parlay Cards <missioncontrol@thegamebureau.com>',
       to: [order.email],
       reply_to: contact(env),
-      subject: (order.live ? '' : 'TEST: ') + 'Your Parlay Cards download',
-      text: [`Thank you for buying Parlay Cards. Your PDF is ready to download here:`, link,
-        'It has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.',
-        'Keep this email so you can download the cards again.', `How to play: ${SITE}`, `Questions: ${contact(env)}`].join('\n\n'),
-      html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#16181A;max-width:560px">
-<h1 style="font-size:24px;margin:0 0 14px">Your Parlay Cards are ready</h1>
-<p>Thank you for buying Parlay Cards.</p>
-<p style="margin:22px 0"><a href="${esc(link)}" style="background:#FFCD00;color:#16181A;border:2px solid #16181A;border-radius:6px;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Download the cards</a></p>
-<p>The PDF has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.</p>
-<p>Keep this email so you can download the cards again.</p>
-<p><a href="${SITE}">How to play</a><br>Questions: ${mailto(env)}</p></div>`,
+      subject: (order.live ? '' : 'TEST: ') + plain(words.match(TITLE)[1]),
+      text: plain(html),
+      html,
     }),
   });
-  if (!r.ok) throw new Error(`email ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (r.ok) return;
+  const why = await r.text();
+  if (r.status === 409 && why.includes('invalid_idempotent_request')) return; // already sent, with the words as they were a moment ago
+  throw new Error(`email ${r.status}: ${why.slice(0, 200)}`);
 }
+
+const TITLE = /<title>([^<]+)<\/title>/i;
+
+// The plain text version: each link is followed by its address, and each paragraph stands alone.
+const plain = (html) => html.replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([^]*?)<\/a>/gi, (_, url, label) => (url.startsWith('mailto:') ? label : `${label}: ${url}`))
+  .replace(/\s+/g, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|h1|h2|li|div)>/gi, '\n\n').replace(/<[^>]*>/g, '')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&rsquo;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+// Only sent when email.html on the site can't be used.
+const MAIL = `<title>Your Parlay Cards download</title>
+<p>Thank you for buying Parlay Cards.</p>
+<p><a href="{{link}}">Download the cards</a></p>
+<p>Print them on card stock at 100% size, on both sides, flipped on the long edge.</p>
+<p>Keep this email so you can download the cards again.</p>
+<p>Questions: {{contact}}</p>`;
 
 // ---------- download ----------
 
@@ -182,7 +195,7 @@ async function downloadPage(env, id) {
 
 // Puts the buyer's details into the download page. {{#email}}...{{/email}} is dropped when we have no address.
 const fill = (html, values) => html.replace(/\{\{#email\}\}([^]*?)\{\{\/email\}\}/g, values.email ? '$1' : '')
-  .replace(/\{\{(pdf|email|contact)\}\}/g, (_, name) => values[name]);
+  .replace(/\{\{(pdf|link|email|contact)\}\}/g, (_, name) => values[name]);
 
 // Only shown when download.html on the site can't be used.
 const SIMPLE = `<h1>Your cards are ready</h1>
@@ -280,12 +293,13 @@ const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
-// The nav header and the download page's words come from two files on the site, so a change there shows up here within
-// 5 minutes. They are plain HTML and CSS. If one is missing, slow or not what we expect, the page uses the last good copy,
+// The nav header, the download page's words and the email come from three files on the site, so a change there shows up here within
+// 5 minutes. They are plain HTML and CSS. If one is missing, slow or not what we expect, the shop uses the last good copy,
 // or else its own simple version.
 const LOGO = `<a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
 const SHARED = {
   'header.html': (html) => /<header[\s>][^]*<\/header>/i.test(html),
+  'email.html': (html) => html.includes('href="{{link}}"') && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact)\}\})/.test(html),
   'download.html': (html) => html.includes('href="{{pdf}}"') && !/\{\{(?!(pdf|contact|email|#email|\/email)\}\})/.test(html),
 };
 const lastGood = {};
