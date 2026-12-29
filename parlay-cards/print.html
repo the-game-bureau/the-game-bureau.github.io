@@ -11,7 +11,7 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .sheet{position:relative;width:var(--w);height:var(--h);break-after:page;overflow:hidden}
 .sheet:last-child{break-after:auto}
 .grid{position:absolute;left:calc((var(--w) - 7.5in)/2);top:calc((var(--h) - 10.5in)/2);display:grid;grid-template-columns:repeat(3,2.5in)}
-.cut{position:absolute;background:#9AA0A6}
+.cut{position:absolute;background:var(--gray)}
 .note{position:absolute;font-size:6pt;color:var(--gray);white-space:nowrap;writing-mode:vertical-rl;left:.14in;top:50%;transform:translateY(-50%) rotate(180deg)}
 /* The score sheet is one drawing, where 100 units are one inch. */
 .field{display:block;width:var(--w);height:var(--h)}
@@ -22,12 +22,12 @@ body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
 .ban .h{font-family:"Head"} .ban text{font-family:Inter,sans-serif}
 .rs p{margin:0 0 .05in}
 .rs .lead{font-size:11.5pt;font-weight:650;text-align:center;margin:.07in 0 .04in}
-.rs h2{font:400 16pt/1 "Head";color:var(--brand);margin:.07in 0 .045in;border-bottom:1.5pt solid var(--brand);padding-bottom:.03in}
+.rs h2{font:400 16pt/1 "Head";color:var(--green);margin:.07in 0 .045in;border-bottom:1.5pt solid var(--green);padding-bottom:.03in}
 .rs h3{font:400 13pt/1.1 "Head";margin:0 0 .02in}
 .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:.16in;margin-bottom:.07in}
-.what>div{background:var(--brand-tint);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
-.what>div:nth-child(1),.odd>div:nth-child(1){background:#E3F6E5}.what>div:nth-child(2),.odd>div:nth-child(2){background:#FFF6CC}.what>div:nth-child(3),.odd>div:nth-child(3){background:#FFE8DA}
-.odd>div{background:#FFE8DA;border-radius:.06in;padding:.08in .1in .04in}
+.what>div{background:var(--green-pale);border-radius:.06in;padding:.08in .1in .04in;display:flex;flex-direction:column}
+.what>div:nth-child(1),.odd>div:nth-child(1){background:var(--green-pale)}.what>div:nth-child(2),.odd>div:nth-child(2){background:var(--yellow-pale)}.what>div:nth-child(3),.odd>div:nth-child(3){background:var(--orange-pale)}
+.odd>div{background:var(--orange-pale);border-radius:.06in;padding:.08in .1in .04in}
 .play{display:grid;grid-template-columns:1fr auto;gap:.2in;align-items:center}
 .minis{--i:.255in;display:flex;flex-direction:column;gap:.08in}
 .rs ol{margin:0 0 .05in;padding-left:.2in}.rs li{margin-bottom:.025in}
@@ -52,17 +52,17 @@ let out = '';
 let last = '';
 if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on side 2
   const { RESULT, DETAIL, NUMBER } = ParlayCards;
-  const GREEN = '#2E6B3A', L = 40, R = 810;
+  const GREEN = 'var(--green)', L = 40, R = 810;
   const text = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" ${more}>${s}</text>`;
   const rect = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`;
   // An end zone: green with diagonal stripes, each one cut off at the edges of the zone.
-  const zone = (y, h) => rect(L, y, R - L, h, GREEN) + `<svg x="${L}" y="${y}" width="${R - L}" height="${h}" viewBox="0 0 ${R - L} ${h}"><path fill="#38784A" d="${Array.from({ length: 30 }, (_, i) => `M${i * 32 - h} ${h}l${h} -${h}h16l-${h} ${h}z`).join('')}"/></svg>`;
-  const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="#FFCD00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const zone = (y, h) => rect(L, y, R - L, h, GREEN) + `<svg x="${L}" y="${y}" width="${R - L}" height="${h}" viewBox="0 0 ${R - L} ${h}"><path fill="var(--green-dark)" fill-opacity=".3" d="${Array.from({ length: 30 }, (_, i) => `M${i * 32 - h} ${h}l${h} -${h}h16l-${h} ${h}z`).join('')}"/></svg>`;
+  const post = x => `<path d="M${x - 30} 58v42h60V58M${x} 100v34" fill="none" stroke="var(--yellow)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
   // The score sheet: a row for each drive, a column for each player, and a bubble for each score that grows with its points, so a filled 6
   // stands out. White with thin black lines, so it uses little ink and works in black and white. The only four scores a drive can give are
   // these, since each card counts only if the one before it is right.
   const SCORES = [0, RESULT, RESULT + DETAIL, RESULT + DETAIL + NUMBER];
-  const INK = '#16181A', X0 = 26, X1 = 825, SIDE = 32, PLAYERS = 8, DRIVES = 25, SPARE = 2, BLOCK = 5, TOP = 184, ROW = 30.8, COLW = (X1 - X0 - SIDE) / PLAYERS;
+  const INK = 'var(--ink)', X0 = 26, X1 = 825, SIDE = 32, PLAYERS = 8, DRIVES = 25, SPARE = 2, BLOCK = 5, TOP = 184, ROW = 30.8, COLW = (X1 - X0 - SIDE) / PLAYERS;
   const RADII = [7.4, 8.3, 9.5, 11.8], SIZES = [10.5, 11.5, 13, 15], SPACE = 1.7, WIDE = RADII.reduce((a, r) => a + 2 * r, 0) + 3 * SPACE;
   const word = (x, y, size, s, more = '') => `<text x="${x}" y="${y}" class="h" font-size="${size}" fill="${INK}" ${more}>${s}</text>`;
   const mid = (x, y, size, s) => text(x, y, size, s, `class="h" fill="${INK}"`);
@@ -77,11 +77,11 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   const deckTitle = (x, y, size) => {
     let at = 0;
     const row = [...'PARLAY CARDS'].map(c => { const [w, d] = LETTERS[c], here = at; at += w + 12; return d && `<path transform="translate(${here.toFixed(1)} 69)" d="${d}"/>`; }).join('');
-    return `<g transform="translate(${x} ${y}) scale(${size / 69})" stroke-linejoin="round"><g fill="${INK}" stroke="${INK}" stroke-width="17.5">${row}</g><g fill="#fff" stroke="#fff" stroke-width="13.5">${row}</g><g fill="#179B46">${row}</g></g>`;
+    return `<g transform="translate(${x} ${y}) scale(${size / 69})" stroke-linejoin="round"><g fill="${INK}" stroke="${INK}" stroke-width="17.5">${row}</g><g fill="#fff" stroke="#fff" stroke-width="13.5">${row}</g><g fill="var(--green)">${row}</g></g>`;
   };
   const key = [['WRONG RESULT', 392], ['RESULT', 498], ['RESULT + DETAIL', 572], ['ALL THREE', 698]];
   const score = `<div class="sheet"><svg class="field" viewBox="0 0 850 1100">
-    <defs><linearGradient id="fade"><stop offset=".18" stop-color="#179B46"/><stop offset=".42" stop-color="#FFCD00"/><stop offset=".58" stop-color="#FFCD00"/><stop offset=".82" stop-color="#FF6700"/></linearGradient></defs>
+    <defs><linearGradient id="fade"><stop offset=".18" stop-color="var(--green)"/><stop offset=".42" stop-color="var(--yellow)"/><stop offset=".58" stop-color="var(--yellow)"/><stop offset=".82" stop-color="var(--orange)"/></linearGradient></defs>
     <image href="./images/logo-overlap.svg?v=2" x="31" y="34" width="150" height="71"/>
     ${deckTitle(204, 34, 40)}${word(202, 106, 17, 'SCORE SHEET', 'letter-spacing="4"')}
     ${word(626, 50, 14, 'AFTER EACH DRIVE,')}${word(626, 68, 14, 'FILL IN EACH SCORE')}
@@ -94,7 +94,7 @@ if (what === 'deck' && !a4) { // the last sheet: rules on side 1, score sheet on
   </svg></div>`;
   const banner = (h, body) => `<svg class="ban" viewBox="${L} 0 ${R - L} ${h}">${zone(0, h)}${body}</svg>`;
   const rules = `<div class="sheet"><div class="rs">
-    ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#FFCD00" letter-spacing="6"')}</g>`)}
+    ${banner(86, `<g transform="translate(85 -30) scale(.8)">${post(-8) + post(858) + text(425, 107, 76, 'PARLAY CARDS', 'class="h" fill="#fff" letter-spacing="5"') + text(425, 133, 18, 'HOW TO PLAY', 'class="h" fill="#fff" letter-spacing="6"')}</g>`)}
     <p class="lead">Before each drive, build a parlay from your hand. 1 to 8 players per deck.</p>
     <h2>1. Pre-game</h2>
     <ol><li>Give each player 6 cards. Mutually decide how many drives you'll play. There are about 20 drives per game.</li>

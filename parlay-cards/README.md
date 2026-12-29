@@ -10,6 +10,23 @@ A touchdown by the offense counts as a Touchdown, and so does a kickoff returned
 
 Set by Kevin: any result 1, any detail 2, any number card 3, so a parlay with all three right scores 6. The numbers are in `cards.js` and everything else reads them from there. Everyone with the right result scores it, then everyone who also has the right detail. Everyone who has all three right scores the number too.
 
+## Colors
+
+The three main colors come from Kevin's card pictures. Everything else is a shade of those three, plus black, white and one gray. Change them at the top of `cards.css`.
+
+| Color | Code | Used for |
+|---|---|---|
+| Green | `#179B46` | Touchdown, the name of the game, the header and footer |
+| Yellow | `#FFCD00` | Field Goal, PRINT CARDS, the highlighter |
+| Orange | `#FF6700` | Turn Over, BUY CARDS |
+| Dark green | `#0E5D2A` | turf shading, stripes, links |
+| Pale green | `#E3F3E9` | backgrounds |
+| Pale yellow | `#FFF5CC` | backgrounds on the rules sheet |
+| Pale orange | `#FFE8D9` | backgrounds on the rules sheet |
+| Black | `#16181A` | lettering and lines, and small text on green |
+| Gray | `#6B7076` | cutting lines and thin lines |
+| White | `#FFFFFF` | cards and letter edges |
+
 ## Lettering
 
 Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.

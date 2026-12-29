@@ -1,5 +1,5 @@
 // Makes the pictures that stand for the game outside the page, all from the logo:
-//   images/share-4.png          1200 x 630, shown when the link is texted or posted
+//   images/share-5.png          1200 x 630, shown when the link is texted or posted
 //   images/apple-touch-icon.png  180 x 180, the iPhone and iPad home screen icon
 //   favicon.ico                  16, 32 and 48 px, from images/tab-icon-overlap.svg
 // Run: node parlay-cards/tools/build-images.js   (needs Playwright). Rename a picture when it changes, or phones keep the old one.
@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const uri = (f, type) => `data:${type};base64,` + fs.readFileSync(path.join(ROOT, f)).toString('base64');
-const turf = `#2E6B3A url(${uri('images/turf-1.webp', 'image/webp')}) center/360px`;
+const turf = `#179B46 url(${uri('images/turf-1.webp', 'image/webp')}) center/360px`;
 
 // The home screen icon is nearly square, so its five cards overlap more than in the wide logo.
 const card = (x, color) => `<rect x="${x}" y="0" width="250" height="350" rx="24" fill="#fff" stroke="#16181A" stroke-width="9"/><rect x="${x + 21}" y="21" width="208" height="308" rx="9" fill="${color}"/>`;
@@ -37,8 +37,8 @@ function ico(pngs) {
     return png;
   };
   const save = (f, data) => { fs.writeFileSync(path.join(ROOT, f), data); console.log(f, Math.round(data.length / 1024) + ' KB'); };
-  save('images/share-4.png', await shot(1200, 630, `<style>body{background:${turf}}</style><img src="${uri('images/logo-overlap.svg', 'image/svg+xml')}" width="640"><div style="font-size:136px;line-height:1;letter-spacing:.05em;margin:30px 0 6px">PARLAY CARDS</div><div style="font-size:46px;line-height:1.1;letter-spacing:.02em;color:#FFCD00">A card game to play while you watch American football.</div>`));
-  save('images/apple-touch-icon.png', await shot(180, 180, `<style>body{background:#2E6B3A}</style>${icon}`));
+  save('images/share-5.png', await shot(1200, 630, `<style>body{background:${turf}}</style><img src="${uri('images/logo-overlap.svg', 'image/svg+xml')}" width="640"><div style="font-size:136px;line-height:1;letter-spacing:.05em;margin:30px 0 6px">PARLAY CARDS</div><div style="font-size:46px;line-height:1.1;letter-spacing:.02em;color:#FFCD00">A card game to play while you watch American football.</div>`));
+  save('images/apple-touch-icon.png', await shot(180, 180, `<style>body{background:#179B46}</style>${icon}`));
   const sizes = [];
   for (const s of [16, 32, 48]) sizes.push([s, await shot(s, s, `<img src="${uri('images/tab-icon-overlap.svg', 'image/svg+xml')}" width="${s}" height="${s}">`, true)]);
   save('favicon.ico', ico(sizes));
