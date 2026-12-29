@@ -19,7 +19,6 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 | Green | `#179B46` | Touchdown, the name of the game, the header and footer |
 | Yellow | `#FFCD00` | Field Goal, PRINT CARDS, the highlighter |
 | Orange | `#FF6700` | Turn Over, BUY CARDS |
-| Dark green | `#0E5D2A` | turf shading, stripes, links |
 | Pale green | `#E3F3E9` | backgrounds |
 | Pale yellow | `#FFF5CC` | backgrounds on the rules sheet |
 | Pale orange | `#FFE8D9` | backgrounds on the rules sheet |
@@ -32,7 +31,7 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.
 
 - **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS and the section headings, at 40 px or taller.
-- **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green or turf.
+- **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green.
 
 On the cards, `cards.js` draws both styles from the letter outlines in `letters.js`. Card names and points on the colors are in Short Stack, black with a white edge. The number cards and the joker go with any Result, so their headers fade through all three colors, also with Short Stack names. Below the header, every card is white. The big numbers there are in black Full Deck, because green means Touchdown on a face. PARLAY CARDS on the back is in green Full Deck.
 
@@ -49,5 +48,5 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
-- `tools/build-turf.js`: draws `images/turf-1.webp`, the grass behind the hero and on the share card.
+- `images/turf-1.webp`: plain green. It used to be a drawing of grass, and the shop's pages still use the file by name as their background.
 - `images/tv-touchdown-2.webp`: the moving TV on the SCORING card. Kevin made it (2026-12-28). Only its edges were cleaned up, and the set was held still. `tv-touchdown-3.webp` is one frame of it, for people who have motion turned off.
