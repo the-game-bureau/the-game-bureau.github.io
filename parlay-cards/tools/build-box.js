@@ -15,7 +15,7 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'pdf');
     await page.goto(pathToFileURL(path.join(ROOT, 'box.html')).href + '?view=' + view);
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
     // Stop if anything no longer fits its colored panel.
-    const over = await page.evaluate(() => [...document.querySelectorAll('.sheet')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 30)));
+    const over = await page.evaluate(() => [...document.querySelectorAll('.area')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 30)));
     if (over.length) throw new Error(`${name}: doesn't fit: ${over.join(' / ')}`);
     const file = path.join(OUT, name);
     if (view === '3d') { await page.screenshot({ path: file }); continue; }
