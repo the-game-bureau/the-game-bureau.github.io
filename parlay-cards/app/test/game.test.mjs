@@ -109,6 +109,27 @@ test('"Go for it!" is 12 or 0, once a quarter, and the fourth quarter and overti
   r.doubles = false; assert.equal(view(r, 'p0').history[4].points.p0, 12, 'a game dealt with doubles off keeps its scoring');
   r.doubles = true; quarter(5); lay({ dare: true }); assert.equal(end(1), 24, 'overtime has its own'); nope(() => lay({ dare: true }), /overtime/);
 });
+test('one deck of 54 for every 6 players', () => {
+  for (const [n, decks] of [[1, 1], [6, 1], [7, 2], [12, 2], [13, 3], [18, 3]]) { const r = start(n), v = view(r, 'p0'); assert.equal(v.decks, decks); assert.equal(v.deck, 54 * decks - 6 * n); whole(r); }
+  nope(() => join(start(18), 'x', 'X'), /full/);
+});
+test('one player at a time looks for a Result card', () => {
+  const r = start(2), none = k => [0, 1, 2, 3, 4, 5].map(i => id(2, k, i)), E = id(3, 'even'), b = { drive: 1 }; rig(r, [none(0), none(1)]); r.deck = [...r.deck.filter(x => x !== E), E];
+  act(r, 'p0', 'draw', b); nope(() => act(r, 'p1', 'draw', b), /P0 is drawing/); act(r, 'p0', 'toss', { ...b, card: E }); assert.equal(view(r, 'p1').me.wait, 'p0');
+  nope(() => act(r, 'p1', 'draw', b), /next/); act(r, 'p1', 'draw', { ...b, away: ['p0'] }); r.deck.push(r.players[1].hand.pop()); r.players[1].drawn = null;
+  act(r, 'p0', 'lay', b); assert.equal(view(r, 'p1').me.wait, null); act(r, 'p1', 'draw', b);
+});
+test('the referee runs the game', () => {
+  const r = start(3), end = { drive: 1, g: 'td', how: 'RUN', digit: 1 }, b = { drive: 1 };
+  for (const p of ['p0', 'p1', 'p2']) act(r, p, 'lay', b);
+  assert.equal(r.phase, 'pick'); nope(() => act(r, 'p1', 'kickoff', b), /referee.*P0/); nope(() => act(r, 'p1', 'quarter', { drive: 1, quarter: 2 }), /referee/);
+  act(r, 'p0', 'kickoff', b); nope(() => act(r, 'p1', 'takeBack', b), /late/); nope(() => act(r, 'p1', 'end', end), /referee/); act(r, 'p0', 'end', end);
+  nope(() => act(r, 'p1', 'fix', end), /referee/); nope(() => act(r, 'p1', 'handOver', { who: 'p1' }), /referee/); nope(() => act(r, 'p1', 'takeOver', {}), /still here/);
+  act(r, 'p0', 'handOver', { who: 'p2' }); assert.equal(view(r, 'p2').me.host, true); assert.equal(view(r, 'p0').me.host, false); nope(() => act(r, 'p0', 'fix', end), /referee/);
+  act(r, 'p1', 'takeOver', { away: ['p2'] }); assert.equal(view(r, 'p1').me.host, true);
+  act(r, 'p1', 'leave', {}); assert.equal(view(r, 'p0').me.host, true, 'the referee left, so the longest-playing one is next');
+  act(r, 'p0', 'finish', {}); nope(() => act(r, 'p2', 'more', {}), /referee/); act(r, 'p0', 'more', {}); assert.equal(r.phase, 'pick');
+});
 test('a room from before quarters still works', () => {
   const r = start(1); delete r.quarter; act(r, 'p0', 'kickoff', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
   delete r.history[0].quarter; assert.equal(view(r, 'p0').quarter, 1); assert.equal(view(r, 'p0').history[0].quarter, 1);
