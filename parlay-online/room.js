@@ -136,8 +136,8 @@
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>${go('share', 'SEND A LINK', 'plain low')}`;
   }
   const people = () => `<ul class="people">${here().map(p => {
-    const gone = away.includes(p.id) && p.id !== v.me.id, st = gone ? 'away' : v.phase === 'pick' ? (p.ready ? 'cards down' : 'picking') : '';
-    return `<li class="${p.ready && v.phase === 'pick' ? 'ready' : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
+    const gone = away.includes(p.id) && p.id !== v.me.id, st = gone ? 'away' : v.phase === 'pick' ? (p.play?.g ? NAMES[p.play.g] : p.ready ? 'sitting out' : 'picking') : '';
+    return `<li class="${p.ready && v.phase === 'pick' ? `ready r-${p.play?.g}` : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
   }).join('')}</ul>`;
 
   function lobby() {
@@ -148,13 +148,15 @@
   }
 
   const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
+  // Everybody's parlay, face up. Yours is first, unless it's already on the screen.
+  const table = list => `<ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span>${p.points} ${p.points === 1 ? 'point' : 'points'}</span></div>${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : 'Joined during this drive'}</p></li>`).join('')}</ul>`;
   function pickScreen() {
     const me = v.me, mine = me.play ?? chosen(), need = me.need, waiting = here().filter(p => !p.ready);
     let ask, hint, dock;
     if (me.play) {
       ask = me.play.g ? "YOU'RE SET" : 'SITTING OUT';
       hint = `${waiting.length ? `Still picking: ${waiting.map(p => esc(p.name)).join(', ')}.` : ''} Tap KICKOFF when the drive starts.`;
-      dock = `${go('kickoff', 'KICKOFF', 'green')}${go('takeBack', me.play.g ? 'TAKE THEM BACK' : 'CHANGE MY MIND', 'plain low')}`;
+      dock = `${go('kickoff', 'KICKOFF', 'green')}${me.play.joker ? '<p class="small center">You called your joker, so your parlay stays down.</p>' : go('takeBack', me.play.g ? 'TAKE THEM BACK' : 'CHANGE MY MIND', 'plain low')}`;
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
       const got = card(me.drawn);
@@ -168,19 +170,20 @@
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
+    const down = here().filter(p => p.play && p.id !== me.id), others = down.length ? `<h2 aria-label="On the table">${title('ON THE TABLE', 'mid')}</h2>${table(down)}` : '';
     const picking = !me.play && !need, tossing = need === 'toss';
     return `<div class="play">${people()}<div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p></div>
       <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(card(me.drawn)) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
-      <h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
+      ${me.play ? others : ''}<h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
         const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = c.part < 2 || (c.part === 2 ? sel.result != null : sel.detail != null);
         return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : tossing || (picking && can) ? '' : 'dim'}" ${picking || tossing ? '' : 'disabled'}>${front(c)}</button>`;
-      }).join('')}</div>${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
+      }).join('')}</div>${me.play ? '' : others}${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
   }
 
   function liveScreen() {
     const list = [...here()].sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id));
     return `<div class="play"><div class="ask center"><h1 aria-label="Cards down!">${title('CARDS DOWN!')}</h1><p>Watch the drive. When it's over, anybody can enter how it ended.</p></div>
-      <ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span>${p.points} ${p.points === 1 ? 'point' : 'points'}</span></div>${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : 'Joined during this drive'}</p></li>`).join('')}</ul>
+      ${table(list)}
       <div class="dock">${go('openEnd', 'HOW DID IT END?')}</div></div>`;
   }
 
@@ -196,14 +199,14 @@
   // ---------- pop-ups ----------
   const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
   const pops = {
-    call: () => `${head('CALL YOUR JOKER', 'y')}<div class="in"><p>Jokers are wild. How will this drive end?</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
+    call: () => `${head('CALL YOUR JOKER', 'y')}<div class="in"><p>Jokers are wild. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
     kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. Anybody who isn't down sits this drive out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
     end() {
       const { g, how, digit } = pop;
       const what = { td: how === 'PASS' ? "Last digit of the receiver's jersey" : "Last digit of the scorer's jersey", fg: 'Last digit of the kick, in yards', to: 'Last digit of the game clock when the play is over' }[g];
       const help = { RUN: 'Any way in but a catch, or a kickoff returned for a touchdown', PASS: 'Somebody caught it', GOOD: 'It counts', MISS: 'Wide, short or blocked', PUNT: 'The offense kicks it away', OTHER: 'Interception, lost fumble, fourth-down stop, safety, or time runs out' };
       return `${head(pop.fix ? `FIX DRIVE ${pop.drive}` : 'HOW DID IT END?', 'y')}<div class="in"><div class="picks">${Object.keys(NAMES).map(x => pickButton('endG', x, RESULTS[x].name, RESULTS[x].art, x, g && g !== x, g === x)).join('')}</div>
-        ${g ? `<div class="picks two">${HOWS.map(h => pickButton('endHow', h[g], h[g], ICONS[h[g]], g, how && how !== h[g], how === h[g])).join('')}</div>${how ? `<p class="small center">${help[how]}</p>` : ''}` : '<p class="small">Touchdown means the offense scored it. If the defense scores, it\'s a Turn Over.</p>'}
+        ${g ? `<div class="picks two">${HOWS.map(h => pickButton('endHow', h[g], h[g], ICONS[h[g]], g, how && how !== h[g], how === h[g])).join('')}</div>${how ? `<p class="small center">${help[how]}</p>` : ''}` : '<p class="small">Touchdown means the offense scored it. A kickoff returned for a touchdown counts too: pick Run. If the defense scores, it\'s a Turn Over.</p>'}
         ${how ? `<p class="center"><b>${what}</b></p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-do="endDigit" data-id="${n}" aria-pressed="${digit === n}">${n}</button>`).join('')}</div>` : ''}
         ${digit != null ? go('saveEnd', 'SAVE IT', 'green') : ''}</div>`;
     },

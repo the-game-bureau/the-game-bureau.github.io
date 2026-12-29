@@ -36,10 +36,11 @@ test('what can be laid down', () => {
   nope(() => lay({ detail: D })); nope(() => lay({ result: T, number: N })); nope(() => lay({ result: D })); nope(() => lay({ result: T, detail: N }));
   nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /joker/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
   lay({ result: J, call: 'to', detail: D, number: N });
-  const other = view(r, 'p1');
-  assert.equal(other.players[0].play, null, 'hidden before the drive starts');
-  assert.ok(!JSON.stringify(other).includes('"joker":true'));
-  act(r, 'p0', 'takeBack', { drive: 1 }); lay({ result: T });
+  assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd' }, 'face up right away');
+  assert.ok(!JSON.stringify(view(r, 'p1')).includes('"cards"'), 'but not the rest of the hand');
+  nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /joker/);
+  r.players[0].play = null; lay({ result: T2 }); act(r, 'p0', 'takeBack', { drive: 1 });
+  assert.equal(view(r, 'p1').players[0].play, null); lay({ result: T });
   act(r, 'p1', 'lay', { drive: 1 });
   assert.equal(r.phase, 'live');
   assert.equal(view(r, 'p1').players[0].play.g, 'td');
