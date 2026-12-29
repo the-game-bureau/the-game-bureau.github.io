@@ -25,6 +25,19 @@
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '';
   const asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
+  // The game lives at app.parlaycards.net. A browser keeps each address's saved seats apart, so the old address sends people on
+  // with their seat after the #, which never reaches a server and is gone from the address bar right away.
+  const HOME = LOCAL ? location.origin + location.pathname : 'https://app.parlaycards.net/';
+  if (/(^|\.)thegamebureau\.com$/.test(location.hostname)) {
+    const c = asked || memory.get('last'), seat = c && memory.get(c)?.key;
+    location.replace(HOME + (asked ? `?room=${asked}` : '') + (seat ? `#seat=${c}.${seat}` : '')); return;
+  }
+  const [, from, carried] = location.hash.match(/^#seat=([A-Z]{4})\.([\w-]+)$/) ?? [];
+  if (from) {
+    if (!memory.get(from)) { memory.set(from, { key: carried }); if (!asked) memory.set('last', from); }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
   // ---------- talking to the server ----------
   async function send(body) {
     const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(LOCAL ? {} : { apikey: KEY }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
@@ -142,7 +155,7 @@
       ${asked ? `${go('join', `JOIN ROOM ${asked}`, 'green')}<button class="link" data-do="elsewhere">Start or join a different room</button>`
       : `${go('create', 'START A ROOM')}<div class="or">or</div><label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>${go('join', 'JOIN A ROOM', 'orange')}`}</div>`;
   }
-  const link = () => `${location.origin}${location.pathname}?room=${v.code}`;
+  const link = () => `${HOME}?room=${v.code}`;
   function invite() {
     const q = qrcode(0, 'M'); q.addData(link()); q.make();
     const n = q.getModuleCount(); let d = '';
