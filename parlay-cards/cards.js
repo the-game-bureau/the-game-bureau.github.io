@@ -22,6 +22,8 @@
   // 1 for a result, 2 for any detail, 3 for a number.
   // The page, the rules sheet and the score sheet all read these, so change points only here.
   const RESULT = 1, DETAIL = 2, NUMBER = 3;
+  // The web address printed on the card backs, the rules, the score sheet and the box. Change it only here.
+  const ADDRESS = 'thegamebureau.com/parlay-cards';
 
   // ANY is right whether the number is odd or even.
   const DIGITS = { odd: '1 3 5<br>7 9', even: '0 2 4<br>6 8', any: '0 1 2<br>3 4 5 6<br>7 8 9' };
@@ -52,7 +54,7 @@
     return `<div class="card f${part} c-${color}"><div class="face"><div class="top h">${short(name)}<span class="pts">${worth(points)}</span></div>${body}</div></div>`;
   };
   // Every card has this same back, so nobody can tell what is in a hand or what comes next. It looks the same upside down.
-  const end = `<div class="t h">${full('PARLAY CARDS')}</div><div class="more">thegamebureau.com/parlay-cards</div>`;
+  const end = `<div class="t h">${full('PARLAY CARDS')}</div><div class="more">${ADDRESS}</div>`;
   const back = () => `<div class="card back c-no"><div class="face"><div>${end}</div><img class="logo" src="./images/logo-overlap.svg?v=2" alt=""><div class="flip">${end}</div></div></div>`;
 
   // A finished parlay reads left to right. Cards 1 and 3 lie on card 2 and cover the strips that don't match.
@@ -69,5 +71,5 @@
   const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
     ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
 
-  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, short, front, back, parlay, deck };
+  window.ParlayCards = { RESULTS, HOWS, ICONS, RESULT, DETAIL, NUMBER, ADDRESS, short, front, back, parlay, deck };
 })();

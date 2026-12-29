@@ -41,7 +41,7 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `page.css`, `signup.js`: the look of `index.html` below the hero, and the email sign-up in its footer.
 - `more-information/index.html`: only sends old links to the rule book on the main page.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
-- `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
+- `cards.js`, `cards.css`: the cards, used by the web page and the PDFs. The web address printed on the card backs, rule book, score sheet and box is `ADDRESS` in `cards.js`.
 - `letters.js`: the letter outlines for the cards, made by `tools/build-letters.py`. Only needs making again if the font changes.
 - `header.html`: the navigation header for every Parlay Cards page except the home page, and its only copy. It is one style block and one `<header>`, with no script and full addresses. The shop fetches it from `https://thegamebureau.com/parlay-cards/header.html` each time a page opens and puts it at the top, so a change here shows up there. The home page has the same two buttons in its hero, so change those in `index.html` too.
 - `download.html`: the words and printing tips on the shop's download page. The shop pulls it in the same way, so a change here shows up there.
