@@ -41,8 +41,8 @@
 
   const front = ({ part, v }) => {
     const worth = n => `${short(n)}<small>${short(n === 1 ? 'POINT' : 'POINTS')}</small>`;
-    // The joker is a wild result: whoever plays it declares one of the three.
-    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h">${short('JOKER')}<span class="pts">${worth(RESULT)}</span></div><div class="say h">${short('DECLARE')}</div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${short(RESULTS[g].name)}</span></div>`).join('')}<div class="means">${RESULT} ${RESULT === 1 ? 'point' : 'points'} if result of drive is the one you declare</div></div></div>`;
+    // The wildcard (called the joker until December 29, 2026; the code still says joker) is a Result: whoever plays it says which of the three it is.
+    if (part === 0) return `<div class="card f1 joker c-no"><div class="face"><div class="top h">${short('WILDCARD')}<span class="pts">${worth(RESULT)}</span></div>${Object.keys(RESULTS).map(g => `<div class="pick h c-${g}"><span class="pi">${RESULTS[g].art}</span><span>${short(RESULTS[g].name)}</span></div>`).join('')}<div class="means">Say which one as you play it.<br>${RESULT} ${RESULT === 1 ? 'point' : 'points'} if that’s the result.</div></div></div>`;
     if (part === 2) {
       const arrow = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M0 5h18V0l12 7-12 7V9H0z"/></svg>';
       return `<div class="card f2"><div class="face">${Object.keys(RESULTS).map(g => `<div class="strip c-${g}"><div class="hd h"><span class="how">${short(HOWS[v][g])}</span><span class="pt">${worth('+' + DETAIL)}</span></div><div class="ic">${ICONS[HOWS[v][g]]}</div><div class="is h">${short(COUNTS[g])}${short('IS')}${arrow}</div></div>`).join('')}</div></div>`;
@@ -66,7 +66,7 @@
     return `<div class="parlay">${cards.map(([part, v, left]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${front({ part, v })}</div>`).join('')}</div>`;
   };
 
-  // 54 cards to play with, 18 of each kind. The jokers (part 0) count as results.
+  // 54 cards to play with, 18 of each kind. The wildcards (part 0) count as results.
   const times = (n, part, v) => Array(n).fill({ part, v });
   const deck = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
     ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];

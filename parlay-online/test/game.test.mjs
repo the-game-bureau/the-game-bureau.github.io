@@ -34,7 +34,7 @@ test('what can be laid down', () => {
   rig(r, [[T, J, D, N, T2, id(2, 1)], [id(1, 'fg'), id(1, 'fg', 1), id(1, 'fg', 2), id(3, 'even'), id(3, 'even', 1), id(3, 'even', 2)]]);
   const lay = b => act(r, 'p0', 'lay', { drive: 1, ...b });
   nope(() => lay({ detail: D })); nope(() => lay({ result: T, number: N })); nope(() => lay({ result: D })); nope(() => lay({ result: T, detail: N }));
-  nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /joker/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
+  nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /wildcard/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
   lay({ result: J, call: 'to', detail: D, number: N });
   assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd', dare: false }, 'face up right away');
   assert.deepEqual(view(r, 'p1').players[0].hand.map(c => c.id), [T, T2, id(2, 1)], 'and so is the rest of the hand');
