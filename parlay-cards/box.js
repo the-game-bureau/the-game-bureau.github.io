@@ -4,7 +4,7 @@
 (function () {
   // A printer's cards are thinner. The home size leaves room for 54 cards on heavy card stock, cut by hand.
   const PRINTER = { W: 2.6, H: 3.6, D: .75 }, HOME = { W: 2.65, H: 3.65, D: .85 };
-  const GLUE = .5, TUCK = .6, DUST = .6;     // the glue tab, the tucks at both ends, and the four small flaps
+  const GLUE = .55, TUCK = .46, DUST = .8;   // the glue tab, the tucks at both ends, and the four small flaps, about as on MakePlayingCards' box
   const BLEED = .125, NOTCH = .3;            // the thumb notch's radius, at the top of the back
   const n = v => `calc(${v}*var(--i))`;
 
@@ -31,30 +31,31 @@
   const KIND = { back: 'backside', left: 'side', right: 'side', top: 'cap', bottom: 'cap' };
   const panel = (k, w, h, css, more = '') => `<div class="pn ${KIND[k] || ''}" style="width:${n(w)};height:${n(h)};${css}">${PANELS[k]}${more}</div>`;
 
-  // The flat box, seen from the outside: glue tab, back, left side, front, right side. The top and bottom hang on the front.
+  // The flat box, seen from the outside: glue tab, back, left side, front, right side. The top hangs on the front and the bottom on the
+  // back, as on MakePlayingCards' box (mpc below), so the box made at home matches the printed one (Kevin, December 29, 2026).
   // lines: 'printer' has pink cut lines and blue fold lines. 'home' has black cut lines and thin gray fold lines, and its words are
   // on the tab and flaps, which are out of sight once the box is closed.
+  const tuckLogo = (x, y) => `<img src="./images/logo-overlap.svg" alt="" style="width:${n(.72)};left:${n(x - .36)};top:${n(y)};transform:translateY(-50%)">`;
   function flat({ W, H, D }, lines) {
     const xB = GLUE, xL = xB + W, xF = xL + D, xR = xF + W, xE = xR + D, y0 = TUCK + D, y1 = y0 + H, yE = y1 + D + TUCK;
     const at = (x, y) => `left:${n(x + BLEED)};top:${n(y + BLEED)}`;
     const mark = (x, y, w, h, text, css = '') => `<div class="mark" style="${at(x, y)};width:${n(w)};height:${n(h)};${css}">${text}</div>`;
     let art = panel('back', W, H, at(xB, y0)) + panel('left', D, H, at(xL, y0)) + panel('front', W, H, at(xF, y0)) + panel('right', D, H, at(xR, y0))
-      + panel('top', W, D, at(xF, TUCK)) + panel('bottom', W, D, at(xF, y1));
+      + panel('top', W, D, at(xF, TUCK)) + panel('bottom', W, D, at(xB, y1))
+      + tuckLogo(xF + W / 2 + BLEED, TUCK / 2 + BLEED) + tuckLogo(xB + W / 2 + BLEED, yE - TUCK / 2 + BLEED);
     if (lines === 'home') {
       art += `<div class="mark glue" style="${at(0, y0)};width:${n(GLUE)};height:${n(H)};clip-path:polygon(100% 0,0 ${n(.15)},0 calc(100% - ${n(.15)}),100% 100%)"><span>GLUE HERE</span></div>`
-        + mark(xF, 0, W, TUCK, 'TUCK IN') + mark(xF, yE - TUCK, W, TUCK, 'TUCK IN')
         + [xL, xR].map(x => mark(x, y0 - DUST, D, DUST, 'FOLD<br>IN') + mark(x, y1, D, DUST, 'FOLD<br>IN')).join('');
-    } else {
-      art += [TUCK / 2, yE - TUCK / 2].map(y => `<img src="./images/logo-overlap.svg" alt="" style="width:${n(.72)};${at(xF + W / 2 - .36, y - .17)}">`).join('');
     }
-    // the small flaps, up at the top (s = -1) and down at the bottom (s = 1)
-    const dust = (x, y, s) => `L${x} ${y}L${x + .05} ${y + s * .12}L${x + .12} ${y + s * DUST}L${x + D - .12} ${y + s * DUST}L${x + D - .05} ${y + s * .12}L${x + D} ${y}`;
+    // The small flaps, up at the top (s = -1) and down at the bottom (s = 1). The side at a slants, and the side at b is next to a big flap.
+    const dust = (a, b, y, s) => { const d = Math.sign(b - a); return [[a, y], [a + d * .03, y + s * .25], [a + d * .09, y + s * .33], [a + d * .12, y + s * DUST], [b - d * .06, y + s * DUST], [b, y]]; };
+    const go = points => points.map(([x, y]) => `L${x} ${y}`).join('');
     const r = .25;
-    const cut = `M${xB} ${y0}L0 ${y0 + .15}V${y1 - .15}L${xB} ${y1}H${xL}${dust(xL, y1, 1)}`
-      + `V${y1 + D}L${xF + .03} ${y1 + D + .05}V${yE - r}Q${xF + .03} ${yE} ${xF + .03 + r} ${yE}H${xR - .03 - r}Q${xR - .03} ${yE} ${xR - .03} ${yE - r}V${y1 + D + .05}L${xR} ${y1 + D}V${y1}${dust(xR, y1, 1)}`
-      + `V${y0}L${xE - .05} ${y0 - .12}L${xE - .12} ${y0 - DUST}H${xR + .12}L${xR + .05} ${y0 - .12}L${xR} ${y0}V${TUCK}L${xR - .03} ${TUCK - .05}V${r}Q${xR - .03} 0 ${xR - .03 - r} 0H${xF + .03 + r}Q${xF + .03} 0 ${xF + .03} ${r}V${TUCK - .05}L${xF} ${TUCK}V${y0}`
-      + `L${xF - .05} ${y0 - .12}L${xF - .12} ${y0 - DUST}H${xL + .12}L${xL + .05} ${y0 - .12}L${xL} ${y0}H${xB + W / 2 + NOTCH}A${NOTCH} ${NOTCH} 0 0 1 ${xB + W / 2 - NOTCH} ${y0}Z`;
-    const fold = [xB, xL, xF, xR].map(x => `M${x} ${y0}V${y1}`).join('') + `M${xF} ${TUCK}H${xR}M${xF} ${y1 + D}H${xR}M${xL} ${y0}H${xE}M${xL} ${y1}H${xE}`;
+    const cut = `M${xB} ${y0}L0 ${y0 + .15}V${y1 - .15}L${xB} ${y1}V${y1 + D}L${xB + .03} ${y1 + D + .05}V${yE - r}Q${xB + .03} ${yE} ${xB + .03 + r} ${yE}H${xL - .03 - r}Q${xL - .03} ${yE} ${xL - .03} ${yE - r}V${y1 + D + .05}L${xL} ${y1 + D}V${y1}`
+      + go(dust(xF, xL, y1, 1).reverse()) + go(dust(xR, xE, y1, 1)) + go(dust(xE, xR, y0, -1))
+      + `V${TUCK}L${xR - .03} ${TUCK - .05}V${r}Q${xR - .03} 0 ${xR - .03 - r} 0H${xF + .03 + r}Q${xF + .03} 0 ${xF + .03} ${r}V${TUCK - .05}L${xF} ${TUCK}V${y0}`
+      + go(dust(xL, xF, y0, -1).reverse()) + `H${xB + W / 2 + NOTCH}A${NOTCH} ${NOTCH} 0 0 1 ${xB + W / 2 - NOTCH} ${y0}Z`;
+    const fold = [xB, xL, xF, xR].map(x => `M${x} ${y0}V${y1}`).join('') + `M${xF} ${TUCK}H${xR}M${xB} ${y1 + D}H${xL}M${xL} ${y0}H${xE}M${xB} ${y1}H${xF}M${xR} ${y1}H${xE}`;
     const w = xE + 2 * BLEED, h = yE + 2 * BLEED;
     const [c, f] = lines === 'home' ? ['#16181A', '#6B7076'] : ['#E6007E', '#009FE3'];
     const over = lines ? `<svg viewBox="${-BLEED} ${-BLEED} ${w} ${h}" style="left:0;top:0;width:${n(w)};height:${n(h)}" fill="none"><path d="${cut}" stroke="${c}" stroke-width=".012"/><path d="${fold}" stroke="${f}" stroke-width=".01" stroke-dasharray=".07 .05"/></svg>` : '';
@@ -63,7 +64,7 @@
 
   // MakePlayingCards' own poker tuck box for up to 55 cards on S30 stock (their file poker20_5mm.pdf, checked December 29, 2026).
   // Their sheet is 19 x 13 inches and the box can't move on it. Numbers are points from the top left, copied from that file.
-  // Here the bottom hangs on the back, not on the front. The white borders run into the bleed, so the art needs none.
+  // The white borders run into the bleed, so the art needs none.
   const MPC = {
     back: [462.04, 340.13, 647.71, 596.97], left: [647.71, 340.13, 705.82, 596.4], front: [705.82, 339.6, 891.49, 595.84],
     right: [891.49, 340.16, 948.47, 595.84], top: [705.82, 280.91, 891.49, 339.6], bottom: [462.04, 596.97, 647.71, 655.09],
@@ -77,9 +78,9 @@
   function mpc(lines) {
     const pt = v => (v / 72).toFixed(4);
     const art = Object.entries(MPC).map(([k, [x, y, x2, y2]]) => panel(k, pt(x2 - x), pt(y2 - y), `left:${n(pt(x))};top:${n(pt(y))}`)).join('')
-      + MPC_TUCKS.map(([x, y]) => `<img src="./images/logo-overlap.svg" alt="" style="width:${n(.72)};left:${n(pt(x - 25.92))};top:${n(pt(y))};transform:translateY(-50%)">`).join('');
+      + MPC_TUCKS.map(([x, y]) => tuckLogo(x / 72, y / 72)).join('');
     const over = lines ? `<svg viewBox="0 0 1368 936" style="left:0;top:0;width:${n(19)};height:${n(13)}" fill="none"><path d="${MPC_LINES.bleed}" stroke="#6B7076" stroke-width=".7"/><path d="${MPC_LINES.cut}" stroke="#E6007E"/><path d="${MPC_LINES.fold}" stroke="#009FE3" stroke-dasharray="5 3.5"/></svg>` : '';
-    return { w: 19, h: 13, html: `<div class="flat mpc" style="width:${n(19)};height:${n(13)}">${art}${over}</div>` };
+    return { w: 19, h: 13, html: `<div class="flat" style="width:${n(19)};height:${n(13)}">${art}${over}</div>` };
   }
 
   const key = (inner, text) => `<span><svg viewBox="0 0 50 14">${inner}</svg>${text}</span>`;
