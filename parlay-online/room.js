@@ -156,7 +156,7 @@
     if (me.play) {
       ask = me.play.g ? "YOU'RE SET" : 'SITTING OUT';
       hint = `${waiting.length ? `Still picking: ${waiting.map(p => esc(p.name)).join(', ')}.` : ''} Tap KICKOFF when the drive starts.`;
-      dock = `${go('kickoff', 'KICKOFF', 'green')}${me.play.joker ? '<p class="small center">You called your joker, so your parlay stays down.</p>' : go('takeBack', me.play.g ? 'TAKE THEM BACK' : 'CHANGE MY MIND', 'plain low')}`;
+      dock = `${go('kickoff', 'KICKOFF', 'green')}${me.play.g ? '<p class="small center">Once your cards are down, you can\'t change them.</p>' : go('takeBack', 'CHANGE MY MIND', 'plain low')}`;
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
       const got = card(me.drawn);
@@ -165,7 +165,7 @@
     } else {
       const r = sel.result != null, d = sel.detail != null, n = sel.number != null;
       ask = !r ? 'HOW DOES IT END?' : !d ? 'HOW EXACTLY?' : !n ? 'ODD OR EVEN?' : 'LOOKS GOOD!';
-      hint = !r ? 'Tap a Result card, or sit this one out.' : !d ? 'Add a Detail card, or stop here.' : !n ? 'Add a Number card, or stop here.' : 'Lay them down before the drive starts.';
+      hint = !r ? 'Tap a Result card, or sit this one out.' : !d ? 'Add a Detail card, or stop here.' : !n ? 'Add a Number card, or stop here.' : 'Lay them down before the drive starts. Then you can\'t change them.';
       dock = `${r ? go('lay', 'LAY THEM DOWN') : ''}<div class="row">${r ? '' : go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
@@ -204,7 +204,7 @@
     end() {
       const { g, how, digit } = pop;
       const what = { td: how === 'PASS' ? "Last digit of the receiver's jersey" : "Last digit of the scorer's jersey", fg: 'Last digit of the kick, in yards', to: 'Last digit of the game clock when the play is over' }[g];
-      const help = { RUN: 'Any way in but a catch, or a kickoff returned for a touchdown', PASS: 'Somebody caught it', GOOD: 'It counts', MISS: 'Wide, short or blocked', PUNT: 'The offense kicks it away', OTHER: 'Interception, lost fumble, fourth-down stop, safety, or time runs out' };
+      const help = { RUN: 'Any way in but a catch, or a kickoff returned for a touchdown', PASS: 'Somebody caught it', GOOD: 'It counts', MISS: 'Wide, short or blocked', PUNT: 'The offense kicks it away, even if it\'s blocked', OTHER: 'Interception, lost fumble, fourth-down stop, safety, the half or game ends, or the kicking team recovers the kickoff' };
       return `${head(pop.fix ? `FIX DRIVE ${pop.drive}` : 'HOW DID IT END?', 'y')}<div class="in"><div class="picks">${Object.keys(NAMES).map(x => pickButton('endG', x, RESULTS[x].name, RESULTS[x].art, x, g && g !== x, g === x)).join('')}</div>
         ${g ? `<div class="picks two">${HOWS.map(h => pickButton('endHow', h[g], h[g], ICONS[h[g]], g, how && how !== h[g], how === h[g])).join('')}</div>${how ? `<p class="small center">${help[how]}</p>` : ''}` : '<p class="small">Touchdown means the offense scored it. A kickoff returned for a touchdown counts too: pick Run. If the defense scores, it\'s a Turn Over.</p>'}
         ${how ? `<p class="center"><b>${what}</b></p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-do="endDigit" data-id="${n}" aria-pressed="${digit === n}">${n}</button>`).join('')}</div>` : ''}
