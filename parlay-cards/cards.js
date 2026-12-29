@@ -8,7 +8,7 @@
     fg: { name: 'FIELD GOAL', means: 'field goal attempt', art: POST },
     to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img src="./images/result-turn-over.svg" alt="">' },
   };
-  // Kevin's icon for each detail, in black, for the colored panel behind it. The second value is its width in inches,
+  // Kevin's icon for each detail, in black, on white. The second value is its width in inches,
   // set by eye so that all six look the same size.
   const ICONS = Object.fromEntries(Object.entries({ RUN: .54, PASS: .56, GOOD: .54, MISS: .66, PUNT: .57, OTHER: .4 })
     .map(([name, width]) => [name, `<img src="./images/detail-${name.toLowerCase()}.svg" alt="" style="width:calc(${width}*var(--i))">`]));
