@@ -28,7 +28,7 @@ const PRODUCTS = {
     price: 199, // cents; also shown on the Parlay Cards page
     codes: true, // takes discount codes. Leave this off the printed deck, or a code for a free download makes the deck free too
     name: 'Parlay Cards (PDF download)',
-    about: 'The 54 cards, the rules and the score sheet, to print and cut out.',
+    about: 'The 54 cards and the score sheet, to print and cut out.',
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
   },
 };
@@ -202,7 +202,7 @@ const SIMPLE = `<h1>Your cards are ready</h1>
 <p>Thank you for buying Parlay Cards.{{#email}} We&rsquo;re also emailing this link to <strong>{{email}}</strong>.{{/email}}</p>
 <p><a class="button" href="{{pdf}}">DOWNLOAD THE CARDS</a></p>
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
-<ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
+<ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last page is the score sheet.</li></ul>
 <p class="small">Can&rsquo;t find the email? Check your spam folder, or write to {{contact}}.</p>`;
 
 async function download(env, req, id) {
