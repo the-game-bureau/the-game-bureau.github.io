@@ -1,6 +1,6 @@
 /* The rules of an online Parlay Cards room, with no network and no database, so any host can run them.
    A room is one plain object. Each action checks the rules and changes the room, or throws a Nope with words for the player.
-   Only view() decides what a phone gets to see: a player's own hand, and other people's cards once they're face up. */
+   Only view() decides what a phone gets to see: a player's own hand, and the parlays on the table, which are face up for the whole room. */
 
 export class Nope extends Error {}
 const no = words => { throw new Nope(words); };
@@ -90,7 +90,7 @@ const actions = {
     say(room, 'The cards are dealt.');
   },
 
-  // Lay down 0 to 3 cards. They stay hidden from everyone else until the drive starts.
+  // Lay down 0 to 3 cards, face up: everybody sees them right away (Kevin, 2026-12-28).
   lay(room, p, { drive, result, call, detail, number }) {
     picking(room, drive);
     if (p.play) no('Your cards are already down.');
@@ -107,6 +107,7 @@ const actions = {
   },
   takeBack(room, p, { drive }) {
     picking(room, drive);
+    if (p.play?.joker) no("You called your joker, so it can't be changed.");
     p.play = null;
   },
 
@@ -242,12 +243,12 @@ export function act(room, pid, action, body) {
 }
 
 export function view(room, pid) {
-  const me = find(room, pid), sum = totals(room), live = room.phase === 'live';
+  const me = find(room, pid), sum = totals(room);
   const show = id => ({ id, ...face(id) });
   return {
     code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks,
     me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn },
-    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: live && p.play ? record(p) : null })),
+    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null })),
     history: room.history.map(d => ({ ...d, points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, score(play, d.end)])) })),
     log: room.log.slice(-6),
   };
