@@ -16,7 +16,7 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 
 | Color | Code | Used for |
 |---|---|---|
-| Green | `#179B46` | Touchdown, the name of the game, the header and footer, PRINT CARDS and SCORE CARD |
+| Green | `#179B46` | Touchdown, the name of the game, the header and footer, SELF PRINT and SCORE CARD |
 | Yellow | `#FFCD00` | Field Goal, BUY CARDS, the highlighter |
 | Orange | `#FF6700` | Turn Over, RULE BOOK |
 | Pale green | `#E3F3E9` | backgrounds |
@@ -59,5 +59,6 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `fonts/Inter-Latin.woff2`: Inter with only the letters and weights (400 to 700) we use, cut from the full variable font with fontTools to load fast.
 - `images/turf-photo.webp`, `images/turf-photo-phone.webp`: Kevin's turf photo behind the home page hero, and only there. The phone one is cropped so the words sit on plain grass.
 - `images/turf-lines.svg`: the drawn turf it replaced, kept so it's easy to go back.
+- `images/yard-line.svg`: the green yard line between the steps of the rule book.
 - `images/turf-1.webp`: plain green. It used to be a drawing of grass, and the shop's pages still use the file by name as their background.
 - `images/tv-touchdown-2.webp`: the moving TV on the SCORING card. Kevin made it (2026-12-28). Only its edges were cleaned up, and the set was held still. `tv-touchdown-3.webp` is one frame of it, for people who have motion turned off.
