@@ -137,7 +137,7 @@
   }
   const people = () => `<ul class="people">${here().map(p => {
     const gone = away.includes(p.id) && p.id !== v.me.id, st = gone ? 'away' : v.phase === 'pick' ? (p.play?.g ? NAMES[p.play.g] : p.ready ? 'sitting out' : 'picking') : '';
-    return `<li class="${p.ready && v.phase === 'pick' ? `ready r-${p.play?.g}` : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
+    return `<li ${v.phase === 'lobby' ? '' : `data-do="hands" data-id="${p.id}" role="button" tabindex="0" aria-label="See ${esc(p.name)}'s cards. ${p.points} points. ${st}"`} class="${p.ready && v.phase === 'pick' ? `ready r-${p.play?.g}` : ''} ${gone ? 'away' : ''}"><span>${esc(p.name)}</span>${v.phase === 'lobby' ? '' : `<b>${p.points}</b>`}${st ? `<span class="st">${st}</span>` : ''}</li>`;
   }).join('')}</ul>`;
 
   function lobby() {
@@ -150,6 +150,12 @@
   const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
   // Everybody's parlay, face up. Yours is first, unless it's already on the screen.
   const table = list => `<ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span>${p.points} ${p.points === 1 ? 'point' : 'points'}</span></div>${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : 'Joined during this drive'}</p></li>`).join('')}</ul>`;
+  // Somebody with no Result card draws and discards face up, so the room can follow along.
+  const mini = list => `<div class="mini" aria-hidden="true">${list.map(front).join('')}</div>`;
+  const hunts = list => list.map(p => {
+    const got = p.hand.find(c => c.id === p.drawn);
+    return got || p.tossed.length ? `<li><div class="who"><span>${esc(p.name)}</span><span class="small">${p.hand.some(c => c.part < 2) ? 'Got a Result card' : 'Looking for a Result card'}</span></div>${got ? `<p>Drew ${cardWords(got)}</p>${mini([got])}` : ''}${p.tossed.length ? `<p>Discarded ${p.tossed.map(cardWords).join('; ')}</p>${mini(p.tossed)}` : ''}</li>` : '';
+  }).join('');
   function pickScreen() {
     const me = v.me, mine = me.play ?? chosen(), need = me.need, waiting = here().filter(p => !p.ready);
     let ask, hint, dock;
@@ -160,7 +166,7 @@
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
       const got = card(me.drawn);
-      hint = { draw: 'Draw a card, then discard one, until you get a Result card.', toss: got && `You drew ${got.part === 0 ? 'a joker!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
+      hint = { draw: 'Sit this one out, or draw a card and discard a card, face up, until you get a Result card. You keep the first one you draw.', toss: got && `You drew ${got.part === 0 ? 'a joker!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.`, none: "There are none left in the deck either. Sit this drive out." }[need];
       dock = need === 'toss' ? '' : `${need === 'draw' ? go('draw', 'DRAW A CARD') : ''}<div class="row">${go('sit', 'SIT OUT', 'plain low')}${go('kickoff', 'KICKOFF', 'green low')}</div>`;
     } else {
       const r = sel.result != null, d = sel.detail != null, n = sel.number != null;
@@ -170,20 +176,21 @@
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    const down = here().filter(p => p.play && p.id !== me.id), others = down.length ? `<h2 aria-label="On the table">${title('ON THE TABLE', 'mid')}</h2>${table(down)}` : '';
+    const down = here().filter(p => p.play && p.id !== me.id), hunt = hunts(here().filter(p => !p.play && p.id !== me.id)),
+      others = down.length || hunt ? `<h2 aria-label="On the table">${title('ON THE TABLE', 'mid')}</h2>${hunt ? `<ul class="shown">${hunt}</ul>` : ''}${down.length ? table(down) : ''}` : '';
     const picking = !me.play && !need, tossing = need === 'toss';
     return `<div class="play">${people()}<div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p></div>
       <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(card(me.drawn)) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
       ${me.play ? others : ''}<h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
         const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = c.part < 2 || (c.part === 2 ? sel.result != null : sel.detail != null);
-        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : tossing || (picking && can) ? '' : 'dim'}" ${picking || tossing ? '' : 'disabled'}>${front(c)}</button>`;
-      }).join('')}</div>${me.play ? '' : others}${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
+        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : (tossing && c.part > 1) || (picking && can) ? '' : 'dim'}" ${picking || (tossing && c.part > 1) ? '' : 'disabled'}>${front(c)}</button>`;
+      }).join('')}</div>${here().length > 1 ? go('hands', "EVERYONE'S CARDS", 'plain low') : ''}${me.play ? '' : others}${lastLog()}<p class="small center">${v.deck} cards in the deck, ${v.discard} in the discards</p>${dock && `<div class="dock">${dock}</div>`}</div>`;
   }
 
   function liveScreen() {
     const list = [...here()].sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id));
     return `<div class="play"><div class="ask center"><h1 aria-label="Cards down!">${title('CARDS DOWN!')}</h1><p>Watch the drive. When it's over, anybody can enter how it ended.</p></div>
-      ${table(list)}
+      ${table(list)}${here().length > 1 ? go('hands', "EVERYONE'S CARDS", 'plain low') : ''}
       <div class="dock">${go('openEnd', 'HOW DID IT END?')}</div></div>`;
   }
 
@@ -201,6 +208,12 @@
   const pops = {
     call: () => `${head('CALL YOUR JOKER', 'y')}<div class="in"><p>Jokers are wild. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
     kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. Anybody who isn't down sits this drive out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
+    // Everybody's hand. The player who was tapped comes first.
+    hands() {
+      const list = here().filter(p => p.id !== v.me.id || pop.who === p.id).sort((a, b) => (b.id === pop.who) - (a.id === pop.who));
+      const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
+      return `${head("EVERYONE'S CARDS")}<div class="in">${list.map(p => `<section class="stack"><h3>${p.id === v.me.id ? 'You' : esc(p.name)}<span class="small">${p.play ? (p.play.g ? `On the table: ${words(p.play)}` : 'Sitting out') : v.phase === 'pick' ? 'Picking' : ''}</span></h3><ul class="open">${[...p.hand].sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v))).map(c => `<li><span class="sr">${cardWords(c)}</span><div aria-hidden="true">${front(c)}</div></li>`).join('')}</ul></section>`).join('')}</div>`;
+    },
     end() {
       const { g, how, digit } = pop;
       const what = { td: how === 'PASS' ? "Last digit of the receiver's jersey" : "Last digit of the scorer's jersey", fg: 'Last digit of the kick, in yards', to: 'Last digit of the game clock when the play is over' }[g];
@@ -294,7 +307,7 @@
     endDigit(el) { open({ ...pop, digit: Number(el.dataset.id) }); },
     async saveEnd() { const { fix, drive, g, how, digit } = pop, ok = await act(fix ? 'fix' : 'end', { drive, g, how, digit }); if (ok && fix) open({ kind: 'ended', n: drive }); },
     fix(el) { const d = v.history.find(x => x.n === Number(el.dataset.id)); open({ kind: 'end', fix: true, drive: d.n, ...d.end }); },
-    sheet() { open({ kind: 'sheet' }); }, room() { open({ kind: 'room' }); }, close() { open(null); },
+    sheet() { open({ kind: 'sheet' }); }, hands(el) { open({ kind: 'hands', who: el.dataset.id }); }, room() { open({ kind: 'room' }); }, close() { open(null); },
     more() { act('more'); },
     async sure(el) {
       const id = el.dataset.id;
@@ -304,7 +317,9 @@
     },
   };
   document.addEventListener('click', e => { const el = e.target.closest('[data-do]'); if (el && !el.disabled) taps[el.dataset.do](el); });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[asked || $('#code')?.value ? 'join' : 'create'](); } });
+  document.addEventListener('keydown', e => {
+    if (['Enter', ' '].includes(e.key) && e.target.matches('li[data-do]')) { e.preventDefault(); return e.target.click(); }
+    if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[asked || $('#code')?.value ? 'join' : 'create'](); } });
 
   function resume(c) {
     const saved = memory.get(c); if (!saved) return false;

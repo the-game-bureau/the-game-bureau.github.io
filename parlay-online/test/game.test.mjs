@@ -37,7 +37,7 @@ test('what can be laid down', () => {
   nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /joker/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
   lay({ result: J, call: 'to', detail: D, number: N });
   assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd' }, 'face up right away');
-  assert.ok(!JSON.stringify(view(r, 'p1')).includes('"cards"'), 'but not the rest of the hand');
+  assert.deepEqual(view(r, 'p1').players[0].hand.map(c => c.id), [T, T2, id(2, 1)], 'and so is the rest of the hand');
   nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
   r.players[0].play = null; lay({ result: T2 }); nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
   r.players[0].play = null; lay({}); act(r, 'p0', 'takeBack', { drive: 1 });
@@ -57,7 +57,8 @@ test('no Result card: draw one, discard one, until there is one', () => {
   assert.equal(need(), 'draw'); go('draw'); assert.equal(need(), 'toss');
   nope(() => go('draw'), /Discard/); nope(() => go('lay'), /Discard/); nope(() => go('toss', { card: T }), /hand/);
   go('toss', { card: E }); assert.equal(need(), 'draw'); go('draw');
-  nope(() => go('toss', { card: T }), /only Result/); go('toss', { card: none[0] });
+  nope(() => go('toss', { card: T }), /first Result/); go('toss', { card: none[0] });
+  const seen = view(r, 'p1').players[0]; assert.deepEqual(seen.tossed, [face(E), face(none[0])], 'discards are face up'); assert.ok(seen.hand.some(c => c.id === T));
   assert.equal(need(), null); assert.equal(r.players[0].hand.length, 6); whole(r); go('lay', { result: T });
 });
 test('the deck runs out: shuffle the discards, and sit out if no Result card is left', () => {
@@ -111,7 +112,7 @@ test('1000 random games never lose, copy or leak a card', () => {
   }
 });
 
-test('the server: keys, hidden hands and everybody tapping at once', async () => {
+test('the server: keys, open hands, a secret deck and everybody tapping at once', async () => {
   const store = memory(), ask = b => handle(b, store);
   const a = (await ask({ do: 'create', name: 'Ann' })).body, code = a.view.code;
   const js = await Promise.all(['Bob', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal'].map(name => ask({ do: 'join', code: code.toLowerCase(), name })));
@@ -126,7 +127,7 @@ test('the server: keys, hidden hands and everybody tapping at once', async () =>
   const seen = views.flatMap(v => v.body.view.me.hand.map(c => c.id));
   assert.equal(new Set(seen).size, 48);
   assert.equal(views[0].body.view.decks, 2, '7 or more players use two decks');
-  for (const v of views) { const text = JSON.stringify(v.body); assert.ok(!text.includes('keys')); assert.ok(!v.body.view.players.some(p => p.hand)); assert.equal(typeof v.body.view.deck, 'number'); }
+  for (const v of views) { const text = JSON.stringify(v.body); assert.ok(!text.includes('keys')); assert.ok(v.body.view.players.every(p => p.hand.length === 6)); assert.equal(typeof v.body.view.deck, 'number'); assert.equal(typeof v.body.view.discard, 'number'); }
   const laid = await Promise.all(keys.map(key => ask({ do: 'lay', drive: 1, code, key })));
   assert.ok(laid.every(l => l.status === 200));
   assert.equal((await ask({ do: 'look', code, key: a.key })).body.view.phase, 'live');

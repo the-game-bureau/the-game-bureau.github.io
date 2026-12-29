@@ -1,6 +1,6 @@
 /* The rules of an online Parlay Cards room, with no network and no database, so any host can run them.
    A room is one plain object. Each action checks the rules and changes the room, or throws a Nope with words for the player.
-   Only view() decides what a phone gets to see: a player's own hand, and the parlays on the table, which are face up for the whole room. */
+   Only view() decides what a phone gets to see. Everybody can see everybody's cards (Kevin, 2026-12-29), but never what's next in the deck. */
 
 export class Nope extends Error {}
 const no = words => { throw new Nope(words); };
@@ -55,7 +55,7 @@ export function join(room, id, name) {
   if (active(room).length >= MAX_PLAYERS) no(`This room is full. It holds ${MAX_PLAYERS} players.`);
   if (room.players.length >= 40) no('Too many people have joined this room. Start a new one.');
   if (room.phase === 'over') no('This game is over.');
-  const p = { id, name, hand: [], play: null, left: false, drawn: null };
+  const p = { id, name, hand: [], play: null, left: false, drawn: null, tossed: [] };
   room.players.push(p);
   if (active(room).length > PER_DECK && room.decks === 1) {
     room.decks = 2;
@@ -71,7 +71,7 @@ function leave(room, p) {
   p.left = true;
   // Face-up cards stay in the drive's record, and every card goes back so the others can draw it.
   if (room.phase === 'live' && p.play) (room.gone ??= {})[p.id] = record(p);
-  room.discard.push(...p.hand); p.hand = []; p.play = null; p.drawn = null;
+  room.discard.push(...p.hand); p.hand = []; p.play = null; p.drawn = null; p.tossed = [];
   say(room, `${p.name} left.`);
   if (room.phase === 'pick') startIfReady(room);
 }
@@ -112,7 +112,8 @@ const actions = {
     p.play = null;
   },
 
-  // No Result card: draw one, discard one, until there's a Result card or joker in the hand (Kevin, 2026-12-29).
+  // No Result card: draw one, discard one, until there's a Result card or joker in the hand. All of it is face up,
+  // and the first Result card or joker drawn is the one they keep (Kevin, 2026-12-29).
   draw(room, p, { drive }) {
     picking(room, drive);
     const need = needFor(room, p);
@@ -126,7 +127,7 @@ const actions = {
     picking(room, drive);
     if (p.drawn == null) no('Draw a card first.');
     if (!p.hand.includes(card)) no("That card isn't in your hand.");
-    if (isResult(card) && p.hand.filter(isResult).length === 1) no("That's your only Result card. Discard another one.");
+    if (isResult(card)) no('You keep the first Result card or joker you draw. Discard another card.');
     toss(room, p, card);
   },
 
@@ -180,6 +181,7 @@ const actions = {
 function toss(room, p, card) {
   p.hand = p.hand.filter(c => c !== card);
   room.discard.push(card);
+  (p.tossed ??= []).push(card);
   p.drawn = null;
 }
 function picking(room, drive) {
@@ -219,7 +221,7 @@ function huddle(room) {
     const down = laid(p);
     p.hand = p.hand.filter(c => !down.includes(c));
     room.discard.push(...down);
-    p.play = null;
+    p.play = null; p.tossed = [];
   }
   for (const p of active(room)) draw(room, p);
 }
@@ -249,7 +251,8 @@ export function view(room, pid) {
   return {
     code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks,
     me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn },
-    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null })),
+    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
+      hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
     history: room.history.map(d => ({ ...d, points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, score(play, d.end)])) })),
     log: room.log.slice(-6),
   };
