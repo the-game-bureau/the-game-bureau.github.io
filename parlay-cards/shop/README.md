@@ -53,6 +53,16 @@ The footer form on the Parlay Cards page posts `email` (and `website`, a hidden 
 
 The PRINT CARDS button on the page goes to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
 
+## Gifts
+
+Both checkouts have an optional box, "Is it a gift? Their email". Left empty, or filled with the buyer's own address, nothing changes. Otherwise:
+
+- The other person gets `parlay-cards/gift-email.html` right away, with their own link (`/g/...`), which shows nothing about the order.
+- The buyer gets `parlay-cards/gift-sent-email.html`. Its link opens their order, where they can fix the address or send the gift again, up to 3 times. After a change the old link stops working.
+- For a deck, the buyer enters the other person's mailing address, and "New deck order" says it's a gift and shows both people.
+
+The gift address is only used to deliver the gift. It never goes on the sign-up list. It's kept in Stripe with the order, and in the bucket's `gifts/` folder if the buyer changes it. `gifts` in `deck.json` shows the line about gifts on the page.
+
 ## The printed deck
 
 ORDER CARDS goes to `/deck`: $19.99, US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
