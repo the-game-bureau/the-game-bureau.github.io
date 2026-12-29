@@ -7,10 +7,11 @@ const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 
 const O = 'https://shop.example';
-let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words;
+let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words, letter;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://thegamebureau.com/parlay-cards/download.html?t=')) { if (!words) throw new Error('site down'); return new Response(words); }
+  if (url.startsWith('https://thegamebureau.com/parlay-cards/email.html?t=')) { if (!letter) throw new Error('site down'); return new Response(letter); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/header.html?t=')) { if (!header) throw new Error('site down'); return header(); }
   if (url.startsWith('https://api.stripe.com/')) stripeVersion = init.headers['stripe-version'];
   if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); if (noCodes && checkout.has('allow_promotion_codes')) return Response.json({ error: { message: 'no' } }, { status: 403 }); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
@@ -21,7 +22,8 @@ globalThis.fetch = async (url, init = {}) => {
   if (url === 'https://api.resend.com/emails') {
     if (mailStatus !== 200) return new Response('down', { status: mailStatus });
     const k = init.headers['idempotency-key'];
-    if (!mails.some((m) => m.k === k)) mails.push({ k, ...JSON.parse(init.body) });
+    const old = mails.find((m) => m.k === k); if (old && old.body !== init.body) return Response.json({ name: 'invalid_idempotent_request' }, { status: 409 });
+    if (!old) mails.push({ k, body: init.body, ...JSON.parse(init.body) });
     return Response.json({ id: 'x' });
   }
   throw new Error('unexpected request to ' + url);
@@ -32,7 +34,7 @@ const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: '
 const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
   metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
 const reset = () => {
-  mails = []; mailStatus = 200; noCodes = false; header = words = null;
+  mails = []; mailStatus = 200; noCodes = false; header = words = letter = null;
   sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_free', { amount_total: 0, payment_intent: null }), ours('cs_live_free2', { amount_total: 0, payment_intent: null, payment_status: 'no_payment_required' }), ours('cs_live_freeopen', { status: 'open', payment_status: 'no_payment_required' }), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
@@ -168,6 +170,17 @@ const tests = {
     assert.equal((await sign({ email: 'late@example.com' }, env)).status, 503);
     assert.equal(kept.size, 501); // 500 and the list
     assert.equal((await sign({ email: 'fan@example.com' }, { FILES: null })).status, 500);
+  },
+  async 'the email comes from the site, and a bad or missing file never stops it'() {
+    const send = async () => { mails = []; assert.equal((await hit('/stripe', event('cs_live_paid'))).status, 200); assert.equal(mails.length, 1); return mails[0]; };
+    const link = `href="${O}/d/cs_live_paid"`;
+    for (const bad of [null, '<title>x</title><p>no link</p>', '<a href="{{link}}">no subject</a>', '<title>x</title><a href="{{link}}">{{price}}</a>']) { letter = bad; const m = await send(); assert.ok(m.html.includes(link)); assert.equal(m.subject, 'Your Parlay Cards download'); }
+    letter = readFileSync(new URL('../email.html', import.meta.url), 'utf8'); assert.ok(!/mailto:|@[a-z]/.test(letter));
+    const m = await send();
+    assert.ok(m.html.startsWith('<div') && m.html.includes(link) && m.html.includes('mailto:missioncontrol@')); assert.ok(!/\{\{|<!--|<title/.test(m.html));
+    assert.equal(m.subject, 'Your Parlay Cards download'); assert.ok(!/how to play/i.test(m.html + m.text));
+    assert.match(m.text, /^Your Parlay Cards are ready\n\nThank you[^\n]*\n\nDownload the cards: https:\/\/shop\.example\/d\/cs_live_paid\n\n[^<]*Questions: missioncontrol@thegamebureau\.com$/);
+    letter = letter.replace('Thank you', 'Thanks'); assert.equal((await hit('/stripe', event('cs_live_paid'))).status, 200); assert.equal(mails.length, 1); // reworded between two sends
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };
