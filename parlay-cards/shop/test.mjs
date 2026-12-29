@@ -7,7 +7,7 @@ const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 
 const O = 'https://shop.example';
-let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words, letter, line, deck, deckLetter;
+let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words, letter, line, deck, deckLetter, site;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://thegamebureau.com/parlay-cards/download.html?t=')) { if (!words) throw new Error('site down'); return new Response(words); }
@@ -15,6 +15,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.startsWith('https://thegamebureau.com/parlay-cards/email.html?t=')) { if (!letter) throw new Error('site down'); return new Response(letter); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/deck.json?t=')) { if (!deck) throw new Error('site down'); return new Response(deck); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/deck-email.html?t=')) { if (!deckLetter) throw new Error('site down'); return new Response(deckLetter); }
+  for (const n of ['gift-email.html', 'gift-sent-email.html']) if (url.startsWith(`https://thegamebureau.com/parlay-cards/${n}?t=`)) { if (!site[n]) throw new Error('site down'); return new Response(site[n]); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/header.html?t=')) { if (!header) throw new Error('site down'); return header(); }
   if (url.startsWith('https://api.stripe.com/')) stripeVersion = init.headers['stripe-version'];
   if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); if (noCodes && checkout.has('allow_promotion_codes')) return Response.json({ error: { message: 'no' } }, { status: 403 }); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
@@ -37,7 +38,7 @@ const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: '
 const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
   metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
 const reset = () => {
-  mails = []; mailStatus = 200; noCodes = false; header = words = letter = line = deck = deckLetter = null;
+  mails = []; mailStatus = 200; noCodes = false; header = words = letter = line = deck = deckLetter = null; site = {};
   sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_free', { amount_total: 0, payment_intent: null }), ours('cs_live_free2', { amount_total: 0, payment_intent: null, payment_status: 'no_payment_required' }), ours('cs_live_freeopen', { status: 'open', payment_status: 'no_payment_required' }), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
@@ -63,6 +64,12 @@ function bucket() {
     } };
   return { kept, env: { ...envFor('live'), FILES } };
 }
+function giftEnv() {
+  const b = bucket(); const old = b.env.FILES;
+  b.env.FILES = { ...old, get: async (k) => (b.kept.has(k) ? file(b.kept.get(k).body) : envFor('live').FILES.get(k)) };
+  return b;
+}
+const giftOrder = (id, value) => ours(id, { customer_details: { email: 'fan@example.com', name: "Pat O'Neil" }, custom_fields: [{ key: 'gift', type: 'text', text: { value } }] });
 let visitor = 0;
 function sign(fields, env, headers = {}) {
   const body = new URLSearchParams(fields).toString();
@@ -240,6 +247,58 @@ const tests = {
     const t = await (await hit('/d/cs_live_deck')).text(); assert.match(t, /Your deck is ordered[^]*by February 5, 2027/); assert.ok(!/1 Main St|Your cards are ready/.test(t)); assert.equal(t.match(/<h1>/g).length, 1);
     mails = []; await hit('/stripe', event('cs_live_deckopen')); assert.equal(mails.length, 0);
     sessions.cs_live_deck.customer_details = null; assert.equal((await hit('/stripe', event('cs_live_deck'))).status, 500); assert.equal(mails.length, 1); // no buyer address: we still hear about it
+  },
+  async 'both checkouts have an optional gift box, and an order without a gift never touches the gift files'() {
+    await hit('/buy'); assert.equal(checkout.get('custom_fields[0][optional]'), 'true'); assert.ok(checkout.get('custom_fields[0][label][custom]').length <= 50); assert.ok(!checkout.has('custom_text[shipping_address][message]'));
+    deck = '{"open":true,"shipping":850,"ships":"by January 31, 2027"}'; await hit('/deck'); assert.equal(checkout.get('custom_fields[0][key]'), 'gift'); assert.match(checkout.get('custom_text[shipping_address][message]'), /gift/);
+    const { env, kept } = giftEnv();
+    for (const v of [null, '', 'Fan@Example.com']) { // blank, or their own address
+      mails = []; sessions.cs_live_g = giftOrder('cs_live_g', v); await hit('/stripe', event('cs_live_g'), env);
+      assert.equal(mails.length, 1); assert.equal(mails[0].subject, 'Your Parlay Cards download'); assert.match(await (await hit('/d/cs_live_g', {}, env)).text(), /DOWNLOAD THE CARDS/);
+    }
+    assert.equal(kept.size, 0);
+  },
+  async 'a gift goes to the other person, and the buyer gets a note, once each'() {
+    for (const real of [false, true]) {
+      const { env } = giftEnv(); mails = [];
+      if (real) { for (const n of ['gift-email.html', 'gift-sent-email.html']) { site[n] = readFileSync(new URL('../' + n, import.meta.url), 'utf8'); assert.ok(!/mailto:|@[a-z]/.test(site[n])); } words = readFileSync(new URL('../download.html', import.meta.url), 'utf8'); }
+      sessions.cs_live_g = giftOrder('cs_live_g', ' Pal@Example.com ');
+      await hit('/thanks?session_id=cs_live_g', {}, env); await hit('/stripe', event('cs_live_g'), env); assert.equal(mails.length, 2);
+      const pal = mails.find((m) => m.to[0] === 'pal@example.com'), buyer = mails.find((m) => m.to[0] === 'fan@example.com');
+      assert.equal(pal.subject, "Pat O'Neil sent you Parlay Cards"); assert.ok(!/cs_live|fan@example/.test(pal.html + pal.text)); assert.ok(!/ships|printed deck/i.test(pal.text + buyer.text)); if (real) assert.match(pal.text, /54 cards/);
+      assert.match(buyer.text, /emailed the \w+ to pal@example\.com/); assert.ok(!/couldn't/.test(buyer.text)); for (const m of [pal, buyer]) assert.ok(!/\{\{|<!--|undefined/.test(m.html));
+      const link = pal.html.match(/href="https:\/\/shop\.example(\/g\/[0-9a-f]{64})"/)[1];
+      const t = await (await hit(link, {}, env)).text(); assert.match(t, /You got a gift/); assert.ok(!/cs_live|fan@example|Thank you for buying/.test(t)); assert.equal(t.match(/<h1>/g).length, 1); assert.ok(t.includes(`href="${link}/pdf"`));
+      assert.equal(await (await hit(link + '/pdf', {}, env)).text(), 'REAL'); assert.equal((await hit('/g/' + 'a'.repeat(64), {}, env)).status, 404);
+      const b = await (await hit('/d/cs_live_g', {}, env)).text(); assert.match(b, /Your gift is sent/); assert.ok(b.includes(O + link));
+    }
+  },
+  async 'a mistyped gift address can be fixed by the buyer, and the old link stops working'() {
+    const { env } = giftEnv(); sessions.cs_live_g = giftOrder('cs_live_g', 'pall@example.com'); await hit('/stripe', event('cs_live_g'), env);
+    const linkTo = (a, n = 0) => mails.filter((m) => m.to[0] === a)[n].html.match(/\/g\/[0-9a-f]{64}/)[0];
+    const send = (email) => hit('/d/cs_live_g/gift', { method: 'POST', body: new URLSearchParams({ email }) }, env);
+    const old = linkTo('pall@example.com');
+    assert.equal((await send('nope')).status, 400); assert.equal(mails.length, 2);
+    assert.equal((await send('Pal@example.com')).status, 303); assert.equal((await hit(old, {}, env)).status, 404); assert.equal((await hit(old + '/pdf', {}, env)).status, 404);
+    assert.equal(await (await hit(linkTo('pal@example.com') + '/pdf', {}, env)).text(), 'REAL');
+    await hit('/stripe', event('cs_live_g'), env); assert.equal(mails.length, 3); // Stripe asks again: nothing more goes out
+    assert.equal((await send('pal@example.com')).status, 303); assert.equal(mails.length, 4); // the same address again
+    assert.equal((await send('pal@example.com')).status, 303); assert.equal((await send('pal@example.com')).status, 429); assert.equal(mails.length, 5);
+    assert.equal((await hit('/d/cs_live_paid/gift', { method: 'POST', body: 'email=x@example.com' }, env)).status, 404); assert.equal((await hit('/d/cs_live_open/gift', { method: 'POST', body: 'email=x@example.com' }, env)).status, 404);
+    // something that isn't an address at all
+    mails = []; sessions.cs_live_h = giftOrder('cs_live_h', 'my <b>mom</b>'); await hit('/stripe', event('cs_live_h'), env);
+    assert.equal(mails.length, 1); assert.match(mails[0].text, /couldn't email your gift/i); assert.ok(!mails[0].html.includes('<b>mom'));
+    const p = await (await hit('/d/cs_live_h', {}, env)).text(); assert.match(p, /Almost done[^]*Not a gift\?/); assert.ok(!p.includes('<b>mom')); assert.equal(await (await hit('/d/cs_live_h/pdf', {}, env)).text(), 'REAL');
+  },
+  async 'a gift deck: the mailing email says so, and a strange buyer name never reaches the gift email'() {
+    const { env } = giftEnv(); for (const n of ['gift-email.html', 'gift-sent-email.html']) site[n] = readFileSync(new URL('../' + n, import.meta.url), 'utf8');
+    sessions.cs_live_g = { ...giftOrder('cs_live_g', 'pal@example.com'), metadata: { product: 'parlay-cards-deck', ships: 'by January 31, 2027' }, amount_total: 2849, shipping_details: { name: 'Sam Pal', address: { line1: '2 Oak St', city: 'Austin', state: 'TX', postal_code: '78701' } } };
+    sessions.cs_live_g.customer_details.name = 'Win at evil.example';
+    await hit('/stripe', event('cs_live_g'), env); assert.equal(mails.length, 3);
+    const [us, buyer, pal] = ['missioncontrol@thegamebureau.com', 'fan@example.com', 'pal@example.com'].map((a) => mails.find((m) => m.to[0] === a));
+    assert.equal(us.subject, 'New deck order (gift): Sam Pal, Austin, TX'); assert.match(us.text, /2 Oak St[^]*This is a gift[^]*pal@example\.com[^]*fan@example\.com/);
+    assert.match(buyer.text, /2 Oak St/); assert.match(pal.text, /ships by January 31, 2027/); assert.ok(!/2 Oak|evil/.test(pal.text)); assert.equal(pal.subject, 'A friend sent you Parlay Cards');
+    assert.match(await (await hit('/d/cs_live_g', {}, env)).text(), /Your gift is ordered/);
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };

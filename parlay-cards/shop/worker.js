@@ -5,11 +5,13 @@
 //   GET  /thanks            where Stripe sends the buyer after paying; opens their download page and emails the link
 //   GET  /d/<session>       the buyer's download page (the link in the email)
 //   GET  /d/<session>/pdf   the file
+//   POST /d/<session>/gift  the buyer sends their gift again, or to a corrected address
+//   GET  /g/<token>[/pdf]   the same page and file for someone who got the cards as a gift
 //   POST /stripe            Stripe webhook: emails the link even if the buyer closes the browser right after paying
 //   POST /signup            the "tell me about new releases" form on the site
 //   GET  /status            which settings are in place (no values)
 //
-// There is no database. The buyer's link holds their Stripe Checkout Session id, which can't be guessed, and every
+// There is no database. (Gifts keep two small files in the bucket; see that section.) The buyer's link holds their Stripe Checkout Session id, which can't be guessed, and every
 // visit asks Stripe whether that session is one of ours and paid.
 //
 // Settings on the Worker, never in this repo (README.md has the steps):
@@ -131,8 +133,18 @@ async function deckNow() {
 }
 
 async function checkout(env, p, order) {
-  // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them or the statement name, the cards still sell without.
-  const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, ...STATEMENT, ...(p.codes && { allow_promotion_codes: 'true' }) }).catch((e) => {
+  // An optional box, so an order that isn't a gift goes through as it always has.
+  const gift = {
+    'custom_fields[0][key]': 'gift',
+    'custom_fields[0][type]': 'text',
+    'custom_fields[0][optional]': 'true',
+    'custom_fields[0][label][type]': 'custom',
+    'custom_fields[0][label][custom]': 'Is it a gift? Their email (we send it right away)', // Stripe allows 50 characters
+    'custom_fields[0][text][maximum_length]': '254',
+    ...(p.mailed && { 'custom_text[shipping_address][message]': 'If it\'s a gift, enter the address of the person who\'s getting the deck.' }),
+  };
+  // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them, the gift box or the statement name, the cards still sell without.
+  const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, ...gift, ...STATEMENT, ...(p.codes && { allow_promotion_codes: 'true' }) }).catch((e) => {
     console.error('checkout extras', e.message);
     return stripe(env, 'POST', 'checkout/sessions', order);
   });
@@ -149,8 +161,9 @@ async function findOrder(env, id) {
   if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { pending: true }; // a 100% off code leaves nothing to pay
   const to = s.shipping_details || (s.collected_information && s.collected_information.shipping_details) || {}; // newer Stripe versions moved it
   const a = to.address || {};
+  const box = (s.custom_fields || []).find((f) => f.key === 'gift');
   return { order: { id: s.id, product, live: s.livemode, created: s.created, email: (s.customer_details && s.customer_details.email) || '',
-    total: s.amount_total || 0, payment: s.payment_intent || '', ships: s.metadata.ships || '', name: to.name || '', city: [a.city, a.state].filter(Boolean).join(', '),
+    total: s.amount_total || 0, payment: s.payment_intent || '', ships: s.metadata.ships || '', gift: ((box && box.text && box.text.value) || '').trim().toLowerCase(), buyer: (s.customer_details && s.customer_details.name) || '', name: to.name || '', city: [a.city, a.state].filter(Boolean).join(', '),
     address: [to.name, a.line1, a.line2, [[a.city, a.state].filter(Boolean).join(', '), a.postal_code].filter(Boolean).join(' ')].filter(Boolean) } };
 }
 
@@ -202,7 +215,12 @@ async function webhook(env, req, origin) {
 
 // The buyer's email, and for a deck one to us with the address to mail it to. One failing never stops the other.
 async function sendEmails(env, origin, order) {
-  const sent = await Promise.allSettled([sendEmail(env, origin, order), order.product.mailed && sendOrder(env, order)]);
+  const gift = await giftOf(env, order);
+  const sent = await Promise.allSettled([
+    gift ? sendGiftNote(env, origin, order, gift) : sendEmail(env, origin, order),
+    gift && gift.ok && sendGift(env, origin, order, gift),
+    order.product.mailed && sendOrder(env, order, gift),
+  ]);
   const failed = sent.find((x) => x.status === 'rejected');
   if (failed) throw failed.reason;
 }
@@ -216,22 +234,23 @@ async function sendEmail(env, origin, order) {
 }
 
 // Tells us what to mail. The order is also in the Stripe dashboard, where it can be refunded.
-async function sendOrder(env, order) {
+async function sendOrder(env, order, gift) {
   const pay = order.payment ? `https://dashboard.stripe.com/${order.live ? '' : 'test/'}payments/${encodeURIComponent(order.payment)}` : '';
-  await post(env, order, 'parlay-cards-order-', env.ORDERS || contact(env), `New deck order: ${order.name}, ${order.city}`.replace(/\s+/g, ' '), `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+  await post(env, order, 'parlay-cards-order-', env.ORDERS || contact(env), `New deck order${gift ? ' (gift)' : ''}: ${order.name}, ${order.city}`.replace(/\s+/g, ' '), `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
 <p><b>Mail 1 printed deck to:</b></p>
 <p style="font-size:20px">${order.address.map(esc).join('<br>') || 'No address. Look in Stripe.'}</p>
 <p>We promised it ships ${esc(order.ships)}.</p>
-<p>Paid: ${dollars(order.total)}<br>Buyer's email: ${esc(order.email)}</p>
+${gift ? `<p><b>This is a gift</b> from ${esc(order.buyer || order.email)}.<br>The PDF goes to: ${esc(gift.to)}${gift.ok ? '' : ' (not a working email address; the buyer has been asked to fix it)'}</p>
+` : ''}<p>Paid: ${dollars(order.total)}<br>Buyer: ${esc([order.buyer, order.email].filter(Boolean).join(', '))}</p>
 ${pay && `<p><a href="${esc(pay)}">Open this order in Stripe</a></p>`}
 </div>`);
 }
 
 // The key makes Resend drop a repeat, so the webhook and the thank-you page can both ask for the same email.
-async function post(env, order, key, to, subject, html) {
+async function post(env, order, key, to, subject, html, again = '') {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': key + order.id },
+    headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': key + order.id + again },
     body: JSON.stringify({
       from: env.MAIL_FROM || 'Parlay Cards <missioncontrol@thegamebureau.com>',
       to: [to],
@@ -271,12 +290,111 @@ const DECK_MAIL = `<title>Your Parlay Cards deck is ordered</title>
 <p>Your deck comes with the PDF: <a href="{{link}}">Download the cards</a></p>
 <p>Questions: {{contact}}</p>`;
 
+// ---------- gifts ----------
+
+// A buyer who types an email address in the gift box at checkout is sending the cards to someone else. That person gets the email with the
+// cards, at a link of their own (/g/...) that shows nothing about the order, and the buyer gets a note. The buyer's own page can send the
+// gift again or to another address, which turns off the link that went to the old one. The address is used for nothing else.
+// In the private bucket: gifts/links/<token> holds the order's id, and gifts/sent/<hash of the id> the corrected address and how often it was sent.
+const GIFT_RESENDS = 3;
+const giftToken = (order, to) => sha256(`gift ${order.id} ${to}`);
+const giftFile = async (order) => 'gifts/sent/' + (await sha256(order.id));
+
+// null when it isn't a gift. `ok` is false when what they typed can't be an email address.
+async function giftOf(env, order) {
+  if (!order.gift || order.gift === order.email.toLowerCase()) return null; // buyers who type their own address want the cards themselves
+  const saved = await env.FILES.get(await giftFile(order));
+  const { to, n } = saved ? JSON.parse(await new Response(saved.body).text()) : { to: order.gift, n: 0 };
+  return { to, n, ok: to.length <= 254 && EMAIL.test(to), token: await giftToken(order, to) };
+}
+
+// The buyer's name as they gave it to Stripe, without anything that could turn our email into someone else's message.
+const giver = (order) => (/^[\p{L}\p{M} .,'\u2019-]{2,40}$/u.test(order.buyer) && !/\.\p{L}{2}/u.test(order.buyer) ? order.buyer : 'A friend');
+
+async function giftMail(env, order, file, backup, key, to, values, again) {
+  const words = fill(((await shared(file)) || backup).replace(/<!--[^]*?-->/g, ''), { // the note in the file names {{#deck}} and the rest, so it goes first
+    contact: mailto(env), ships: esc(order.ships), deck: order.product.mailed, download: !order.product.mailed, from: esc(giver(order)), ...values });
+  await post(env, order, key, to, plain(words.match(TITLE)[1]), words.replace(TITLE, '').trim(), again);
+}
+
+async function sendGift(env, origin, order, gift) {
+  await env.FILES.put('gifts/links/' + gift.token, order.id); // before the email, so its link always works
+  await giftMail(env, order, 'gift-email.html', GIFT_MAIL, 'parlay-cards-gift-', gift.to, { link: esc(`${origin}/g/${gift.token}`) }, gift.n ? '-' + gift.n : '');
+}
+
+async function sendGiftNote(env, origin, order, gift) {
+  if (!order.email) throw new Error('no email address on ' + order.id);
+  await giftMail(env, order, 'gift-sent-email.html', GIFT_NOTE, 'parlay-cards-', order.email,
+    { link: esc(`${origin}/d/${order.id}`), to: esc(gift.to), ok: gift.ok, bad: !gift.ok, address: order.address.map(esc).join('<br>') });
+}
+
+async function giftAgain(env, req, origin, id) {
+  const { order } = await findOrder(env, id);
+  const gift = order && (await giftOf(env, order));
+  if (!gift) return notFound(env);
+  const back = `<p><a href="/d/${order.id}">Back to your order</a></p>`;
+  if (gift.n >= GIFT_RESENDS) return page('Need a hand?', `<p>This gift has been sent a few times already. Write to ${mailto(env)} and we&rsquo;ll sort it out.</p>${back}`, 429);
+  const to = (new URLSearchParams((await req.text()).slice(0, 2000)).get('email') || '').trim().toLowerCase();
+  if (to.length > 254 || !EMAIL.test(to)) return page('Check the address', `<p>That doesn&rsquo;t look like an email address, so nothing was sent.</p>${back}`, 400);
+  const next = { to, n: gift.n + 1, token: await giftToken(order, to) };
+  await sendGift(env, origin, order, next);
+  await env.FILES.put(await giftFile(order), JSON.stringify({ to, n: next.n }));
+  return new Response(null, { status: 303, headers: { location: `${origin}/d/${order.id}`, ...PRIVATE } });
+}
+
+// What the buyer of a gift sees.
+function giftPage(env, origin, order, gift) {
+  const link = `${origin}/g/${gift.token}`;
+  return page(order.product.mailed ? 'Your gift is ordered' : gift.ok ? 'Your gift is sent' : 'Almost done', `${order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>'}
+${order.product.mailed ? `<p>The deck ships ${esc(order.ships)}. The mailing address is in your email. If it&rsquo;s wrong, write to ${mailto(env)} before then.</p>` : ''}
+${gift.ok ? `<p>We emailed the ${order.product.mailed ? 'PDF' : 'cards'} to <strong>${esc(gift.to)}</strong>, from &ldquo;${esc(giver(order))}&rdquo;.</p>
+<p>You can also send them this link yourself:<br><a class="long" href="${esc(link)}">${esc(link)}</a></p>
+<h2>Wrong address, or it didn&rsquo;t arrive?</h2>
+<p>Fix the address if you need to, and we&rsquo;ll send it again. If the address changes, the old link stops working.</p>`
+    : `<p>You wrote <strong>${esc(gift.to)}</strong> in the gift box, and we can&rsquo;t email that. Who should get the ${order.product.mailed ? 'PDF' : 'cards'}?</p>`}
+<form method="post" action="/d/${order.id}/gift"><label for="email">Their email address</label>
+<input id="email" name="email" type="email" required maxlength="254" value="${gift.ok ? esc(gift.to) : ''}">
+<button class="button">${gift.ok ? 'SEND IT AGAIN' : 'SEND THE GIFT'}</button></form>
+${gift.ok ? '' : `<p>Not a gift? <a href="/d/${order.id}/pdf">Download the cards</a> yourself.</p>`}
+<p class="small">Questions? Write to ${mailto(env)}.</p>`);
+}
+
+// The page behind the link in the gift email. A link sent to an address the buyer has since changed opens nothing.
+async function openGift(env, req, token, pdf) {
+  const kept = await env.FILES.get('gifts/links/' + token);
+  const id = kept ? await new Response(kept.body).text() : '';
+  const { order } = id ? await findOrder(env, id) : {};
+  const gift = order && (await giftOf(env, order));
+  if (!gift || gift.token !== token) return notFound(env);
+  if (pdf) return sendFile(env, req, order);
+  const link = `/g/${token}/pdf`;
+  const top = `<h1>You got a gift</h1><p>${esc(giver(order))} got you ${order.product.mailed ? `a Parlay Cards deck. It ships ${esc(order.ships)}. Here are the cards to print while you wait.` : 'Parlay Cards, a card game to play while you watch American football. Print them, cut them out and play.'}</p>`;
+  const body = shared('download.html').then((html) => (order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>')
+    + fill((html || SIMPLE).replace(/<h1>[^<]*<\/h1>\s*<p>[^]*?<\/p>/, () => top), { pdf: link, contact: mailto(env) }));
+  return page('', body, 200, link);
+}
+
+// Only sent when gift-email.html (to the person getting the gift) or gift-sent-email.html (to the buyer) on the site can't be used.
+const GIFT_MAIL = `<title>{{from}} sent you Parlay Cards</title>
+<p>{{from}} got you {{#deck}}a printed deck of {{/deck}}Parlay Cards, a card game to play while you watch American football.</p>
+{{#deck}}<p>Your deck ships {{ships}}. It comes with a PDF, so you can print a set and play while you wait.</p>{{/deck}}
+<p><a href="{{link}}">Download the cards</a></p>
+<p>Questions: {{contact}}</p>`;
+const GIFT_NOTE = `<title>Your Parlay Cards gift</title>
+<p>Thank you for giving Parlay Cards.</p>
+{{#ok}}<p>We emailed the PDF to {{to}}.</p>{{/ok}}{{#bad}}<p>We couldn't email your gift to "{{to}}". Open your order to fix the address.</p>{{/bad}}
+{{#deck}}<p>The deck ships {{ships}}, to:</p><p>{{address}}</p><p>If the address is wrong, reply to this email before then.</p>{{/deck}}
+<p><a href="{{link}}">Open your order</a></p>
+<p>Questions: {{contact}}</p>`;
+
 // ---------- download ----------
 
-async function downloadPage(env, id) {
+async function downloadPage(env, origin, id) {
   const { order, pending } = await findOrder(env, id);
   if (pending) return page('Payment on its way', '<p>Your payment hasn&rsquo;t cleared yet. We&rsquo;ll email your download link as soon as it does.</p>');
   if (!order) return notFound(env);
+  const gift = await giftOf(env, order);
+  if (gift) return giftPage(env, origin, order, gift);
   const pdf = `/d/${order.id}/pdf`;
   const test = order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>';
   const body = shared('download.html').then((html) => test + fill(order.product.mailed ? (html || SIMPLE).replace(/<h1>[^<]*<\/h1>/, () => DECK_TOP) : html || SIMPLE, { ships: esc(order.ships), pdf, email: esc(order.email), contact: mailto(env) }));
@@ -288,9 +406,11 @@ const DECK_TOP = `<h1>Your deck is ordered</h1>
 <p>It ships {{ships}}. The address you gave us is in your email. If it's wrong, write to {{contact}} before then.</p>
 <h2>Print a set while you wait</h2>`;
 
-// Puts the buyer's details into the download page. {{#email}}...{{/email}} is dropped when we have no address.
-const fill = (html, values) => html.replace(/\{\{#email\}\}([^]*?)\{\{\/email\}\}/g, values.email ? '$1' : '')
-  .replace(/\{\{(pdf|link|email|contact|ships|address)\}\}/g, (_, name) => values[name]);
+// Puts the order's details into the shared words. {{#email}}...{{/email}} is dropped when we have no address, and the same goes for the rest.
+// One can sit inside another.
+const parts = (html, values) => html.replace(/\{\{#([a-z]+)\}\}([^]*?)\{\{\/\1\}\}/g, (_, name, inside) => (values[name] ? parts(inside, values) : ''));
+const fill = (html, values) => parts(html, values)
+  .replace(/\{\{(pdf|link|email|contact|ships|address|from|to)\}\}/g, (_, name) => values[name]);
 
 // Only shown when download.html on the site can't be used.
 const SIMPLE = `<h1>Your cards are ready</h1>
@@ -302,7 +422,10 @@ const SIMPLE = `<h1>Your cards are ready</h1>
 
 async function download(env, req, id) {
   const { order } = await findOrder(env, id);
-  if (!order) return notFound(env);
+  return order ? sendFile(env, req, order) : notFound(env);
+}
+
+async function sendFile(env, req, order) {
   const f = order.product.file;
   const file = await env.FILES.get((order.live ? '' : 'TEST-') + f.key);
   if (!file) {
@@ -385,7 +508,7 @@ async function sha256(text) {
 
 const PRIVATE = { 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
 // No scripts run on these pages, whatever the shared files hold.
-const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau.com; img-src https://thegamebureau.com data:; font-src https://thegamebureau.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau.com; img-src https://thegamebureau.com data:; font-src https://thegamebureau.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
@@ -398,6 +521,8 @@ const SHARED = {
   'checkout.txt': (text) => text.length > 9 && text.length < 200 && !/[<>{}\n]/.test(text),
   'email.html': (html) => html.includes('href="{{link}}"') && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact)\}\})/.test(html),
   'deck-email.html': (html) => ['href="{{link}}"', '{{address}}', '{{ships}}'].every((x) => html.includes(x)) && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact|address|ships)\}\})/.test(html),
+  'gift-email.html': (html) => html.includes('href="{{link}}"') && html.includes('{{from}}') && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!([#/]?(deck|download)|link|contact|from|ships)\}\})/.test(html),
+  'gift-sent-email.html': (html) => ['href="{{link}}"', '{{to}}', '{{#bad}}', '{{address}}'].every((x) => html.includes(x)) && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!([#/]?(deck|download|ok|bad)|link|contact|to|from|ships|address)\}\})/.test(html),
   'deck.json': (text) => {
     const d = JSON.parse(text);
     return d.open === false || (d.open === true && Number.isInteger(d.shipping) && d.shipping >= 0 && d.shipping <= 3000 && typeof d.ships === 'string' && /^[A-Za-z0-9 ,.-]{6,80}$/.test(d.ships));
@@ -439,6 +564,11 @@ a { color: #16181A; }
 li { margin: .3rem 0; }
 .sorry { text-align: center; font-weight: 700; }
 .small { font-size: 1rem; }
+h2 { font: 700 1.6rem/1.1 Head, Impact, sans-serif; margin: 28px 0 10px; }
+.long { overflow-wrap: anywhere; font-size: .9rem; }
+label { display: block; font-weight: 700; }
+input { width: 100%; padding: 12px; margin: 6px 0 12px; border: 2px solid #16181A; border-radius: 8px; font: inherit; }
+button.button { width: 100%; cursor: pointer; }
 .test { font-weight: 700; }
 </style></head><body>${header}<main>${header ? '' : LOGO}${title ? `<h1>${title}</h1>` : ''}${body}</main></body></html>`,
   { status, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, ...PRIVATE } });
@@ -462,10 +592,14 @@ export default {
       if (path === '/status' && req.method === 'GET') {
         return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),
           webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES,
-          deck: { price: dollars(PRODUCTS[DECK].price), ...(await deckNow()) } });
+          gifts: true, deck: { price: dollars(PRODUCTS[DECK].price), ...(await deckNow()) } });
       }
+      const g = path.match(/^\/g\/([0-9a-f]{64})(\/pdf)?$/);
+      if (g && get) return await openGift(env, req, g[1], !!g[2]);
+      const again = path.match(/^\/d\/(cs_[A-Za-z0-9_]+)\/gift$/);
+      if (again && req.method === 'POST') return await giftAgain(env, req, origin, again[1]);
       const m = path.match(/^\/d\/(cs_[A-Za-z0-9_]+)(\/pdf)?$/);
-      if (m && get) return m[2] ? await download(env, req, m[1]) : await downloadPage(env, m[1]);
+      if (m && get) return m[2] ? await download(env, req, m[1]) : await downloadPage(env, origin, m[1]);
     } catch (e) {
       console.error(path, e.message);
       return page('Something went wrong', `<p>Please try again in a minute, or write to ${mailto(env)}.</p>`, 500);
