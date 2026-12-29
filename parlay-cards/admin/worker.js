@@ -19,6 +19,8 @@ const DECK = 'parlay-cards-deck';
 const STRIPE_VERSION = '2024-06-20'; // the same as the shop's
 const PAGES = 20; // of 100 checkouts each; the free plan allows 50 requests a visit
 const ZONE = 'America/Chicago';
+// On the public site, not here, because a phone may fetch it without the sign-in. It shows nothing private.
+const ICON = 'https://thegamebureau.com/parlay-cards/images/admin-touch-icon.png';
 const LINKS = [
   ['Stripe: payments and refunds', 'https://dashboard.stripe.com/payments'],
   ['Stripe: payouts to the bank', 'https://dashboard.stripe.com/payouts'],
@@ -33,7 +35,7 @@ const LINKS = [
 const HEADERS = {
   'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff',
   'strict-transport-security': 'max-age=31536000',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src https://thegamebureau.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dollars = (cents) => '$' + (cents / 100).toFixed(2);
@@ -154,7 +156,7 @@ function linksPart(env) {
 
 const page = (title, body, status = 200) => new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><meta name="theme-color" content="#179B46"><link rel="icon" href="data:,">
+<title>${title}</title><meta name="theme-color" content="#179B46"><link rel="icon" href="${ICON}"><link rel="apple-touch-icon" href="${ICON}"><meta name="apple-mobile-web-app-title" content="Parlay Admin">
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; background: #F1F3F1; color: #16181A; font: 1.0625rem/1.5 system-ui, sans-serif; }
