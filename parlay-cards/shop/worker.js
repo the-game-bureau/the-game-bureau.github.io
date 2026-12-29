@@ -34,6 +34,8 @@ const PRODUCTS = {
 const DOWNLOAD = 'parlay-cards-download';
 const SITE = 'https://thegamebureau.com/parlay-cards/';
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
+// The account's own default version is from 2022, which can't finish an order that a code makes free (needs 2023-08-16 or later).
+const STRIPE_VERSION = '2024-06-20';
 const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
 
 const contact = (env) => env.CONTACT || 'missioncontrol@thegamebureau.com';
@@ -46,7 +48,7 @@ const dollars = (cents) => '$' + (cents / 100).toFixed(2);
 async function stripe(env, method, path, params) {
   const r = await fetch('https://api.stripe.com/v1/' + path, {
     method,
-    headers: { authorization: `Bearer ${env.STRIPE_KEY}`, 'content-type': 'application/x-www-form-urlencoded' },
+    headers: { authorization: `Bearer ${env.STRIPE_KEY}`, 'stripe-version': STRIPE_VERSION, 'content-type': 'application/x-www-form-urlencoded' },
     body: params ? new URLSearchParams(params).toString() : undefined,
   });
   const o = await r.json();
@@ -58,7 +60,7 @@ async function stripe(env, method, path, params) {
 async function buy(env, origin) {
   if (!env.STRIPE_KEY) return page('Not on sale yet', `<p>The download isn&rsquo;t on sale yet.</p><p><a href="${SITE}">Back to Parlay Cards</a></p>`, 503);
   const p = PRODUCTS[DOWNLOAD];
-  const session = await stripe(env, 'POST', 'checkout/sessions', {
+  const order = {
     mode: 'payment',
     success_url: origin + '/thanks?session_id={CHECKOUT_SESSION_ID}',
     cancel_url: SITE,
@@ -70,19 +72,24 @@ async function buy(env, origin) {
     'metadata[product]': DOWNLOAD,
     'payment_intent_data[description]': p.name,
     'payment_intent_data[metadata][product]': DOWNLOAD,
-    'custom_text[submit][message]': 'You can download the cards right after you pay. We\'ll email you the link too.',
+    'custom_text[submit][message]': 'You can download the cards right away. We\'ll email you the link too.',
+  };
+  // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them, the cards still sell at full price.
+  const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, allow_promotion_codes: 'true' }).catch((e) => {
+    console.error('discount codes', e.message);
+    return stripe(env, 'POST', 'checkout/sessions', order);
   });
   return new Response(null, { status: 303, headers: { location: session.url, 'cache-control': 'no-store' } });
 }
 
-// Looks a session up at Stripe. Returns { order } once it is paid and ours, { pending: true } while the money is
+// Looks a session up at Stripe. Returns { order } once it is paid (or free with a code) and ours, { pending: true } while the money is
 // still on its way, or {} for anything else.
 async function findOrder(env, id) {
   if (!SESSION.test(id) || id.startsWith('cs_live_') !== isLive(env)) return {};
   const s = await stripe(env, 'GET', 'checkout/sessions/' + id);
   const product = s && s.metadata && Object.hasOwn(PRODUCTS, s.metadata.product) && PRODUCTS[s.metadata.product];
   if (!product || s.status !== 'complete') return {};
-  if (s.payment_status !== 'paid') return { pending: true };
+  if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { pending: true }; // a 100% off code leaves nothing to pay
   return { order: { id: s.id, product, live: s.livemode, created: s.created, email: (s.customer_details && s.customer_details.email) || '' } };
 }
 
@@ -150,7 +157,7 @@ async function sendEmail(env, origin, order) {
       html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#16181A;max-width:560px">
 <h1 style="font-size:24px;margin:0 0 14px">Your Parlay Cards are ready</h1>
 <p>Thank you for buying Parlay Cards.</p>
-<p style="margin:22px 0"><a href="${esc(link)}" style="background:#FFCC00;color:#16181A;border:2px solid #16181A;border-radius:6px;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Download the cards</a></p>
+<p style="margin:22px 0"><a href="${esc(link)}" style="background:#FFCD00;color:#16181A;border:2px solid #16181A;border-radius:6px;padding:14px 22px;text-decoration:none;font-weight:bold;display:inline-block">Download the cards</a></p>
 <p>The PDF has the 54 cards, the rules and the score sheet. Print the cards on card stock at 100% size, on both sides, flipped on the long edge.</p>
 <p>Keep this email so you can download the cards again.</p>
 <p><a href="${SITE}">How to play</a><br>Questions: ${mailto(env)}</p></div>`,
@@ -181,7 +188,6 @@ const SIMPLE = `<h1>Your cards are ready</h1>
 <p><a class="button" href="{{pdf}}">DOWNLOAD THE CARDS</a></p>
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
 <ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last two pages are the rules and the score sheet.</li></ul>
-<p><a href="${SITE}">How to play</a></p>
 <p class="small">Can&rsquo;t find the email? Check your spam folder, or write to {{contact}}.</p>`;
 
 async function download(env, req, id) {
@@ -299,23 +305,23 @@ async function page(title, body, status = 200, file = '') {
   if (file) header = header.replace(/(<a\b[^>]*\bid="download"[^>]*\bhref=")[^"]*/, (_, a) => a + file);
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B3F">
+<title>Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#179B46">
 <link rel="icon" href="${SITE}favicon.ico">
 <style>
 @font-face { font-family: Head; src: url("${SITE}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: #2E6B3A url("${SITE}images/turf-1.webp") center top/360px; color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; background: #179B46; color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
 main { max-width: 560px; margin: 40px auto; width: calc(100% - 40px); background: #fff; border-radius: 14px; padding: 28px; }
 .logo { display: block; height: 56px; margin: 0 auto 12px; }
 h1 { font: 700 2.5rem/1.05 Head, Impact, sans-serif; text-align: center; margin: 0 0 18px; }
-a { color: #2F6B3F; }
-.button { display: block; padding: 18px; border: 2px solid #16181A; border-radius: 8px; background: #FFCC00; color: #16181A; font: 700 1.6rem/1.1 Head, Impact, sans-serif; text-align: center; text-decoration: none; }
-.button:hover { background: #ffd633; }
-:focus-visible { outline: 3px solid #1F3BB3; outline-offset: 3px; }
+a { color: #16181A; }
+.button { display: block; padding: 18px; border: 2px solid #16181A; border-radius: 8px; background: #FFCD00; color: #16181A; font: 700 1.6rem/1.1 Head, Impact, sans-serif; text-align: center; text-decoration: none; }
+.button:hover { filter: brightness(1.06); }
+:focus-visible { outline: 3px solid #16181A; outline-offset: 3px; }
 li { margin: .3rem 0; }
 .sorry { text-align: center; font-weight: 700; }
 .small { font-size: 1rem; }
-.test { font-weight: 700; color: #a33c00; }
+.test { font-weight: 700; }
 </style></head><body>${header}<main>${header ? '' : LOGO}${title ? `<h1>${title}</h1>` : ''}${body}</main></body></html>`,
   { status, headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, ...PRIVATE } });
 }

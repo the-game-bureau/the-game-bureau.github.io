@@ -23,6 +23,16 @@ Two files on thegamebureau.com can change without touching the shop (allow 5 min
 
 Both use full `https://` addresses, no scripts and no email addresses (Cloudflare adds a script to a page that has one). If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing either file.
 
+## Discount codes
+
+Checkout has a box for a code. The codes are Stripe's own promotion codes, so there's no other service and nothing to change here.
+
+- **Make one:** Stripe dashboard, Product catalog, Coupons, New. Set how much off, turn on customer-facing codes, and type the code. Set a limit on how many times it can be used and an end date, above all for a code that makes the cards free. Capital letters don't matter to buyers.
+- **What works on $1.99:** up to 75% off, or 100% off. Stripe won't charge less than $0.50, so 76% to 99% off can't be used. If the price changes, this changes too.
+- **Free orders** (100% off) ask for an email address but no card. The download page and email work the same way. They need the Stripe API version set in `worker.js`, because this account's default is older.
+- **Stop one:** open the coupon in Stripe and deactivate its code.
+- The Stripe account sells other things too, so a code works in any checkout there that accepts codes.
+
 ## Sign-ups for release news
 
 The footer form on the Parlay Cards page posts `email` (and `website`, a hidden box that must stay empty) to `/signup`. Answers: 200 for added or already there, 400 for a bad address, anything else means try later. Sign-ups are separate from buyers, whose addresses stay in Stripe.

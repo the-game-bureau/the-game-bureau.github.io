@@ -7,12 +7,13 @@ const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 
 const O = 'https://shop.example';
-let sessions, mails, checkout, mailStatus, header, words;
+let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://thegamebureau.com/parlay-cards/download.html?t=')) { if (!words) throw new Error('site down'); return new Response(words); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/header.html?t=')) { if (!header) throw new Error('site down'); return header(); }
-  if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
+  if (url.startsWith('https://api.stripe.com/')) stripeVersion = init.headers['stripe-version'];
+  if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); if (noCodes && checkout.has('allow_promotion_codes')) return Response.json({ error: { message: 'no' } }, { status: 403 }); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
   if (url.includes('/v1/checkout/sessions/')) {
     const s = sessions[url.split('/').pop()];
     return s ? Response.json(s) : Response.json({ error: { message: 'No such session' } }, { status: 404 });
@@ -31,8 +32,8 @@ const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: '
 const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
   metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
 const reset = () => {
-  mails = []; mailStatus = 200; header = words = null;
-  sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
+  mails = []; mailStatus = 200; noCodes = false; header = words = null;
+  sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_free', { amount_total: 0, payment_intent: null }), ours('cs_live_free2', { amount_total: 0, payment_intent: null, payment_status: 'no_payment_required' }), ours('cs_live_freeopen', { status: 'open', payment_status: 'no_payment_required' }), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
 };
@@ -78,6 +79,17 @@ const tests = {
     assert.match(await (await hit('/d/cs_live_paid')).text(), /DOWNLOAD THE CARDS[^]*Sorry about all the ink you&rsquo;re about to use\./);
     const f = await hit('/d/cs_live_paid/pdf');
     assert.equal(await f.text(), 'REAL'); assert.match(f.headers.get('content-disposition'), /attachment/);
+  },
+  async 'checkout takes discount codes, and a free order gets the page, the file and one email'() {
+    await hit('/buy'); assert.equal(checkout.get('allow_promotion_codes'), 'true'); assert.ok(stripeVersion >= '2023-08-16'); // older versions can't finish a free order
+    for (const id of ['cs_live_free', 'cs_live_free2']) {
+      mails = [];
+      assert.equal((await hit('/thanks?session_id=' + id)).headers.get('location'), O + '/d/' + id);
+      assert.equal((await hit('/stripe', event(id))).status, 200);
+      assert.equal(mails.length, 1); assert.equal(await (await hit(`/d/${id}/pdf`)).text(), 'REAL');
+    }
+    noCodes = true; assert.equal((await hit('/buy')).status, 303); assert.equal(checkout.get('allow_promotion_codes'), null); // codes refused: still on sale
+    assert.equal((await hit('/d/cs_live_freeopen/pdf')).status, 404); // a code typed in but the order not finished
   },
   async 'closing the browser after paying still sends the email'() { await hit('/stripe', event('cs_live_paid')); assert.equal(mails.length, 1); },
   async 'no payment, no file, no email'() {
