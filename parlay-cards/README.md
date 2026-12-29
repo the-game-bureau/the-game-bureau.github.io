@@ -20,8 +20,8 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 | Yellow | `#FFCD00` | Field Goal, PRINT CARDS, the highlighter |
 | Orange | `#FF6700` | Turn Over, BUY CARDS |
 | Pale green | `#E3F3E9` | backgrounds |
-| Pale yellow | `#FFF5CC` | backgrounds on the rules sheet |
-| Pale orange | `#FFE8D9` | backgrounds on the rules sheet |
+| Pale yellow | `#FFF5CC` | backgrounds, not used right now |
+| Pale orange | `#FFE8D9` | backgrounds, not used right now |
 | Black | `#16181A` | lettering and lines, and small text on green |
 | Gray | `#6B7076` | cutting lines and thin lines |
 | White | `#FFFFFF` | cards and letter edges |
@@ -41,13 +41,13 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `page.css`, `signup.js`: the look of `index.html` below the hero, and the email sign-up in its footer.
 - `more-information/index.html`: only sends old links to the rule book on the main page.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
-- `cards.js`, `cards.css`: the cards, used by the web page and the PDFs. The web address printed on the card backs, rule book, score sheet and box is `ADDRESS` in `cards.js`.
+- `cards.js`, `cards.css`: the cards, used by the web page and the PDFs. The web address printed on the card backs, score sheet and box is `ADDRESS` in `cards.js`.
 - `letters.js`: the letter outlines for the cards, made by `tools/build-letters.py`. Only needs making again if the font changes.
 - `header.html`: the navigation header for every Parlay Cards page except the home page, and its only copy. It is one style block and one `<header>`, with no script and full addresses. The shop fetches it from `https://thegamebureau.com/parlay-cards/header.html` each time a page opens and puts it at the top, so a change here shows up there. The home page has the same two buttons in its hero, so change those in `index.html` too.
 - `download.html`: the words and printing tips on the shop's download page. The shop pulls it in the same way, so a change here shows up there.
 - `email.html`: the email the shop sends with the download link. The shop pulls it in the same way.
 - `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
-- `pdf/parlay-cards.pdf`: what the shop sells. Built on your computer and not kept in this repo or on the site. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The score sheet has a row for each drive and bubbles that grow with the points. It has no dealing instructions on purpose (Kevin). The A4 and fronts-only PDFs are built too, but not linked.
+- `pdf/parlay-cards.pdf`: what the shop sells. Built on your computer and not kept in this repo or on the site. Cards first (pages 1 to 12, fronts and backs), then the score sheet (page 13). The rules are only on the web page (Kevin); the old rules page is in commit 5cfe4b5. The score sheet has a row for each drive and bubbles that grow with the points. It has no dealing instructions on purpose (Kevin). The A4 and fronts-only PDFs are built too, but not linked.
 - `box.html`, `tools/build-box.js`: the tuck box for a printed deck (Kevin picked solid green with the logo). The script makes the flat box with and without cut lines, a Letter page to print and fold at home, and a picture of the finished box, all in `pdf/`. The size at the top of `box.html` is an estimate for 54 cards: set it to match the printer's own template before ordering.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.

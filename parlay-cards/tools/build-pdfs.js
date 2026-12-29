@@ -1,7 +1,7 @@
 // Builds the Parlay Cards PDFs in parlay-cards/pdf/ from print.html. The PDF is sold, so that folder
 // is not committed: upload parlay-cards.pdf to the shop (see shop/README.md).
 //   parlay-cards.pdf              the one download: 54 cards, Letter, fronts and backs, then the
-//                                 rules and the score sheet on two sides of the last sheet (14 pages, flip on long edge)
+//                                 score sheet (13 pages, flip on long edge)
 //   parlay-cards-fronts-only.pdf  54 cards, Letter, no backs (6 pages, not linked)
 //   parlay-cards-a4.pdf           54 cards, A4, fronts and backs (12 pages, not linked)
 // Run after any change to cards.js, cards.css or print.html:
@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const JOBS = [
-  ['parlay-cards.pdf', 'what=deck&paper=letter', 14],
+  ['parlay-cards.pdf', 'what=deck&paper=letter', 13],
   ['parlay-cards-fronts-only.pdf', 'what=fronts&paper=letter', 6],
   ['parlay-cards-a4.pdf', 'what=deck&paper=a4', 12],
 ];
@@ -28,9 +28,7 @@ const JOBS = [
     await page.evaluate(() => document.fonts.ready);
     // Stop if any card's text no longer fits its card.
     const over = await page.evaluate(() => [
-      ...[...document.querySelectorAll('.face,.bd,.rs')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1),
-      // the rules sheet has to stop above its bottom margin, where many printers can't print
-      ...[...document.querySelectorAll('.rs')].filter(e => e.lastElementChild.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom - parseFloat(getComputedStyle(e).paddingBottom) + 1),
+      ...[...document.querySelectorAll('.face,.bd')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1),
       ...[...document.querySelectorAll('.big,.row,.top')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.offsetWidth > e.parentElement.clientWidth)]
       .map(e => e.innerText.slice(0, 30)));
     if (over.length) throw new Error(`${name}: text overflows: ${over.join(' / ')}`);
