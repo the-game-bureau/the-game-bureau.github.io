@@ -11,7 +11,7 @@
   // The narrow version of each picture, for the strips on a DETAIL card. cards.css sets the size and place of each one.
   // The rule book's REFERENCE section uses them too.
   const ICONS = Object.fromEntries(['RUN', 'PASS', 'GOOD', 'MISS', 'PUNT', 'OTHER']
-    .map(name => [name, `<img class="a-${name.toLowerCase()}" src="./images/card-${name.toLowerCase()}-narrow.svg" alt="">`]));
+    .map(name => [name, `<img class="a-${name.toLowerCase()}" src="./images/card-${name.toLowerCase()}-narrow.svg?v=5" alt="">`]));
   // A DETAIL card has one strip for each result, so any result, detail and number make a real parlay.
   const HOWS = [
     { td: 'RUN', fg: 'GOOD', to: 'PUNT' },
