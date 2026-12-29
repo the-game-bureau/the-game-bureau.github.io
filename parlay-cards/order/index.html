@@ -35,7 +35,7 @@ body{min-height:100vh;background:var(--green)}
 <a class="top" href="../"><img src="../images/logo-overlap.svg" alt="Parlay Cards home" width="760" height="360"></a>
 <main class="box">
   <h1>ORDER CARDS</h1>
-  <p id="soon" role="status">Ready-made decks are coming soon.</p>
+  <p id="soon" role="status"></p>
   <div id="open" hidden>
     <p>A ready-made deck of 54 cards in a card box, mailed to any US address. <span id="ships"></span></p>
     <dl class="cost"><dt>One deck</dt><dd id="price"></dd><dt>Shipping</dt><dd id="shipping"></dd><dt class="sum">Total</dt><dd class="sum" id="total"></dd></dl>
@@ -44,6 +44,8 @@ body{min-height:100vh;background:var(--green)}
   </div>
   <div class="why">
     <h2>WHY IS THIS SO EXPENSIVE?</h2>
+    <p><b>No, we don't expect you to pay this for a card game!</b> We are actively searching for a less expensive alternative.</p>
+    <p>For now, you can <a href="https://buy.parlaycards.net/buy">print your own for $1.99</a>.</p>
     <p>We print each deck when you order it, and one deck at a time costs a lot. To bring the price down, we'd have to manufacture 500 decks or more at once.</p>
     <p>If you know a cheaper way to print cards, please share: <!--email_off--><a href="mailto:missioncontrol@thegamebureau.com?subject=A%20cheaper%20way%20to%20print%20cards">missioncontrol@thegamebureau.com</a><!--/email_off--></p>
   </div>
@@ -51,7 +53,7 @@ body{min-height:100vh;background:var(--green)}
 <script>
 const at = id => document.getElementById(id);
 fetch('../deck.json?t=' + Math.floor(Date.now() / 300000)).then(r => r.json()).then(d => {
-  if (d.open !== true) return;
+  if (d.open !== true) { at('soon').textContent = 'Ready-made decks are coming soon.'; return; }
   const cost = cents => '$' + (cents / 100).toFixed(2);
   at('ships').textContent = 'It ships ' + d.ships + '.';
   at('price').textContent = cost(d.price);
@@ -59,7 +61,7 @@ fetch('../deck.json?t=' + Math.floor(Date.now() / 300000)).then(r => r.json()).t
   at('total').textContent = cost(d.price + d.shipping);
   if (d.gifts === true) at('gift').textContent = ' Buying a gift? Add their email at checkout.';
   at('open').hidden = false; at('soon').hidden = true;
-}).catch(() => {});
+}).catch(() => { at('soon').textContent = 'This page didn\'t load right. Please reload it.'; });
 </script>
 </body>
 </html>
