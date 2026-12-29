@@ -129,7 +129,9 @@ const tests = {
     header = () => new Response('<style></style><header>ONE</header>'); const one = await get(); assert.match(one, /<header>ONE/); assert.ok(!one.includes('class="logo"'));
     header = () => new Response('<header>TWO</header>'); assert.match(await get(), /<header>TWO/);
     header = () => new Response(readFileSync(new URL('../header.html', import.meta.url))); const real = await get(); // the site's own header
-    assert.match(real, /id="download"[^>]*href="\/d\/cs_live_paid\/pdf"/); assert.ok(!(await (await hit('/d/cs_live_open')).text()).includes('/d/'));
+    assert.match(real, /<header class="pc-nav"/);
+    header = () => new Response('<header><a id="download" href="https://example.com/buy">P</a></header>'); // if the header has a print button, the buyer's own page gives it their file
+    assert.match(await get(), /id="download"[^>]*href="\/d\/cs_live_paid\/pdf"/); assert.ok(!(await (await hit('/d/cs_live_open')).text()).includes('/d/'));
     header = () => new Response('<header>TWO</header>'); await get();
     header = null; assert.match(await get(), /<header>TWO/); // site down: the last good one
     assert.match((await hit('/d/cs_live_paid')).headers.get('content-security-policy'), /default-src 'none'/);
