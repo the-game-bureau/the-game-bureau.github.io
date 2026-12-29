@@ -21,16 +21,18 @@ section{padding:52px 0}
 
 /* the rule book. Every section is a heading and a list of rows, and every row is the same: a tile, a large line, smaller details and sometimes
    a picture, on the right or under the words on a phone. The large lines alone are enough to play.
-   Tiles: yellow with a number for a step, the result's color for what counts, and white with a question mark to look up. */
-.guide{--i:40px;counter-reset:step;background:var(--ink);color:#fff}
+   Tiles: yellow with a number for a step, the result's color for what counts, and white with a small picture for everything else.
+   --i is one inch of the cards in every picture, which are all as wide as a finished parlay, 5.83 inches. */
+.guide{--i:42px;--pic:calc(5.8333*var(--i));overflow-x:clip;counter-reset:step;background:var(--ink);color:#fff}
 .guide .wrap{max-width:860px}
 .guide h2{margin:0;font-size:52px;color:#fff}
 .guide h3{margin:48px 0 0;padding-top:18px;border-top:4px solid var(--green);font-size:34px;color:#fff;scroll-margin-top:16px}
 .guide h2+h3{margin-top:22px}
 .rows{margin:0;padding:0;list-style:none}
 .rows>li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 16px;align-items:start;padding:20px 0 0}
-.rows>li:has(.pic){grid-template-columns:42px minmax(0,1fr) calc(8*var(--i))}
+.rows>li:has(>.pic){grid-template-columns:42px minmax(0,1fr) var(--pic)}
 .rows i,.rows .n::before{box-sizing:border-box;width:42px;height:42px;border-radius:7px;background:#fff;color:var(--ink);font:400 26px/42px "Head",Impact,sans-serif;text-align:center}
+.rows .q i{display:grid;place-items:center}.q i img{width:32px}.q i svg{width:28px;fill:currentColor}
 .rows .n{counter-increment:step}.rows .n::before{content:counter(step);background:var(--yellow)}
 .rows .td i{background:var(--green)}.rows .fg i{background:var(--yellow)}.rows .to i{background:var(--orange)}
 .rows [data-points="3"]{border:4px solid;border-color:var(--yellow) var(--orange) var(--yellow) var(--green)}
@@ -38,22 +40,38 @@ section{padding:52px 0}
 .rows h4 span{display:inline-block}
 .rows p{max-width:none;margin:0 0 8px;font-size:17px;line-height:1.5;color:#D3D6DA}
 .rows b{color:#fff}
-.pic{margin:4px 0 8px}
-.kinds{display:flex;gap:calc(.2*var(--i));margin-bottom:calc(.4*var(--i))}
-/* what each score looks like, in step 4 */
-.tally{margin:0 0 8px;padding:0;list-style:none}
-.tally li{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.pic{position:relative;width:var(--pic);height:calc(3.5*var(--i));margin:4px 0 8px}
+.pic>div:not(.parlay){position:absolute}
+.pic[data-pic="hand"]{height:calc(3.9*var(--i))}.pic[data-pic="joker"],.pic[data-pic="piles"]{height:calc(3.8*var(--i))}
+/* step 2: one kind of card at a time, and the parlay grows */
+.build,.tally,.after{grid-column:2/-1}
+.build,.tally,.looks{margin:0;padding:0;list-style:none}
+.build>li{display:grid;grid-template-columns:minmax(0,1fr) var(--pic);gap:0 16px;align-items:center;padding:10px 0 4px}
+.rows h5{margin:0 0 4px;font:400 23px/1.2 "Head","Head Backup",Impact,sans-serif;letter-spacing:.01em}
+/* step 3: smaller, so there is room for three parlays */
+.pic[data-pic="table"]{--i:calc(var(--pic)/8.1);height:calc(7.7*var(--i))}
+/* step 4: what each score looks like. The cards after the first wrong one are dimmed, and so is the wrong one */
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 10px;container-type:inline-size}
+.tally .pic{--i:calc((100cqw - 36px)/4/5.85);--pic:100%;margin:0 0 8px}
+.tally p{display:flex;align-items:center;gap:8px;margin:0;line-height:1.2}
 .rows .tally i{flex:none;width:32px;height:32px;border-radius:50%;font-size:20px;line-height:32px}.rows .tally [data-points="3"]{line-height:24px;border-width:4px}
-.tally p{margin:0;line-height:1.25}.tally b{display:inline-block;min-width:8.2em}
-.pic .card{flex:none;--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray)}
+.pic[data-pic="s0"] .card,.pic[data-pic="s1"] .f2,.pic[data-pic="s1"] .f3,.pic[data-pic="s2"] .f3{filter:brightness(.36)}
+/* LOOK IT UP: each Detail beside its picture from the cards */
+.looks{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:4px 0 10px}
+.looks li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center}
+.looks img{box-sizing:border-box;width:46px;height:62px;padding:4px;border-radius:6px;background:#fff;object-fit:contain}
+.rows .looks p{margin:0;line-height:1.4}
+.pic .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray)}
 @media(max-width:700px){
-  .guide{--i:min(34px,calc((100vw - 93px)/8))}
+  .guide{--i:34px}
   .guide h2{font-size:46px}.guide h3{margin-top:40px;font-size:31px}
-  .rows>li,.rows>li:has(.pic){grid-template-columns:38px minmax(0,1fr);gap:0 13px}
-  .rows i,.rows .n::before{width:38px;height:38px;font-size:24px;line-height:38px}.tally p span{display:block}
+  .rows>li,.rows>li:has(>.pic){grid-template-columns:38px minmax(0,1fr);gap:0 13px}
+  .rows i,.rows .n::before{width:38px;height:38px;font-size:24px;line-height:38px}
   .rows p{font-size:16px;line-height:1.45}.rows>li{padding-top:16px}
   .rows h4{font-size:26px;margin-top:3px}
-  .pic{grid-column:2}
+  .pic{grid-column:2}.build>li{grid-template-columns:minmax(0,1fr)}.build .pic{grid-column:1}
+  .tally{grid-template-columns:1fr 1fr;gap:14px 12px}.tally .pic{--i:calc((100cqw - 12px)/2/5.85)}.rows .tally p{gap:6px;font-size:15px;line-height:1.15}.rows .tally b{width:min-content}.rows .tally i{width:28px;height:28px;font-size:18px;line-height:28px}.rows .tally [data-points="3"]{line-height:20px}
+  .looks{grid-template-columns:minmax(0,1fr)}
 }
 footer{background:var(--green);color:var(--ink);padding:32px 0 18px;font-size:16px}
 footer a{color:var(--ink)}

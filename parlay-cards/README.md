@@ -37,7 +37,7 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 
 ## Files
 
-- `index.html`: the rule book (six numbered steps and LOOK IT UP: the large lines alone are enough to play, and the details are smaller), the download, and the email sign-up in the footer (it posts to `https://buy.parlaycards.net/signup`, which only accepts it from parlaycards.net and thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
+- `index.html`: the rule book (six numbered steps and LOOK IT UP: the large lines alone are enough to play, the details are smaller, and the pictures are drawn from the real cards by the script at the bottom), the download, and the email sign-up in the footer (it posts to `https://buy.parlaycards.net/signup`, which only accepts it from parlaycards.net and thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
 - `page.css`, `signup.js`: the look of `index.html` below the hero, and the email sign-up in its footer.
 - `more-information/index.html`: only sends old links to the rule book on the main page.
 - `score-card.pdf`: only the score card, linked from the rule book. The one PDF that is public and kept in this repo. `tools/build-pdfs.js` makes it. It used to be called `score-sheet.pdf`, and the deploy keeps a copy at that address so old links work.
