@@ -9,8 +9,8 @@
 Setup on Cloudflare, all by hand (this repo isn't linked to it):
 
 1. Worker `parlay-cards-site`, with `worker.js` pasted in.
-2. DNS for parlaycards.net: proxied A records `@`, `www` and `app` to the placeholder `192.0.2.1`.
-3. Worker routes `parlaycards.net/*`, `www.parlaycards.net/*` and `app.parlaycards.net/*` to that Worker.
+2. DNS for parlaycards.net: proxied A records `@` and `www` to the placeholder `192.0.2.1`.
+3. Worker routes `parlaycards.net/*` and `www.parlaycards.net/*` to that Worker, and `app.parlaycards.net` as its custom domain (Worker > Domains > Add Domain), which makes its own DNS record.
 4. The redirect rule "Parlay Cards to thegamebureau.com/parlay-cards" is off. Redirect rules run before Workers, so turning it back on goes back to plain forwarding.
 
 Cloudflare's free plan allows 100,000 Worker requests a day for the whole account, shared with the shop. One visit is about 15.

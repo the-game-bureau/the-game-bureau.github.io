@@ -1,6 +1,6 @@
 # Parlay Cards Online
 
-Friends watching a football game each play on their own phone and pull from one shared deck. Live at app.parlaycards.net, not linked from anywhere yet (noindex). The files are also at thegamebureau.com/parlay-cards/app/, and the old address, thegamebureau.com/parlay-online/, sends people on. How app.parlaycards.net works is in `../domain/README.md`.
+Friends watching a football game each play on their own phone and pull from one shared deck. Live at app.parlaycards.net, not linked from anywhere yet (noindex). The files sit at thegamebureau.com/parlay-cards/app/, which sends people on with their seat, and so does the first address, thegamebureau.com/parlay-online/. How app.parlaycards.net works is in `../domain/README.md`.
 
 - `index.html`, `room.css`, `room.js`: the page. The cards, lettering and colors come from `../` (`cards.js`, `letters.js`, `cards.css`), so a new look there shows up here. If the deck, details or points change there, change `server/game.js` too: a test compares them.
 - `server/game.js`: the rules, with no network or database in it. `server/api.js`: one request in, one answer out. `server/index.ts`: the Supabase part. `server/schema.sql`: the database.
