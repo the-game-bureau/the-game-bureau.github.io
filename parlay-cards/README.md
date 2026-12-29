@@ -38,12 +38,14 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 ## Files
 
 - `index.html`: how to play, the download, and the email sign-up in the footer (it posts to `https://buy.thegamebureau.com/signup`, which only accepts it from thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
+- `more-information/index.html`: the detailed rules (what counts, odd or even, odd situations). It shows the shared `header.html`.
+- `page.css`, `signup.js`: the look and the email sign-up that both pages share. The footer itself is in both pages, so change it in both.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs.
 - `letters.js`: the letter outlines for the cards, made by `tools/build-letters.py`. Only needs making again if the font changes.
 - `header.html`: the navigation header for every Parlay Cards page except the home page, and its only copy. It is one style block and one `<header>`, with no script and full addresses. The shop fetches it from `https://thegamebureau.com/parlay-cards/header.html` each time a page opens and puts it at the top, so a change here shows up there. The home page has the same two buttons in its hero, so change those in `index.html` too.
 - `download.html`: the words and printing tips on the shop's download page. The shop pulls it in the same way, so a change here shows up there.
-- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
+- `print.html`, `tools/build-pdfs.js`: print sheets and the script that turns them into `pdf/`. Run `node parlay-cards/tools/build-pdfs.js` after changing a card, then upload `pdf/parlay-cards.pdf` to the shop (see `shop/README.md`) and commit `index.html` and `more-information/index.html` (the script updates the version stamps on its links, because the site caches files for 4 hours).
 - `pdf/parlay-cards.pdf`: what the shop sells. Built on your computer and not kept in this repo or on the site. Cards first, then the rules (a short version of `index.html`) and the score sheet as the last two pages. Their text is in `print.html`, so change both when a rule changes. The score sheet has a row for each drive and bubbles that grow with the points. It has no dealing instructions on purpose (Kevin). The A4 and fronts-only PDFs are built too, but not linked.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
