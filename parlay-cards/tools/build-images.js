@@ -1,6 +1,7 @@
 // Makes the pictures that stand for the game outside the page, from the logo and the cards:
 //   images/share-10.jpg         1200 x 630, shown when the link is texted or posted
 //   images/apple-touch-icon.png  180 x 180, the iPhone and iPad home screen icon
+//   images/admin-touch-icon.png  180 x 180, the same icon with ADMIN under it, for the private admin page (parlay-cards/admin)
 //   favicon.ico                  16, 32 and 48 px, from images/tab-icon-overlap.svg
 // Run: node parlay-cards/tools/build-images.js   (needs Playwright). Rename a picture when it changes, or phones keep the old one.
 const fs = require('fs'), path = require('path');
@@ -47,6 +48,8 @@ function ico(pngs) {
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].filter(i => i.loading !== 'lazy').map(i => i.decode())]));
   save('images/share-10.jpg', await page.screenshot({ type: 'jpeg', quality: 85 }));
   save('images/apple-touch-icon.png', await shot(180, 180, `<style>body{background:#179B46}</style>${icon}`));
+  // ADMIN is in Short Stack: white with one black edge, because it's on green.
+  save('images/admin-touch-icon.png', await shot(180, 180, `<style>body{background:#179B46;gap:14px}text{font:400 100px Head;letter-spacing:3px;fill:#fff;stroke:#16181A;stroke-width:15;paint-order:stroke;stroke-linejoin:round}</style>${icon.replace('width="156"', 'width="136"')}<svg viewBox="0 0 250 86" width="128" style="overflow:visible"><text x="126.5" y="79" text-anchor="middle">ADMIN</text></svg>`));
   const sizes = [];
   for (const s of [16, 32, 48]) sizes.push([s, await shot(s, s, `<img src="${uri('images/tab-icon-overlap.svg', 'image/svg+xml')}" width="${s}" height="${s}">`, true)]);
   save('favicon.ico', ico(sizes));
