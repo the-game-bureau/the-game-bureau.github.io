@@ -14,16 +14,16 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 6. Open https://buy.thegamebureau.com/status to see what is in place, then `/buy` and pay with Stripe's test card.
 7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
 
-## The header, the download page's words and the email
+## The header, the download page's words, the email and the checkout line
 
-Three files on thegamebureau.com can change without touching the shop (allow 5 minutes):
+Four files on thegamebureau.com can change without touching the shop (allow 5 minutes):
 
 - `parlay-cards/header.html`: the header on every shop page. One `<style>` and one `<header>`.
 - `parlay-cards/download.html`: everything in the white box on the download page, printing tips included. The placeholders it uses are explained at the top of the file, and its button must keep `href="{{pdf}}"`.
-
 - `parlay-cards/email.html`: the email with the download link, subject included. Its button must keep `href="{{link}}"`.
+- `parlay-cards/checkout.txt`: the line under the name at checkout, saying what's in the PDF. One line of plain text.
 
-All three use full `https://` addresses, no scripts and no email addresses (Cloudflare adds a script to a page that has one). If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing any of them.
+All of them use full `https://` addresses, no scripts and no email addresses (Cloudflare adds a script to a page that has one). If one can't be used, the shop shows the last good copy, or its own simple version. The payment check and the file stay in `worker.js`. Run `test.mjs` after changing any of them.
 
 ## Discount codes
 
