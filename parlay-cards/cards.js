@@ -20,9 +20,9 @@
   // Each strip also says which number card 3 is about.
   const COUNTS = { td: 'JERSEY', fg: 'YARDS', to: 'CLOCK' };
   // 1 for a result, 2 for any detail, 3 for a number.
-  // The page and the score sheet all read these, so change points only here.
+  // The page and the score card all read these, so change points only here.
   const RESULT = 1, DETAIL = 2, NUMBER = 3;
-  // The web address printed on the card backs, the score sheet and the box. Change it only here.
+  // The web address printed on the card backs, the score card and the box. Change it only here.
   const ADDRESS = 'parlaycards.net';
 
   // ANY is right whether the number is odd or even.
