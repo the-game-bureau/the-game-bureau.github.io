@@ -41,11 +41,9 @@ const JOBS = [
   }
   await browser.close();
 
-  // The site is served with a 4-hour cache. Stamp each script and style link in the web pages with a hash of its file,
+  // The site is served with a 4-hour cache. Stamp each script and style link in index.html with a hash of its file,
   // so a change shows up right away.
-  for (const page of ['index.html', 'more-information/index.html']) {
-    const file = path.join(ROOT, page);
-    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/"(\.\.?\/)([\w-]+\.(?:js|css))(?:\?v=\w+)?"/g, (_, up, f) =>
-      `"${up}${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 8)}"`));
-  }
+  const index = path.join(ROOT, 'index.html');
+  fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace(/"\.\/([\w-]+\.(?:js|css))(?:\?v=\w+)?"/g, (_, f) =>
+    `"./${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 8)}"`));
 })().catch(e => { console.error(e.message); process.exit(1); });
