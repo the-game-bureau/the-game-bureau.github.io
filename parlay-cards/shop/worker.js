@@ -26,6 +26,7 @@
 const PRODUCTS = {
   'parlay-cards-download': {
     price: 199, // cents; also shown on the Parlay Cards page
+    codes: true, // takes discount codes. Leave this off the printed deck, or a code for a free download makes the deck free too
     name: 'Parlay Cards (PDF download)',
     about: 'The 54 cards, the rules and the score sheet, to print and cut out.',
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
@@ -75,7 +76,8 @@ async function buy(env, origin) {
     'custom_text[submit][message]': 'You can download the cards right away. We\'ll email you the link too.',
   };
   // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them, the cards still sell at full price.
-  const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, allow_promotion_codes: 'true' }).catch((e) => {
+  const session = await stripe(env, 'POST', 'checkout/sessions', p.codes ? { ...order, allow_promotion_codes: 'true' } : order).catch((e) => {
+    if (!p.codes) throw e;
     console.error('discount codes', e.message);
     return stripe(env, 'POST', 'checkout/sessions', order);
   });

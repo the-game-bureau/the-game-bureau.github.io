@@ -27,11 +27,12 @@ Both use full `https://` addresses, no scripts and no email addresses (Cloudflar
 
 Checkout has a box for a code. The codes are Stripe's own promotion codes, so there's no other service and nothing to change here.
 
-- **Make one:** Stripe dashboard, Product catalog, Coupons, New. Set how much off, turn on customer-facing codes, and type the code. Set a limit on how many times it can be used and an end date, above all for a code that makes the cards free. Capital letters don't matter to buyers.
+- **Make one:** Stripe dashboard, Product catalog, Coupons, New. Set how much off, turn on "Use customer-facing promotion codes", and type the code. Set a limit on how many times it can be used and an end date, above all for a code that makes the cards free. Capital letters don't matter to buyers.
 - **What works on $1.99:** up to 75% off, or 100% off. Stripe won't charge less than $0.50, so 76% to 99% off can't be used. If the price changes, this changes too.
 - **Free orders** (100% off) ask for an email address but no card. The download page and email work the same way. They need the Stripe API version set in `worker.js`, because this account's default is older.
 - **Stop one:** open the coupon in Stripe and deactivate its code.
-- The Stripe account sells other things too, so a code works in any checkout there that accepts codes.
+- **Download only:** a code works in any checkout that takes codes, and only the download's does (`codes: true` in `PRODUCTS`). To give the printed deck codes too, first make a product in Stripe for each and limit every coupon to one of them.
+- Don't write the codes themselves in this repo. It's public.
 
 ## Sign-ups for release news
 
