@@ -23,7 +23,7 @@
     front: area('green', `<div>${word('PARLAY', 1.98)}<div style="height:${n(.06)}"></div>${word('CARDS', 1.98)}</div>${LOGO}<div class="h tag">A card game to play while you<br>watch American football.</div>`),
     back: area('orange', `${word('PARLAY CARDS', 1.98, { face: 'var(--orange)' })}<div class="show">${ParlayCards.parlay('td', 0, 'odd')}</div>
       <p>Before each drive, build a parlay with up to three cards. The more you get right, the more you score.</p>
-      <div class="h facts"><div class="qr">${ParlayCards.QR}RULE BOOK</div><div>54 CARDS<br>1 TO 8 PLAYERS</div></div>`),
+      <div class="h facts"><div class="qr"><img src="./images/rule-book-qr.svg" alt="QR code for the rule book">RULE BOOK</div><div>54 CARDS<br>1 TO 8 PLAYERS</div></div>`),
     left: side, right: side,
     top: area('green', word('PARLAY CARDS', 1.9, { short: 1 })),
     bottom: area('green', `<div class="url">${ParlayCards.ADDRESS}</div>`),
