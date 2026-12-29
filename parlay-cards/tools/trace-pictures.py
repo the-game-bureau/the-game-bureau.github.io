@@ -1,6 +1,8 @@
 # Turns Kevin's card pictures (PNG, one color on a clear background) into the SVG files in images/: the same shapes with sharp edges,
 # in the picture's own color, which is also our color for that result, trimmed to the picture.
 # Run: python3 parlay-cards/tools/trace-pictures.py <folder of PNG files>   (needs potracer and pillow)
+# The touchdown picture was changed after that: images/card-touchdown-2.svg has white hands like the ones on card-turn-over.svg. Its first
+# version, with solid green hands, is in commit 1d73fd8.
 import os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
