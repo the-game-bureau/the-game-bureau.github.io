@@ -7,12 +7,14 @@ const src = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 
 const O = 'https://shop.example';
-let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words, letter, line;
+let sessions, mails, checkout, stripeVersion, noCodes, mailStatus, header, words, letter, line, deck, deckLetter;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://thegamebureau.com/parlay-cards/download.html?t=')) { if (!words) throw new Error('site down'); return new Response(words); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/checkout.txt?t=')) { if (!line) throw new Error('site down'); return new Response(line); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/email.html?t=')) { if (!letter) throw new Error('site down'); return new Response(letter); }
+  if (url.startsWith('https://thegamebureau.com/parlay-cards/deck.json?t=')) { if (!deck) throw new Error('site down'); return new Response(deck); }
+  if (url.startsWith('https://thegamebureau.com/parlay-cards/deck-email.html?t=')) { if (!deckLetter) throw new Error('site down'); return new Response(deckLetter); }
   if (url.startsWith('https://thegamebureau.com/parlay-cards/header.html?t=')) { if (!header) throw new Error('site down'); return header(); }
   if (url.startsWith('https://api.stripe.com/')) stripeVersion = init.headers['stripe-version'];
   if (url.endsWith('/v1/checkout/sessions')) { checkout = new URLSearchParams(init.body); if (noCodes && checkout.has('allow_promotion_codes')) return Response.json({ error: { message: 'no' } }, { status: 403 }); return Response.json({ url: 'https://checkout.stripe.com/pay' }); }
@@ -35,7 +37,7 @@ const envFor = (mode) => ({ STRIPE_KEY: `rk_${mode}_x`, STRIPE_WEBHOOK_SECRET: '
 const ours = (id, o = {}) => ({ id, status: 'complete', payment_status: 'paid', livemode: id.startsWith('cs_live'), created: Date.now() / 1000,
   metadata: { product: 'parlay-cards-download' }, customer_details: { email: 'fan@example.com' }, ...o });
 const reset = () => {
-  mails = []; mailStatus = 200; noCodes = false; header = words = letter = line = null;
+  mails = []; mailStatus = 200; noCodes = false; header = words = letter = line = deck = deckLetter = null;
   sessions = Object.fromEntries([ours('cs_live_paid'), ours('cs_live_noemail', { customer_details: null }), ours('cs_test_paid'), ours('cs_live_free', { amount_total: 0, payment_intent: null }), ours('cs_live_free2', { amount_total: 0, payment_intent: null, payment_status: 'no_payment_required' }), ours('cs_live_freeopen', { status: 'open', payment_status: 'no_payment_required' }), ours('cs_live_unpaid', { payment_status: 'unpaid' }),
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
@@ -204,6 +206,40 @@ const tests = {
     header = () => new Response(readFileSync(new URL('../header.html', import.meta.url))); words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
     for (const path of ['/d/cs_live_paid', '/d/cs_live_open']) { const t = await (await hit(path, {}, undefined, NEW)).text(); assert.match(t, /href="https:\/\/parlaycards\.net\/"/); assert.ok(!/<a [^>]*href="https?:[^"]*thegamebureau/.test(t)); }
     assert.equal((await hit('/')).headers.get('location'), 'https://parlaycards.net/');
+  },
+  async 'the deck is only for sale once deck.json is open with a shipping charge and a ship date'() {
+    const ok = { open: true, shipping: 500, ships: 'by February 5, 2027' };
+    for (const d of [null, 'nonsense', { open: false }, { open: true }, { ...ok, shipping: null }, { ...ok, shipping: 5.5 }, { ...ok, shipping: -1 }, { ...ok, ships: '' }, { ...ok, ships: '<b>soon</b>' }]) {
+      deck = d && (typeof d === 'string' ? d : JSON.stringify(d)); checkout = null;
+      assert.equal((await hit('/deck')).status, 503, deck); assert.equal(checkout, null);
+    }
+    deck = JSON.stringify(ok); assert.equal((await hit('/deck')).status, 303);
+    assert.equal(checkout.get('line_items[0][price_data][unit_amount]'), '1999'); assert.equal(checkout.get('line_items[1][price_data][unit_amount]'), '500');
+    assert.equal(checkout.get('shipping_address_collection[allowed_countries][0]'), 'US'); assert.equal(checkout.get('allow_promotion_codes'), null);
+    assert.match(checkout.get('custom_text[submit][message]'), /^Your deck ships by February 5, 2027/); assert.equal(checkout.get('metadata[ships]'), ok.ships);
+    deck = JSON.stringify({ ...ok, preorder: true }); await hit('/deck'); assert.match(checkout.get('line_items[0][price_data][product_data][name]'), /, preorder$/); assert.match(checkout.get('custom_text[submit][message]'), /^This is a preorder\. You pay today, and your deck ships by February 5/);
+    deck = JSON.stringify({ ...ok, shipping: 0 }); await hit('/deck'); assert.ok(!checkout.has('line_items[1][quantity]')); assert.match(checkout.get('custom_text[submit][message]'), /shipping included/);
+    deck = readFileSync(new URL('../deck.json', import.meta.url), 'utf8'); assert.equal(typeof JSON.parse(deck).open, 'boolean');
+    deck = '{"open":false}'; assert.equal((await hit('/deck')).status, 503); // and it closes again
+    await hit('/buy'); assert.equal(checkout.get('line_items[0][price_data][unit_amount]'), '199'); assert.ok(!checkout.has('shipping_address_collection[allowed_countries][0]'));
+  },
+  async 'a deck order emails the buyer and us, once each, and includes the download'() {
+    const to = { name: "Pat <O'Neil>", address: { line1: '1 Main St', line2: 'Apt 2', city: 'New Orleans', state: 'LA', postal_code: '70112', country: 'US' } };
+    const o = { metadata: { product: 'parlay-cards-deck', ships: 'by February 5, 2027' }, amount_total: 2499, payment_intent: 'pi_1' };
+    sessions.cs_live_deck = ours('cs_live_deck', { ...o, shipping_details: to }); sessions.cs_live_deck2 = ours('cs_live_deck2', { ...o, collected_information: { shipping_details: to } });
+    sessions.cs_live_deckopen = ours('cs_live_deckopen', { ...o, status: 'open', payment_status: 'unpaid' });
+    for (const [id, l] of [['cs_live_deck', null], ['cs_live_deck2', readFileSync(new URL('../deck-email.html', import.meta.url), 'utf8')]]) {
+      mails = []; deckLetter = l;
+      await hit('/thanks?session_id=' + id); assert.equal((await hit('/stripe', event(id))).status, 200); assert.equal(mails.length, 2);
+      const buyer = mails.find((m) => m.to[0] === 'fan@example.com'), us = mails.find((m) => m.to[0] === 'missioncontrol@thegamebureau.com');
+      for (const m of [buyer, us]) { assert.ok(m.text.includes("Pat <O'Neil>\n1 Main St\nApt 2\nNew Orleans, LA 70112"), m.text); assert.ok(!m.html.includes('<O')); assert.match(m.text, /ships by February 5, 2027/); assert.ok(!/\{\{|<!--/.test(m.html)); }
+      assert.ok(buyer.html.includes(`${O}/d/${id}"`)); assert.equal(us.subject, "New deck order: Pat <O'Neil>, New Orleans, LA"); assert.match(us.text, /Paid: \$24\.99[^]*payments\/pi_1/);
+      assert.equal(await (await hit(`/d/${id}/pdf`)).text(), 'REAL');
+    }
+    words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
+    const t = await (await hit('/d/cs_live_deck')).text(); assert.match(t, /Your deck is ordered[^]*by February 5, 2027/); assert.ok(!/1 Main St|Your cards are ready/.test(t)); assert.equal(t.match(/<h1>/g).length, 1);
+    mails = []; await hit('/stripe', event('cs_live_deckopen')); assert.equal(mails.length, 0);
+    sessions.cs_live_deck.customer_details = null; assert.equal((await hit('/stripe', event('cs_live_deck'))).status, 500); assert.equal(mails.length, 1); // no buyer address: we still hear about it
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };

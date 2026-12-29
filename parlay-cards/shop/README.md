@@ -1,6 +1,6 @@
 # Parlay Cards shop
 
-Sells the Parlay Cards PDF for $1.99: Stripe checkout, a download page right after paying, and an email with the link. `worker.js` is one Cloudflare Worker named `parlay-cards-shop`, built like the Oswald's Diary shop. It has no database: a buyer's link holds their Stripe checkout id, and every visit checks with Stripe that it was paid.
+Sells the Parlay Cards PDF for $1.99, and the printed deck once it's switched on: Stripe checkout, a download page right after paying, and an email with the link. `worker.js` is one Cloudflare Worker named `parlay-cards-shop`, built like the Oswald's Diary shop. It has no database: a buyer's link holds their Stripe checkout id, and every visit checks with Stripe that it was paid.
 
 Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for Stripe and email, so it needs no keys.
 
@@ -53,6 +53,15 @@ The footer form on the Parlay Cards page posts `email` (and `website`, a hidden 
 
 The PRINT CARDS button on the page goes to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
 
-## Adding the printed deck
+## The printed deck
 
-Add it to `PRODUCTS` in `worker.js` with the same `file`. The download page and the email work for any product there. Checkout still needs its price, its shipping address and a way to choose it.
+ORDER CARDS goes to `/deck`: $19.99, US addresses only, one deck per order, PDF included, no discount codes. `parlay-cards/deck.json` on the site is the switch for the button and the shop (allow 5 minutes):
+
+- `open`: `true` to sell, `false` for Coming Soon. The shop won't sell while either of the next two is missing.
+- `preorder`: `true` calls it a preorder on the page and at checkout. Set it to `false` once decks are in hand.
+- `shipping`: what the buyer pays for shipping, in cents. 850 is $8.50, 0 is included in the price. $8.50 is about the middle of what a boxed deck costs to mail from January 17, 2027 ($7.66 to $9.18 by distance, plus a mailer).
+- `ships`: finishes "Ships ...", such as `by January 31, 2027`. Buyers see it before they pay, and it's kept with their order, so changing it later doesn't change what earlier buyers were told. If a date can't be met, federal rules say to write to those buyers with a new date and offer a refund.
+
+The price is in `PRODUCTS` in `worker.js`, which needs a new paste of the shop's code.
+
+For each order the shop emails the buyer (`parlay-cards/deck-email.html`) and sends "New deck order" with the mailing address to the CONTACT address, or to the variable `ORDERS` if it's set. Orders and refunds are in the Stripe dashboard under Payments. Checkouts already open when the switch closes can still be paid for up to an hour.

@@ -1,6 +1,7 @@
 // Parlay Cards shop: checkout, download page and email (Cloudflare Worker). Same idea as the Oswald's Diary shop.
 //
 //   GET  /buy               starts a Stripe checkout for the download
+//   GET  /deck              the same for the printed deck, mailed to a US address; only while deck.json on the site says open
 //   GET  /thanks            where Stripe sends the buyer after paying; opens their download page and emails the link
 //   GET  /d/<session>       the buyer's download page (the link in the email)
 //   GET  /d/<session>/pdf   the file
@@ -17,12 +18,12 @@
 //   Secret   STRIPE_WEBHOOK_SECRET   whsec_...
 //   Secret   RESEND_KEY              re_...
 //   Variable MAIL_FROM, CONTACT      optional, defaults below
+//   Variable ORDERS                  optional: who gets the "new deck order" email, if not CONTACT
 //
 // While STRIPE_KEY is a test key, anyone could "pay" with Stripe's public test card, so test orders only ever get the
 // stand-in file (TEST-...).
 
-// Everything the shop sells. Delivery only looks at `file`, so the printed deck can be added here later
-// with its own price and shipping, and its buyers get the same download page and email.
+// Everything the shop sells. Every product comes with `file`. The printed deck is also mailed, so it asks for an address.
 const PRODUCTS = {
   'parlay-cards-download': {
     price: 199, // cents; also shown on the Parlay Cards page
@@ -31,8 +32,15 @@ const PRODUCTS = {
     about: 'checkout.txt', // the line under the name at checkout, from the site
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
   },
+  'parlay-cards-deck': {
+    price: 1999, // the shipping charge and ship date are in deck.json on the site
+    mailed: true,
+    name: 'Parlay Cards printed deck',
+    file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
+  },
 };
 const DOWNLOAD = 'parlay-cards-download';
+const DECK = 'parlay-cards-deck';
 const SITE = 'https://parlaycards.net/'; // the address buyers see
 const FILES_AT = 'https://thegamebureau.com/parlay-cards/'; // the same pages; the shop reads its shared files, pictures and fonts here, and no link shows it
 const SHOP = 'https://buy.parlaycards.net';
@@ -80,6 +88,49 @@ async function buy(env, origin) {
     'payment_intent_data[metadata][product]': DOWNLOAD,
     'custom_text[submit][message]': 'You can download the cards right away. We\'ll email you the link too.',
   };
+  return checkout(env, p, order);
+}
+
+// The printed deck. deck.json on the site is the switch: {"open": true, "preorder": true, "shipping": 850, "ships": "by January 31, 2027"}. Shipping is in
+// cents (0 = included), and `ships` finishes the sentence "Ships ...". Nobody can pay unless both are filled in, and each order keeps what its buyer was told.
+async function buyDeck(env, origin) {
+  const deck = await deckNow();
+  if (!env.STRIPE_KEY || !deck.open) return page('Coming soon', `<p>Printed decks aren&rsquo;t on sale yet.</p><p><a href="${SITE}">Back to Parlay Cards</a></p>`, 503);
+  const p = PRODUCTS[DECK];
+  const name = p.name + (deck.preorder ? ', preorder' : '');
+  return checkout(env, p, {
+    mode: 'payment',
+    success_url: origin + '/thanks?session_id={CHECKOUT_SESSION_ID}',
+    cancel_url: SITE,
+    expires_at: String(Math.floor(Date.now() / 1000) + 3600), // so nobody pays on an old ship date
+    'shipping_address_collection[allowed_countries][0]': 'US',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(p.price),
+    'line_items[0][price_data][product_data][name]': name,
+    'line_items[0][price_data][product_data][description]': `54 cards in a card box. Ships ${deck.ships}. Includes the PDF download.`,
+    // An ordinary line, because Stripe's own shipping rates may need more permission than the shop's key has.
+    ...(deck.shipping && {
+      'line_items[1][quantity]': '1',
+      'line_items[1][price_data][currency]': 'usd',
+      'line_items[1][price_data][unit_amount]': String(deck.shipping),
+      'line_items[1][price_data][product_data][name]': 'Shipping in the US',
+    }),
+    'metadata[product]': DECK,
+    'metadata[ships]': deck.ships,
+    'payment_intent_data[description]': name,
+    'payment_intent_data[metadata][product]': DECK,
+    'payment_intent_data[metadata][ships]': deck.ships,
+    'custom_text[submit][message]': `${deck.preorder ? 'This is a preorder. You pay today, and your' : 'Your'} deck ships ${deck.ships}, to US addresses only${deck.shipping ? '' : ', shipping included'}. You can download the PDF right away.`,
+  });
+}
+
+async function deckNow() {
+  const text = await shared('deck.json');
+  return text ? JSON.parse(text) : { open: false };
+}
+
+async function checkout(env, p, order) {
   // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them or the statement name, the cards still sell without.
   const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, ...STATEMENT, ...(p.codes && { allow_promotion_codes: 'true' }) }).catch((e) => {
     console.error('checkout extras', e.message);
@@ -96,7 +147,11 @@ async function findOrder(env, id) {
   const product = s && s.metadata && Object.hasOwn(PRODUCTS, s.metadata.product) && PRODUCTS[s.metadata.product];
   if (!product || s.status !== 'complete') return {};
   if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return { pending: true }; // a 100% off code leaves nothing to pay
-  return { order: { id: s.id, product, live: s.livemode, created: s.created, email: (s.customer_details && s.customer_details.email) || '' } };
+  const to = s.shipping_details || (s.collected_information && s.collected_information.shipping_details) || {}; // newer Stripe versions moved it
+  const a = to.address || {};
+  return { order: { id: s.id, product, live: s.livemode, created: s.created, email: (s.customer_details && s.customer_details.email) || '',
+    total: s.amount_total || 0, payment: s.payment_intent || '', ships: s.metadata.ships || '', name: to.name || '', city: [a.city, a.state].filter(Boolean).join(', '),
+    address: [to.name, a.line1, a.line2, [[a.city, a.state].filter(Boolean).join(', '), a.postal_code].filter(Boolean).join(' ')].filter(Boolean) } };
 }
 
 async function thanks(env, ctx, origin, id) {
@@ -109,7 +164,7 @@ async function thanks(env, ctx, origin, id) {
   if (!found.order) return notFound(env);
   // Coming back to this address days later must not send the email again.
   if (Date.now() / 1000 - found.order.created < RESEND_WINDOW) {
-    ctx.waitUntil(sendEmail(env, origin, found.order).catch((e) => console.error('email', e.message))); // the webhook tries again
+    ctx.waitUntil(sendEmails(env, origin, found.order).catch((e) => console.error('email', e.message))); // the webhook tries again
   }
   return new Response(null, { status: 303, headers: { location: `${origin}/d/${found.order.id}`, 'cache-control': 'no-store' } });
 }
@@ -138,27 +193,50 @@ async function webhook(env, req, origin) {
   // Any error below becomes a 500, and Stripe sends the event again later.
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const { order } = await findOrder(env, event.data.object.id); // the account sells other things too; those are skipped
-    if (order) await sendEmail(env, origin, order);
+    if (order) await sendEmails(env, origin, order);
   }
   return new Response('ok');
 }
 
 // ---------- email ----------
 
-// The key makes Resend drop a repeat, so the webhook and the thank-you page can both ask for the same email.
+// The buyer's email, and for a deck one to us with the address to mail it to. One failing never stops the other.
+async function sendEmails(env, origin, order) {
+  const sent = await Promise.allSettled([sendEmail(env, origin, order), order.product.mailed && sendOrder(env, order)]);
+  const failed = sent.find((x) => x.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
 async function sendEmail(env, origin, order) {
   if (!order.email) throw new Error('no email address on ' + order.id);
-  const values = { link: esc(`${origin}/d/${order.id}`), contact: mailto(env) };
-  const words = fill((await shared('email.html')) || MAIL, values).replace(/<!--[^]*?-->/g, '');
-  const html = words.replace(TITLE, '').trim();
+  const values = { link: esc(`${origin}/d/${order.id}`), contact: mailto(env), ships: esc(order.ships), address: order.address.map(esc).join('<br>') };
+  const text = order.product.mailed ? (await shared('deck-email.html')) || DECK_MAIL : (await shared('email.html')) || MAIL;
+  const words = fill(text, values).replace(/<!--[^]*?-->/g, '');
+  await post(env, order, 'parlay-cards-', order.email, plain(words.match(TITLE)[1]), words.replace(TITLE, '').trim());
+}
+
+// Tells us what to mail. The order is also in the Stripe dashboard, where it can be refunded.
+async function sendOrder(env, order) {
+  const pay = order.payment ? `https://dashboard.stripe.com/${order.live ? '' : 'test/'}payments/${encodeURIComponent(order.payment)}` : '';
+  await post(env, order, 'parlay-cards-order-', env.ORDERS || contact(env), `New deck order: ${order.name}, ${order.city}`.replace(/\s+/g, ' '), `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+<p><b>Mail 1 printed deck to:</b></p>
+<p style="font-size:20px">${order.address.map(esc).join('<br>') || 'No address. Look in Stripe.'}</p>
+<p>We promised it ships ${esc(order.ships)}.</p>
+<p>Paid: ${dollars(order.total)}<br>Buyer's email: ${esc(order.email)}</p>
+${pay && `<p><a href="${esc(pay)}">Open this order in Stripe</a></p>`}
+</div>`);
+}
+
+// The key makes Resend drop a repeat, so the webhook and the thank-you page can both ask for the same email.
+async function post(env, order, key, to, subject, html) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': 'parlay-cards-' + order.id },
+    headers: { authorization: `Bearer ${env.RESEND_KEY}`, 'content-type': 'application/json', 'idempotency-key': key + order.id },
     body: JSON.stringify({
       from: env.MAIL_FROM || 'Parlay Cards <missioncontrol@thegamebureau.com>',
-      to: [order.email],
+      to: [to],
       reply_to: contact(env),
-      subject: (order.live ? '' : 'TEST: ') + plain(words.match(TITLE)[1]),
+      subject: (order.live ? '' : 'TEST: ') + subject,
       text: plain(html),
       html,
     }),
@@ -185,6 +263,14 @@ const MAIL = `<title>Your Parlay Cards download</title>
 <p>Keep this email so you can download the cards again.</p>
 <p>Questions: {{contact}}</p>`;
 
+// Only sent when deck-email.html on the site can't be used.
+const DECK_MAIL = `<title>Your Parlay Cards deck is ordered</title>
+<p>Thank you for ordering a Parlay Cards deck. It ships {{ships}}, to:</p>
+<p>{{address}}</p>
+<p>If the address is wrong, reply to this email before then.</p>
+<p>Your deck comes with the PDF: <a href="{{link}}">Download the cards</a></p>
+<p>Questions: {{contact}}</p>`;
+
 // ---------- download ----------
 
 async function downloadPage(env, id) {
@@ -193,13 +279,18 @@ async function downloadPage(env, id) {
   if (!order) return notFound(env);
   const pdf = `/d/${order.id}/pdf`;
   const test = order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>';
-  const body = shared('download.html').then((html) => test + fill(html || SIMPLE, { pdf, email: esc(order.email), contact: mailto(env) }));
+  const body = shared('download.html').then((html) => test + fill(order.product.mailed ? (html || SIMPLE).replace(/<h1>[^<]*<\/h1>/, () => DECK_TOP) : html || SIMPLE, { ships: esc(order.ships), pdf, email: esc(order.email), contact: mailto(env) }));
   return page('', body, 200, pdf);
 }
 
+// Takes the place of the download page's title for someone who ordered a deck. No address here, because buyers may pass this link around.
+const DECK_TOP = `<h1>Your deck is ordered</h1>
+<p>It ships {{ships}}. The address you gave us is in your email. If it's wrong, write to {{contact}} before then.</p>
+<h2>Print a set while you wait</h2>`;
+
 // Puts the buyer's details into the download page. {{#email}}...{{/email}} is dropped when we have no address.
 const fill = (html, values) => html.replace(/\{\{#email\}\}([^]*?)\{\{\/email\}\}/g, values.email ? '$1' : '')
-  .replace(/\{\{(pdf|link|email|contact)\}\}/g, (_, name) => values[name]);
+  .replace(/\{\{(pdf|link|email|contact|ships|address)\}\}/g, (_, name) => values[name]);
 
 // Only shown when download.html on the site can't be used.
 const SIMPLE = `<h1>Your cards are ready</h1>
@@ -298,7 +389,7 @@ const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
-// The nav header, the download page's words, the email and the line at checkout come from four files on the site, so a change there shows up here within
+// The nav header, the download page's words, the email and the line at checkout come from files on the site, so a change there shows up here within
 // 5 minutes. They are plain HTML and CSS (checkout.txt is one line of plain text). If one is missing, slow or not what we expect, the shop uses the last good copy,
 // or else its own simple version.
 const LOGO = `<a href="${SITE}"><img class="logo" src="${FILES_AT}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
@@ -306,6 +397,11 @@ const SHARED = {
   'header.html': (html) => /<header[\s>][^]*<\/header>/i.test(html),
   'checkout.txt': (text) => text.length > 9 && text.length < 200 && !/[<>{}\n]/.test(text),
   'email.html': (html) => html.includes('href="{{link}}"') && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact)\}\})/.test(html),
+  'deck-email.html': (html) => ['href="{{link}}"', '{{address}}', '{{ships}}'].every((x) => html.includes(x)) && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact|address|ships)\}\})/.test(html),
+  'deck.json': (text) => {
+    const d = JSON.parse(text);
+    return d.open === false || (d.open === true && Number.isInteger(d.shipping) && d.shipping >= 0 && d.shipping <= 3000 && typeof d.ships === 'string' && /^[A-Za-z0-9 ,.-]{6,80}$/.test(d.ships));
+  },
   'download.html': (html) => html.includes('href="{{pdf}}"') && !/\{\{(?!(pdf|contact|email|#email|\/email)\}\})/.test(html),
 };
 const lastGood = {};
@@ -359,12 +455,14 @@ export default {
       if (old && get && path !== '/status') return new Response(null, { status: 302, headers: { location: SHOP + url.pathname + url.search, ...PRIVATE } });
       if (path === '/' && get) return Response.redirect(SITE, 302);
       if (path === '/buy' && req.method === 'GET') return await buy(env, origin);
+      if (path === '/deck' && req.method === 'GET') return await buyDeck(env, origin);
       if (path === '/thanks' && req.method === 'GET') return await thanks(env, ctx, origin, url.searchParams.get('session_id') || '');
       if (path === '/stripe' && req.method === 'POST') return await webhook(env, req, origin);
       if (path === '/signup' && req.method === 'POST') return await signup(env, ctx, req);
       if (path === '/status' && req.method === 'GET') {
         return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),
-          webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES });
+          webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES,
+          deck: { price: dollars(PRODUCTS[DECK].price), ...(await deckNow()) } });
       }
       const m = path.match(/^\/d\/(cs_[A-Za-z0-9_]+)(\/pdf)?$/);
       if (m && get) return m[2] ? await download(env, req, m[1]) : await downloadPage(env, m[1]);
