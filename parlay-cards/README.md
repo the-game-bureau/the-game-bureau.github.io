@@ -17,7 +17,7 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 | Color | Code | Used for |
 |---|---|---|
 | Green | `#179B46` | Touchdown, the name of the game, the header and footer, SELF PRINT and SCORE CARD |
-| Yellow | `#FFCD00` | Field Goal, BUY CARDS, the highlighter |
+| Yellow | `#FFCD00` | Field Goal, ORDER CARDS, the highlighter |
 | Orange | `#FF6700` | Turn Over, RULE BOOK |
 | Pale green | `#E3F3E9` | backgrounds |
 | Pale yellow | `#FFF5CC` | backgrounds, not used right now |
