@@ -23,7 +23,7 @@
   // The page and the score sheet all read these, so change points only here.
   const RESULT = 1, DETAIL = 2, NUMBER = 3;
   // The web address printed on the card backs, the score sheet and the box. Change it only here.
-  const ADDRESS = 'thegamebureau.com/parlay-cards';
+  const ADDRESS = 'parlaycards.net';
 
   // ANY is right whether the number is odd or even.
   const DIGITS = { odd: '1 3 5<br>7 9', even: '0 2 4<br>6 8', any: '0 1 2<br>3 4 5 6<br>7 8 9' };
