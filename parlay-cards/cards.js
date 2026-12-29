@@ -9,7 +9,7 @@
     to: { name: 'TURN OVER', means: 'no touchdown by offense and no field goal attempt', art: '<img class="a-to" src="./images/card-turn-over.svg" alt="">' },
   };
   // The narrow version of each picture, for the strips on a DETAIL card. cards.css sets the size and place of each one.
-  // The wide versions (images/card-run.svg and so on) aren't used yet.
+  // Only one wide version is used, images/card-punt.svg, in an example on the page.
   const ICONS = Object.fromEntries(['RUN', 'PASS', 'GOOD', 'MISS', 'PUNT', 'OTHER']
     .map(name => [name, `<img class="a-${name.toLowerCase()}" src="./images/card-${name.toLowerCase()}-narrow.svg" alt="">`]));
   // A DETAIL card has one strip for each result, so any result, detail and number make a real parlay.
