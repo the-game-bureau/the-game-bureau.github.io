@@ -4,7 +4,7 @@
   const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
   const HOST = 'lerjdnpxmnujhjtbafez.supabase.co', KEY = 'sb_publishable_N9wOHhWOFl1qoxDTmWd-aA_6H62OY7W'; // a public key: it can't read rooms or cards
   const API = LOCAL ? '/api' : `https://${HOST}/functions/v1/room`;
-  const { RESULTS, HOWS, ICONS, front, short } = ParlayCards;
+  const { RESULTS, HOWS, ICONS, front, full, short } = ParlayCards;
   const $ = s => document.querySelector(s), app = $('#app'), bar = $('#bar'), box = $('#box'), toast = $('#toast');
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   // Words in Short Stack, the card lettering. Only for our own words: names people type stay in the plain font.
@@ -148,7 +148,7 @@
   // ---------- screens ----------
   function door() {
     const back = memory.get('last'), name = esc(memory.get('name') ?? '');
-    return `<div class="door"><img class="logo" src="./images/logo-overlap.svg" alt=""><h1 class="name h" aria-label="Parlay Cards Online">${T('PARLAY CARDS')}</h1>
+    return `<div class="door"><h1 class="name h" aria-label="Parlay Cards Online"><img src="./images/logo-overlap.svg" alt=""><span>${[...'PARLAY'].map(full).join('')}</span><span>${[...'CARDS'].map(full).join('')}</span></h1>
       <p class="lead">Everybody plays on their own phone and pulls from the same deck.</p>
       ${back && !asked ? go('back', `BACK TO ROOM ${back}`, 'green') : ''}
       <label>Your name<input id="name" maxlength="14" autocomplete="given-name" value="${name}"></label>
@@ -286,9 +286,9 @@
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
-    bar.hidden = !v;
+    bar.hidden = !code;
     document.body.className = v?.me.host && v.phase !== 'over' ? 'ref' : '';
-    if (v) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span></div><div class="now h">${v.phase === 'lobby' ? '' : `<span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span>`}</div></div>`;
+    if (code) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span>${v ? `<span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span>` : ''}</div>${v && v.phase !== 'lobby' ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}</div>`;
     app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
     // A new step starts at the top of the screen.
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : '';
