@@ -36,7 +36,7 @@ test('what can be laid down', () => {
   nope(() => lay({ detail: D })); nope(() => lay({ result: T, number: N })); nope(() => lay({ result: D })); nope(() => lay({ result: T, detail: N }));
   nope(() => lay({ result: id(1, 'fg') }), /hand/); nope(() => lay({ result: J }), /joker/); nope(() => lay({ result: J, call: 'toString' })); nope(() => lay({ drive: 2, result: T }));
   lay({ result: J, call: 'to', detail: D, number: N });
-  assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd' }, 'face up right away');
+  assert.deepEqual(view(r, 'p1').players[0].play, { g: 'to', joker: true, how: 0, number: 'odd', dare: false }, 'face up right away');
   assert.deepEqual(view(r, 'p1').players[0].hand.map(c => c.id), [T, T2, id(2, 1)], 'and so is the rest of the hand');
   nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
   r.players[0].play = null; lay({ result: T2 }); nope(() => act(r, 'p0', 'takeBack', { drive: 1 }), /can't change/);
@@ -88,6 +88,35 @@ test('fixing a drive changes the scores, and double entries are safe', () => {
   nope(() => act(r, 'p0', 'end', { ...td, how: 'RUN' }), /already/);
   act(r, 'p0', 'fix', { ...td, how: 'RUN' }); assert.equal(totals(r).p0.points, 3);
   nope(() => act(r, 'p0', 'fix', { ...td, how: 'PUNT' })); nope(() => act(r, 'p0', 'fix', { ...td, digit: 10 }));
+});
+
+test('"Go for it!" is 12 or 0, once each half, and the fourth quarter doubles', () => {
+  const r = start(2, 9), T = id(1, 'td'), D = id(2, 0), O = id(3, 'odd'), sure = [T, D, O, id(2, 0, 1), id(2, 0, 2), id(2, 0, 3)], other = [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'));
+  const lay = b => { rig(r, [sure, other]); act(r, 'p0', 'lay', { drive: r.drive, result: T, detail: D, number: O, ...b }); };
+  const end = digit => { act(r, 'p1', 'kickoff', { drive: r.drive }); act(r, 'p1', 'end', { drive: r.drive, g: 'td', how: 'RUN', digit }); return view(r, 'p0').history.at(-1).points.p0; };
+  const quarter = n => act(r, 'p1', 'quarter', { drive: r.drive, quarter: n });
+  nope(() => lay({ dare: true, number: null }), /all three/); nope(() => lay({ dare: true, detail: null, number: null }), /all three/);
+  lay({ dare: true }); assert.equal(end(1), 12); assert.equal(view(r, 'p0').me.canDare, false); assert.equal(view(r, 'p1').me.canDare, true);
+  nope(() => lay({ dare: true }), /already/); quarter(2); nope(() => lay({ dare: true }), /already/); nope(() => quarter(5)); nope(() => quarter('3'));
+  lay({}); assert.equal(end(1), 6);
+  quarter(3); assert.equal(view(r, 'p0').me.canDare, true); lay({ dare: true }); nope(() => quarter(1), /already/); assert.equal(end(2), 0, 'one wrong card is 0, not 3');
+  quarter(4); nope(() => lay({ dare: true }), /already/); lay({}); assert.equal(end(1), 12); lay({}); assert.equal(end(2), 6);
+  assert.deepEqual(totals(r).p0, { points: 36, perfect: 3 });
+  const fix = b => act(r, 'p1', 'fix', { drive: 3, g: 'td', how: 'RUN', digit: 1, ...b });
+  nope(() => fix({ quarter: 2 }), /already/); assert.equal(totals(r).p0.points, 36, 'a refused fix changes nothing');
+  fix({ quarter: 4 }); assert.equal(view(r, 'p0').history[2].points.p0, 24);
+  fix({}); assert.equal(view(r, 'p0').history[2].points.p0, 24, 'an older page that sends no quarter keeps it');
+});
+test('a room from before quarters still works', () => {
+  const r = start(1); delete r.quarter; act(r, 'p0', 'lay', { drive: 1 }); act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
+  delete r.history[0].quarter; assert.equal(view(r, 'p0').quarter, 1); assert.equal(view(r, 'p0').history[0].quarter, 1);
+});
+test('coming late and leaving early', () => {
+  const r = start(2), T = id(1, 'td'); rig(r, [[T, ...[0, 1, 2, 3, 4].map(k => id(2, 0, k))], [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+  act(r, 'p0', 'lay', { drive: 1, result: T }); act(r, 'p1', 'kickoff', { drive: 1 }); act(r, 'p1', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 });
+  join(r, 'late', 'Late'); assert.equal(r.players[2].hand.length, 6); assert.equal(totals(r).late.points, 0);
+  const gone = [...r.players[1].hand]; act(r, 'p1', 'leave', {});
+  assert.ok(gone.every(c => r.discard.includes(c))); assert.equal(r.players[1].hand.length, 0); whole(r);
 });
 
 test('1000 random games never lose, copy or leak a card', () => {
