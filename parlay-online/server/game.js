@@ -146,7 +146,7 @@ const actions = {
     const old = room.history.find(d => d.n === drive) || no("That drive hasn't started yet.");
     // Two people entering the same thing at once is fine. Two different answers: the second one has to fix it on purpose.
     if (old.end.g === result.g && old.end.how === result.how && old.end.digit === result.digit) return;
-    no(`${old.by} already entered drive ${drive}. To change it, open the score sheet and tap that drive.`);
+    no(`${old.by} already entered drive ${drive}. To change it, open the score card and tap that drive.`);
   },
   fix(room, p, { drive, g, how, digit }) {
     const old = room.history.find(d => d.n === drive) || no("That drive isn't over yet.");
