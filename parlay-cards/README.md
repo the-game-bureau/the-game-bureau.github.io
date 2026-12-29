@@ -16,9 +16,9 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 
 | Color | Code | Used for |
 |---|---|---|
-| Green | `#179B46` | Touchdown, the name of the game, the header and footer |
-| Yellow | `#FFCD00` | Field Goal, PRINT CARDS, the highlighter |
-| Orange | `#FF6700` | Turn Over, BUY CARDS |
+| Green | `#179B46` | Touchdown, the name of the game, the header and footer, PRINT CARDS and SCORE CARD |
+| Yellow | `#FFCD00` | Field Goal, BUY CARDS, the highlighter |
+| Orange | `#FF6700` | Turn Over, RULE BOOK |
 | Pale green | `#E3F3E9` | backgrounds |
 | Pale yellow | `#FFF5CC` | backgrounds, not used right now |
 | Pale orange | `#FFE8D9` | backgrounds, not used right now |
@@ -31,7 +31,7 @@ The three main colors come from Kevin's card pictures. Everything else is a shad
 Two styles, both drawn from Saira Condensed Bold (the `Head` font). The styles are in `index.html`.
 
 - **Full Deck** (`.full-deck`): the title style. Each letter is made like a card: green face, white border, thin black edge. Use it for PARLAY CARDS and the section headings, at 40 px or taller.
-- **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on yellow and orange, white with a black edge on green.
+- **Short Stack** (`.short-stack`, and `.short` in `header.html`): the small version, for buttons, the header and subtitles. One solid color with one edge, so it stays readable. Black with a white edge on buttons, white with a black edge for the name in the header.
 
 On the cards, `cards.js` draws both styles from the letter outlines in `letters.js`. Card names and points on the colors are in Short Stack, black with a white edge. The number cards and the joker go with any Result, so their headers fade through all three colors, also with Short Stack names. Below the header, every card is white. The big numbers there are in black Full Deck, because green means Touchdown on a face. PARLAY CARDS on the back is in green Full Deck.
 
