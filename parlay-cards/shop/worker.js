@@ -28,7 +28,7 @@ const PRODUCTS = {
     price: 199, // cents; also shown on the Parlay Cards page
     codes: true, // takes discount codes. Leave this off the printed deck, or a code for a free download makes the deck free too
     name: 'Parlay Cards (PDF download)',
-    about: 'The 54 cards and the score sheet, to print and cut out.',
+    about: 'checkout.txt', // the line under the name at checkout, from the site
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
   },
 };
@@ -61,6 +61,7 @@ async function stripe(env, method, path, params) {
 async function buy(env, origin) {
   if (!env.STRIPE_KEY) return page('Not on sale yet', `<p>The download isn&rsquo;t on sale yet.</p><p><a href="${SITE}">Back to Parlay Cards</a></p>`, 503);
   const p = PRODUCTS[DOWNLOAD];
+  const about = (await shared(p.about)) || 'To print and cut out.';
   const order = {
     mode: 'payment',
     success_url: origin + '/thanks?session_id={CHECKOUT_SESSION_ID}',
@@ -69,7 +70,7 @@ async function buy(env, origin) {
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(p.price),
     'line_items[0][price_data][product_data][name]': p.name,
-    'line_items[0][price_data][product_data][description]': p.about,
+    'line_items[0][price_data][product_data][description]': about,
     'metadata[product]': DOWNLOAD,
     'payment_intent_data[description]': p.name,
     'payment_intent_data[metadata][product]': DOWNLOAD,
@@ -202,7 +203,7 @@ const SIMPLE = `<h1>Your cards are ready</h1>
 <p>Thank you for buying Parlay Cards.{{#email}} We&rsquo;re also emailing this link to <strong>{{email}}</strong>.{{/email}}</p>
 <p><a class="button" href="{{pdf}}">DOWNLOAD THE CARDS</a></p>
 <p class="sorry">Sorry about all the ink you&rsquo;re about to use.</p>
-<ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li><li>The last page is the score sheet.</li></ul>
+<ul><li>Use card stock, and print at 100% or &ldquo;Actual size&rdquo;.</li><li>Print on both sides and flip on the long edge, so the backs line up.</li></ul>
 <p class="small">Can&rsquo;t find the email? Check your spam folder, or write to {{contact}}.</p>`;
 
 async function download(env, req, id) {
@@ -293,12 +294,13 @@ const CSP = "default-src 'none'; style-src 'unsafe-inline' https://thegamebureau
 const mailto = (env) => `<a href="mailto:${esc(contact(env))}">${esc(contact(env))}</a>`;
 const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open anything. If you bought the cards, use the link in your email, or write to ${mailto(env)}.</p>`, 404);
 
-// The nav header, the download page's words and the email come from three files on the site, so a change there shows up here within
-// 5 minutes. They are plain HTML and CSS. If one is missing, slow or not what we expect, the shop uses the last good copy,
+// The nav header, the download page's words, the email and the line at checkout come from four files on the site, so a change there shows up here within
+// 5 minutes. They are plain HTML and CSS (checkout.txt is one line of plain text). If one is missing, slow or not what we expect, the shop uses the last good copy,
 // or else its own simple version.
 const LOGO = `<a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
 const SHARED = {
   'header.html': (html) => /<header[\s>][^]*<\/header>/i.test(html),
+  'checkout.txt': (text) => text.length > 9 && text.length < 200 && !/[<>{}\n]/.test(text),
   'email.html': (html) => html.includes('href="{{link}}"') && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!(link|contact)\}\})/.test(html),
   'download.html': (html) => html.includes('href="{{pdf}}"') && !/\{\{(?!(pdf|contact|email|#email|\/email)\}\})/.test(html),
 };
