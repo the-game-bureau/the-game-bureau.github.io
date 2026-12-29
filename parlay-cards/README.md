@@ -40,6 +40,7 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `index.html`: the rule book, the download, and the email sign-up in the footer (it posts to `https://buy.thegamebureau.com/signup`, which only accepts it from thegamebureau.com). The printing tips are on the shop's download page, in `download.html`.
 - `page.css`, `signup.js`: the look of `index.html` below the hero, and the email sign-up in its footer.
 - `more-information/index.html`: only sends old links to the rule book on the main page.
+- `score-sheet.pdf`: only the score sheet, linked from the rule book. The one PDF that is public and kept in this repo. `tools/build-pdfs.js` makes it.
 - `rule-book/index.html`, `images/rule-book-qr.svg`: the RULE BOOK QR code printed on the score sheet and the box, and the small page it opens, which sends people to the rule book. Printed codes can't change, so keep this page for good.
 - `full-instructions.md`: everything that was on the page before it was boiled down to those two sections (December 28, 2026), so any of it can come back.
 - `cards.js`, `cards.css`: the cards, used by the web page and the PDFs. The web address printed on the card backs, score sheet and box is `ADDRESS` in `cards.js`.
