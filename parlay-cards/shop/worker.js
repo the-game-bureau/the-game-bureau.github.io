@@ -33,10 +33,14 @@ const PRODUCTS = {
   },
 };
 const DOWNLOAD = 'parlay-cards-download';
-const SITE = 'https://thegamebureau.com/parlay-cards/';
+const SITE = 'https://parlaycards.net/'; // the address buyers see
+const FILES_AT = 'https://thegamebureau.com/parlay-cards/'; // the same pages; the shop reads its shared files, pictures and fonts here, and no link shows it
+const SHOP = 'https://buy.parlaycards.net';
+const OLD_SHOP = 'https://buy.thegamebureau.com'; // still connected: Stripe's webhook and the first buyers' links use it
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
 // The account's own default version is from 2022, which can't finish an order that a code makes free (needs 2023-08-16 or later).
 const STRIPE_VERSION = '2024-06-20';
+const STATEMENT = { 'payment_intent_data[statement_descriptor_suffix]': 'PARLAYCARDS.NET' }; // on card statements, after the account's own prefix
 const RESEND_WINDOW = 23 * 3600; // seconds; Resend forgets a repeat after 24 hours
 
 const contact = (env) => env.CONTACT || 'missioncontrol@thegamebureau.com';
@@ -76,10 +80,9 @@ async function buy(env, origin) {
     'payment_intent_data[metadata][product]': DOWNLOAD,
     'custom_text[submit][message]': 'You can download the cards right away. We\'ll email you the link too.',
   };
-  // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them, the cards still sell at full price.
-  const session = await stripe(env, 'POST', 'checkout/sessions', p.codes ? { ...order, allow_promotion_codes: 'true' } : order).catch((e) => {
-    if (!p.codes) throw e;
-    console.error('discount codes', e.message);
+  // The codes are made in the Stripe dashboard (README.md). If Stripe won't take them or the statement name, the cards still sell without.
+  const session = await stripe(env, 'POST', 'checkout/sessions', { ...order, ...STATEMENT, ...(p.codes && { allow_promotion_codes: 'true' }) }).catch((e) => {
+    console.error('checkout extras', e.message);
     return stripe(env, 'POST', 'checkout/sessions', order);
   });
   return new Response(null, { status: 303, headers: { location: session.url, 'cache-control': 'no-store' } });
@@ -298,7 +301,7 @@ const notFound = (env) => page('Nothing here', `<p>This link doesn&rsquo;t open 
 // The nav header, the download page's words, the email and the line at checkout come from four files on the site, so a change there shows up here within
 // 5 minutes. They are plain HTML and CSS (checkout.txt is one line of plain text). If one is missing, slow or not what we expect, the shop uses the last good copy,
 // or else its own simple version.
-const LOGO = `<a href="${SITE}"><img class="logo" src="${SITE}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
+const LOGO = `<a href="${SITE}"><img class="logo" src="${FILES_AT}images/logo-overlap.svg" alt="Parlay Cards"></a>`;
 const SHARED = {
   'header.html': (html) => /<header[\s>][^]*<\/header>/i.test(html),
   'checkout.txt': (text) => text.length > 9 && text.length < 200 && !/[<>{}\n]/.test(text),
@@ -308,10 +311,10 @@ const SHARED = {
 const lastGood = {};
 async function shared(name) {
   try {
-    const r = await fetch(`${SITE}${name}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout(1500) }); // the site is cached for 4 hours; this asks for a new copy every 5 minutes
+    const r = await fetch(`${FILES_AT}${name}?t=${Math.floor(Date.now() / 300000)}`, { signal: AbortSignal.timeout(1500) }); // the site is cached for 4 hours; this asks for a new copy every 5 minutes
     const html = r.ok ? (await r.text()).trim() : '';
     if (!SHARED[name](html) || /<!doctype|<body|<script/i.test(html) || html.length > 100000) throw new Error(`not usable (${r.status})`);
-    lastGood[name] = html;
+    lastGood[name] = html.replaceAll('href="' + FILES_AT, 'href="' + SITE).replaceAll(OLD_SHOP, SHOP); // links lead to the addresses buyers know
   } catch (e) { console.warn(name, e.message); }
   return lastGood[name] || '';
 }
@@ -325,9 +328,9 @@ async function page(title, body, status = 200, file = '') {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Parlay Cards</title><meta name="robots" content="noindex"><meta name="theme-color" content="#179B46">
-<link rel="icon" href="${SITE}favicon.ico">
+<link rel="icon" href="${FILES_AT}favicon.ico">
 <style>
-@font-face { font-family: Head; src: url("${SITE}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
+@font-face { font-family: Head; src: url("${FILES_AT}fonts/SairaCondensed-Bold.ttf"); font-display: swap; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: #179B46; color: #16181A; font: 1.125rem/1.5 Inter, system-ui, sans-serif; }
 main { max-width: 560px; margin: 40px auto; width: calc(100% - 40px); background: #fff; border-radius: 14px; padding: 28px; }
@@ -350,11 +353,14 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const get = req.method === 'GET' || req.method === 'HEAD';
+    const old = url.origin === OLD_SHOP;
+    const origin = old ? SHOP : url.origin;
     try {
+      if (old && get && path !== '/status') return new Response(null, { status: 302, headers: { location: SHOP + url.pathname + url.search, ...PRIVATE } });
       if (path === '/' && get) return Response.redirect(SITE, 302);
-      if (path === '/buy' && req.method === 'GET') return await buy(env, url.origin);
-      if (path === '/thanks' && req.method === 'GET') return await thanks(env, ctx, url.origin, url.searchParams.get('session_id') || '');
-      if (path === '/stripe' && req.method === 'POST') return await webhook(env, req, url.origin);
+      if (path === '/buy' && req.method === 'GET') return await buy(env, origin);
+      if (path === '/thanks' && req.method === 'GET') return await thanks(env, ctx, origin, url.searchParams.get('session_id') || '');
+      if (path === '/stripe' && req.method === 'POST') return await webhook(env, req, origin);
       if (path === '/signup' && req.method === 'POST') return await signup(env, ctx, req);
       if (path === '/status' && req.method === 'GET') {
         return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),

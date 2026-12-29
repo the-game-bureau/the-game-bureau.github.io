@@ -40,9 +40,9 @@ const reset = () => {
     ours('cs_live_open', { status: 'open', payment_status: 'unpaid' }), ours('cs_live_other', { metadata: { product: 'oswalds-diary' } }),
     ours('cs_live_proto', { metadata: { product: 'constructor' } }), ours('cs_live_old', { created: Date.now() / 1000 - 90000 })].map((s) => [s.id, s]));
 };
-async function hit(path, init, env = envFor('live')) {
+async function hit(path, init, env = envFor('live'), at = O) {
   const waits = [];
-  const r = await worker.fetch(new Request(O + path, init), env, { waitUntil: (p) => waits.push(p) });
+  const r = await worker.fetch(new Request(at + path, init), env, { waitUntil: (p) => waits.push(p) });
   await Promise.all(waits);
   return r;
 }
@@ -129,7 +129,9 @@ const tests = {
     header = () => new Response('<style></style><header>ONE</header>'); const one = await get(); assert.match(one, /<header>ONE/); assert.ok(!one.includes('class="logo"'));
     header = () => new Response('<header>TWO</header>'); assert.match(await get(), /<header>TWO/);
     header = () => new Response(readFileSync(new URL('../header.html', import.meta.url))); const real = await get(); // the site's own header
-    assert.match(real, /id="download"[^>]*href="\/d\/cs_live_paid\/pdf"/); assert.ok(!(await (await hit('/d/cs_live_open')).text()).includes('/d/'));
+    assert.match(real, /<header class="pc-nav"/);
+    header = () => new Response('<header><a id="download" href="https://example.com/buy">P</a></header>'); // if the header has a print button, the buyer's own page gives it their file
+    assert.match(await get(), /id="download"[^>]*href="\/d\/cs_live_paid\/pdf"/); assert.ok(!(await (await hit('/d/cs_live_open')).text()).includes('/d/'));
     header = () => new Response('<header>TWO</header>'); await get();
     header = null; assert.match(await get(), /<header>TWO/); // site down: the last good one
     assert.match((await hit('/d/cs_live_paid')).headers.get('content-security-policy'), /default-src 'none'/);
@@ -188,6 +190,20 @@ const tests = {
     const about = async () => { checkout = null; assert.equal((await hit('/buy')).status, 303); return checkout.get('line_items[0][price_data][product_data][description]'); };
     for (const bad of [null, '<!DOCTYPE html><p>404</p>', 'x', 'two\nlines of text']) { line = bad; assert.equal(await about(), 'To print and cut out.'); }
     line = readFileSync(new URL('../checkout.txt', import.meta.url), 'utf8'); assert.equal(await about(), line.trim());
+  },
+  async 'buyers only see parlaycards.net, and the old shop address still works'() {
+    const NEW = 'https://buy.parlaycards.net', OLD = 'https://buy.thegamebureau.com';
+    const at = (path, init) => hit(path, init, undefined, OLD);
+    for (const path of ['/buy', '/thanks?session_id=cs_live_paid', '/d/cs_live_paid', '/d/cs_live_paid/pdf']) { const r = await at(path); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), NEW + path); }
+    assert.equal(mails.length, 0); assert.equal((await at('/status')).status, 200);
+    letter = readFileSync(new URL('../email.html', import.meta.url), 'utf8');
+    assert.equal((await at('/stripe', event('cs_live_paid'))).status, 200); assert.equal(mails.length, 1); // Stripe still calls the old address
+    assert.ok(mails[0].html.includes(`href="${NEW}/d/cs_live_paid"`)); assert.ok(!/https?:\/\/[^\/"]*thegamebureau/.test(mails[0].html + mails[0].text));
+    checkout = null; await hit('/buy', {}, undefined, NEW); assert.equal(checkout.get('cancel_url'), 'https://parlaycards.net/'); assert.ok(checkout.get('success_url').startsWith(NEW + '/thanks?'));
+    assert.equal(checkout.get('payment_intent_data[statement_descriptor_suffix]'), 'PARLAYCARDS.NET');
+    header = () => new Response(readFileSync(new URL('../header.html', import.meta.url))); words = readFileSync(new URL('../download.html', import.meta.url), 'utf8');
+    for (const path of ['/d/cs_live_paid', '/d/cs_live_open']) { const t = await (await hit(path, {}, undefined, NEW)).text(); assert.match(t, /href="https:\/\/parlaycards\.net\/"/); assert.ok(!/<a [^>]*href="https?:[^"]*thegamebureau/.test(t)); }
+    assert.equal((await hit('/')).headers.get('location'), 'https://parlaycards.net/');
   },
   async 'with no Stripe key it says not on sale'() { assert.equal((await hit('/buy', {}, {})).status, 503); },
 };

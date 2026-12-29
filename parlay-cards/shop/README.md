@@ -11,8 +11,12 @@ Run `node parlay-cards/shop/test.mjs` after any change. It uses a stand-in for S
 3. Stripe, in test mode: a restricted key with Checkout Sessions set to Write. Add it to the Worker as the secret `STRIPE_KEY`.
 4. Stripe, in test mode: a webhook to `https://buy.thegamebureau.com/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Add its signing secret as `STRIPE_WEBHOOK_SECRET`.
 5. Resend: a sending key for thegamebureau.com, which must be a verified domain there. Add it as `RESEND_KEY`. Mail comes from missioncontrol@thegamebureau.com unless the variables `MAIL_FROM` and `CONTACT` say otherwise.
-6. Open https://buy.thegamebureau.com/status to see what is in place, then `/buy` and pay with Stripe's test card.
+6. Open https://buy.parlaycards.net/status to see what is in place, then `/buy` and pay with Stripe's test card.
 7. To go live, repeat steps 3 and 4 in live mode and replace both secrets.
+
+## Addresses
+
+Buyers only see parlaycards.net and buy.parlaycards.net (`SITE` and `SHOP` in `worker.js`). Both buy.parlaycards.net and buy.thegamebureau.com are custom domains of this Worker. Keep the old one: Stripe's webhook calls it, and it sends visitors on to the new one. The shop still reads its shared files, pictures and fonts from thegamebureau.com/parlay-cards/.
 
 ## The header, the download page's words, the email and the checkout line
 
@@ -47,7 +51,7 @@ The footer form on the Parlay Cards page posts `email` (and `website`, a hidden 
 
 ## The PDF stays off the site
 
-The PRINT CARDS buttons on the page and in `header.html` go to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
+The PRINT CARDS button on the page goes to `/buy`. The PDF, `print.html` (which makes it) and `v1/` are kept off the site, in `.gitignore` and `.github/workflows/deploy.yml`. When a card changes, run the build and upload the new `parlay-cards.pdf` to the bucket. This repo is public, so older copies stay in its history.
 
 ## Adding the printed deck
 
