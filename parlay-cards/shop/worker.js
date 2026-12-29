@@ -35,8 +35,7 @@ const PRODUCTS = {
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
   },
   'parlay-cards-deck': {
-    price: 1999, // the shipping charge and ship date are in deck.json on the site
-    mailed: true,
+    mailed: true, // the price, shipping charge and shipping time are in deck.json on the site
     name: 'Parlay Cards printed deck',
     file: { key: 'parlay-cards.pdf', name: 'parlay-cards.pdf', type: 'application/pdf' },
   },
@@ -93,24 +92,23 @@ async function buy(env, origin) {
   return checkout(env, p, order);
 }
 
-// The printed deck. deck.json on the site is the switch: {"open": true, "preorder": true, "shipping": 850, "ships": "by January 31, 2027"}. Shipping is in
-// cents (0 = included), and `ships` finishes the sentence "Ships ...". Nobody can pay unless both are filled in, and each order keeps what its buyer was told.
+// The printed deck. deck.json on the site is the switch: {"open": true, "price": 1999, "shipping": 850, "ships": "within 10 business days"}. Price and
+// shipping are in cents (shipping 0 = included), and `ships` finishes the sentence "Ships ...". Nobody can pay unless all are filled in, and each order keeps what its buyer was told.
 async function buyDeck(env, origin) {
   const deck = await deckNow();
   if (!env.STRIPE_KEY || !deck.open) return page('Coming soon', `<p>Printed decks aren&rsquo;t on sale yet.</p><p><a href="${SITE}">Back to Parlay Cards</a></p>`, 503);
   const p = PRODUCTS[DECK];
-  const name = p.name + (deck.preorder ? ', preorder' : '');
   return checkout(env, p, {
     mode: 'payment',
     success_url: origin + '/thanks?session_id={CHECKOUT_SESSION_ID}',
     cancel_url: SITE,
-    expires_at: String(Math.floor(Date.now() / 1000) + 3600), // so nobody pays on an old ship date
+    expires_at: String(Math.floor(Date.now() / 1000) + 3600), // so nobody pays on old terms
     'shipping_address_collection[allowed_countries][0]': 'US',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'usd',
-    'line_items[0][price_data][unit_amount]': String(p.price),
-    'line_items[0][price_data][product_data][name]': name,
-    'line_items[0][price_data][product_data][description]': `54 cards in a card box. Ships ${deck.ships}. Includes the PDF download.`,
+    'line_items[0][price_data][unit_amount]': String(deck.price),
+    'line_items[0][price_data][product_data][name]': p.name,
+    'line_items[0][price_data][product_data][description]': `54 cards in a card box, printed when you order. Ships ${deck.ships}. Includes the PDF download.`,
     // An ordinary line, because Stripe's own shipping rates may need more permission than the shop's key has.
     ...(deck.shipping && {
       'line_items[1][quantity]': '1',
@@ -120,10 +118,10 @@ async function buyDeck(env, origin) {
     }),
     'metadata[product]': DECK,
     'metadata[ships]': deck.ships,
-    'payment_intent_data[description]': name,
+    'payment_intent_data[description]': p.name,
     'payment_intent_data[metadata][product]': DECK,
     'payment_intent_data[metadata][ships]': deck.ships,
-    'custom_text[submit][message]': `${deck.preorder ? 'This is a preorder. You pay today, and your' : 'Your'} deck ships ${deck.ships}, to US addresses only${deck.shipping ? '' : ', shipping included'}. You can download the PDF right away.`,
+    'custom_text[submit][message]': `Your deck ships ${deck.ships}, to US addresses only${deck.shipping ? '' : ', shipping included'}. You can download the PDF right away.`,
   });
 }
 
@@ -239,7 +237,7 @@ async function sendOrder(env, order, gift) {
   await post(env, order, 'parlay-cards-order-', env.ORDERS || contact(env), `New deck order${gift ? ' (gift)' : ''}: ${order.name}, ${order.city}`.replace(/\s+/g, ' '), `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
 <p><b>Mail 1 printed deck to:</b></p>
 <p style="font-size:20px">${order.address.map(esc).join('<br>') || 'No address. Look in Stripe.'}</p>
-<p>We promised it ships ${esc(order.ships)}.</p>
+<p>We promised it ships ${esc(order.ships)}. Ordered ${new Date(order.created * 1000).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric' })}.</p>
 ${gift ? `<p><b>This is a gift</b> from ${esc(order.buyer || order.email)}.<br>The PDF goes to: ${esc(gift.to)}${gift.ok ? '' : ' (not a working email address; the buyer has been asked to fix it)'}</p>
 ` : ''}<p>Paid: ${dollars(order.total)}<br>Buyer: ${esc([order.buyer, order.email].filter(Boolean).join(', '))}</p>
 ${pay && `<p><a href="${esc(pay)}">Open this order in Stripe</a></p>`}
@@ -286,7 +284,7 @@ const MAIL = `<title>Your Parlay Cards download</title>
 const DECK_MAIL = `<title>Your Parlay Cards deck is ordered</title>
 <p>Thank you for ordering a Parlay Cards deck. It ships {{ships}}, to:</p>
 <p>{{address}}</p>
-<p>If the address is wrong, reply to this email before then.</p>
+<p>If the address is wrong, reply to this email right away.</p>
 <p>Your deck comes with the PDF: <a href="{{link}}">Download the cards</a></p>
 <p>Questions: {{contact}}</p>`;
 
@@ -346,7 +344,7 @@ async function giftAgain(env, req, origin, id) {
 function giftPage(env, origin, order, gift) {
   const link = `${origin}/g/${gift.token}`;
   return page(order.product.mailed ? 'Your gift is ordered' : gift.ok ? 'Your gift is sent' : 'Almost done', `${order.live ? '' : '<p class="test">Test order. The file is a stand-in.</p>'}
-${order.product.mailed ? `<p>The deck ships ${esc(order.ships)}. The mailing address is in your email. If it&rsquo;s wrong, write to ${mailto(env)} before then.</p>` : ''}
+${order.product.mailed ? `<p>The deck ships ${esc(order.ships)}. The mailing address is in your email. If it&rsquo;s wrong, write to ${mailto(env)} right away.</p>` : ''}
 ${gift.ok ? `<p>We emailed the ${order.product.mailed ? 'PDF' : 'cards'} to <strong>${esc(gift.to)}</strong>, from &ldquo;${esc(giver(order))}&rdquo;.</p>
 <p>You can also send them this link yourself:<br><a class="long" href="${esc(link)}">${esc(link)}</a></p>
 <h2>Wrong address, or it didn&rsquo;t arrive?</h2>
@@ -383,7 +381,7 @@ const GIFT_MAIL = `<title>{{from}} sent you Parlay Cards</title>
 const GIFT_NOTE = `<title>Your Parlay Cards gift</title>
 <p>Thank you for giving Parlay Cards.</p>
 {{#ok}}<p>We emailed the PDF to {{to}}.</p>{{/ok}}{{#bad}}<p>We couldn't email your gift to "{{to}}". Open your order to fix the address.</p>{{/bad}}
-{{#deck}}<p>The deck ships {{ships}}, to:</p><p>{{address}}</p><p>If the address is wrong, reply to this email before then.</p>{{/deck}}
+{{#deck}}<p>The deck ships {{ships}}, to:</p><p>{{address}}</p><p>If the address is wrong, reply to this email right away.</p>{{/deck}}
 <p><a href="{{link}}">Open your order</a></p>
 <p>Questions: {{contact}}</p>`;
 
@@ -403,7 +401,7 @@ async function downloadPage(env, origin, id) {
 
 // Takes the place of the download page's title for someone who ordered a deck. No address here, because buyers may pass this link around.
 const DECK_TOP = `<h1>Your deck is ordered</h1>
-<p>It ships {{ships}}. The address you gave us is in your email. If it's wrong, write to {{contact}} before then.</p>
+<p>It ships {{ships}}. The address you gave us is in your email. If it's wrong, write to {{contact}} right away.</p>
 <h2>Print a set while you wait</h2>`;
 
 // Puts the order's details into the shared words. {{#email}}...{{/email}} is dropped when we have no address, and the same goes for the rest.
@@ -525,7 +523,7 @@ const SHARED = {
   'gift-sent-email.html': (html) => ['href="{{link}}"', '{{to}}', '{{#bad}}', '{{address}}'].every((x) => html.includes(x)) && /<title>[^<]+<\/title>/i.test(html) && !/\{\{(?!([#/]?(deck|download|ok|bad)|link|contact|to|from|ships|address)\}\})/.test(html),
   'deck.json': (text) => {
     const d = JSON.parse(text);
-    return d.open === false || (d.open === true && Number.isInteger(d.shipping) && d.shipping >= 0 && d.shipping <= 3000 && typeof d.ships === 'string' && /^[A-Za-z0-9 ,.-]{6,80}$/.test(d.ships));
+    return d.open === false || (d.open === true && Number.isInteger(d.price) && d.price >= 500 && d.price <= 10000 && Number.isInteger(d.shipping) && d.shipping >= 0 && d.shipping <= 3000 && typeof d.ships === 'string' && /^[A-Za-z0-9 ,.-]{6,80}$/.test(d.ships));
   },
   'download.html': (html) => html.includes('href="{{pdf}}"') && !/\{\{(?!(pdf|contact|email|#email|\/email)\}\})/.test(html),
 };
@@ -592,7 +590,7 @@ export default {
       if (path === '/status' && req.method === 'GET') {
         return Response.json({ mode: env.STRIPE_KEY ? (isLive(env) ? 'live' : 'test') : 'no Stripe key', price: dollars(PRODUCTS[DOWNLOAD].price),
           webhook: !!env.STRIPE_WEBHOOK_SECRET, resend: !!env.RESEND_KEY, files: !!env.FILES,
-          gifts: true, deck: { price: dollars(PRODUCTS[DECK].price), ...(await deckNow()) } });
+          gifts: true, deck: await deckNow() });
       }
       const g = path.match(/^\/g\/([0-9a-f]{64})(\/pdf)?$/);
       if (g && get) return await openGift(env, req, g[1], !!g[2]);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Order Parlay Cards</title>
 <!-- ORDER CARDS on the home page opens this once deck.json says open, and the button here goes on to the shop's checkout.
-     Shipping and the ship date come from deck.json. The price is in shop/worker.js too, so change both. -->
+     The price, shipping and shipping time come from deck.json. -->
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://parlaycards.net/order/">
 <link rel="icon" href="../favicon.ico?v=5" sizes="48x48">
@@ -38,13 +38,13 @@ body{min-height:100vh;background:var(--green)}
   <p id="soon" role="status">Ready-made decks are coming soon.</p>
   <div id="open" hidden>
     <p>A ready-made deck of 54 cards in a card box, mailed to any US address. <span id="ships"></span></p>
-    <dl class="cost"><dt>One deck</dt><dd id="price">$19.99</dd><dt>Shipping</dt><dd id="shipping"></dd><dt class="sum">Total</dt><dd class="sum" id="total"></dd></dl>
+    <dl class="cost"><dt>One deck</dt><dd id="price"></dd><dt>Shipping</dt><dd id="shipping"></dd><dt class="sum">Total</dt><dd class="sum" id="total"></dd></dl>
     <p>Your order comes with the PDF, so you can print a set and play while you wait.<span id="gift"></span></p>
     <a class="go" href="https://buy.parlaycards.net/deck">CONTINUE TO CHECKOUT</a>
   </div>
   <div class="why">
     <h2>WHY IS THIS SO EXPENSIVE?</h2>
-    <p>Because printing cards a few decks at a time costs a lot per deck. To bring the price down, we'd have to manufacture 500 decks or more at once.</p>
+    <p>We print each deck when you order it, and one deck at a time costs a lot. To bring the price down, we'd have to manufacture 500 decks or more at once.</p>
     <p>If you know a cheaper way to print cards, please share: <!--email_off--><a href="mailto:missioncontrol@thegamebureau.com?subject=A%20cheaper%20way%20to%20print%20cards">missioncontrol@thegamebureau.com</a><!--/email_off--></p>
   </div>
 </main>
@@ -53,9 +53,10 @@ const at = id => document.getElementById(id);
 fetch('../deck.json?t=' + Math.floor(Date.now() / 300000)).then(r => r.json()).then(d => {
   if (d.open !== true) return;
   const cost = cents => '$' + (cents / 100).toFixed(2);
-  at('ships').textContent = (d.preorder ? 'This is a preorder. You pay today, and your deck ships ' : 'It ships ') + d.ships + '.';
+  at('ships').textContent = 'It ships ' + d.ships + '.';
+  at('price').textContent = cost(d.price);
   at('shipping').textContent = d.shipping ? cost(d.shipping) : 'Included';
-  at('total').textContent = cost(1999 + d.shipping);
+  at('total').textContent = cost(d.price + d.shipping);
   if (d.gifts === true) at('gift').textContent = ' Buying a gift? Add their email at checkout.';
   at('open').hidden = false; at('soon').hidden = true;
 }).catch(() => {});
