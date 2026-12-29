@@ -95,11 +95,14 @@ function order(s) {
   const charge = (pay && typeof pay === 'object' && pay.latest_charge) || {};
   const to = s.shipping_details || (s.collected_information && s.collected_information.shipping_details) || {};
   const a = to.address || {};
+  const buyer = (s.customer_details && s.customer_details.email) || '';
+  const field = (s.custom_fields || []).find((f) => f.key === 'gift'); // the shop's gift box, typed by the buyer
+  const gift = ((field && field.text && field.text.value) || '').trim();
   const total = s.amount_total || 0;
   const back = charge.amount_refunded || 0;
   return {
     created: s.created, deck: s.metadata.product === DECK, total, back, gone: total > 0 && back >= total, disputed: !!charge.disputed,
-    email: (s.customer_details && s.customer_details.email) || '', ships: s.metadata.ships || '',
+    email: buyer, gift: gift.toLowerCase() === buyer.trim().toLowerCase() ? '' : gift, ships: s.metadata.ships || '',
     pay: (pay && (pay.id || pay)) || '', live: s.livemode,
     address: [to.name, a.line1, a.line2, [[a.city, a.state].filter(Boolean).join(', '), a.postal_code].filter(Boolean).join(' ')].filter(Boolean),
   };
@@ -126,9 +129,9 @@ ${s.test ? '<p class="note">These are test orders, not real money.</p>' : ''}
 <section><h2>Deck orders</h2>
 ${s.refunds ? '' : '<p class="note">Check each one in Stripe before mailing. This page can’t see refunds.</p>'}
 ${decks.length ? decks.map((o) => `<article><p class="address">${o.address.map(esc).join('<br>') || 'No address. Look in Stripe.'}</p>
-<p class="small">Ordered ${esc(when(o.created))}. Promised ${esc(o.ships || 'no date')}. Paid ${dollars(o.total)}${o.back ? `, ${dollars(o.back)} refunded` : ''}.${o.disputed ? ' <b>The buyer disputed this payment.</b>' : ''}<br>${esc(o.email)}<br>${stripeLink(o)}</p></article>`).join('') : '<p>No deck orders yet.</p>'}</section>
+<p class="small">Ordered ${esc(when(o.created))}. Promised ${esc(o.ships || 'no date')}. Paid ${dollars(o.total)}${o.back ? `, ${dollars(o.back)} refunded` : ''}.${o.disputed ? ' <b>The buyer disputed this payment.</b>' : ''}<br>${o.gift ? `<b>A gift</b> from ${esc(o.email)}. Email given for the recipient: ${esc(o.gift)}` : esc(o.email)}<br>${stripeLink(o)}</p></article>`).join('') : '<p>No deck orders yet.</p>'}</section>
 <section><h2>Latest orders</h2>
-${s.orders.length ? `<ul class="rows">${s.orders.slice(0, 25).map((o) => `<li><span>${esc(when(o.created))}<br><small>${esc(o.email)}</small></span><span class="right">${o.deck ? 'Deck' : 'Download'}, ${o.total ? dollars(o.total) : 'free'}${o.gone ? '<br><b>Refunded</b>' : ''}${o.disputed ? '<br><b>Disputed</b>' : ''}<br><small>${stripeLink(o)}</small></span></li>`).join('')}</ul>` : '<p>No orders yet.</p>'}</section>`;
+${s.orders.length ? `<ul class="rows">${s.orders.slice(0, 25).map((o) => `<li><span>${esc(when(o.created))}<br><small>${esc(o.email)}</small></span><span class="right">${o.deck ? 'Deck' : 'Download'}${o.gift ? ' gift' : ''}, ${o.total ? dollars(o.total) : 'free'}${o.gone ? '<br><b>Refunded</b>' : ''}${o.disputed ? '<br><b>Disputed</b>' : ''}<br><small>${stripeLink(o)}</small></span></li>`).join('')}</ul>` : '<p>No orders yet.</p>'}</section>`;
 }
 
 async function signupsPart(env) {

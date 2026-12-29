@@ -40,9 +40,9 @@ assert.equal(calls.length + reads, 0);
 // Kevin gets in, and the numbers are right.
 const to = { name: '<b>Pat</b>', address: { line1: '1 Main St', city: 'New Orleans', state: 'LA', postal_code: '70112' } };
 const deck = (id, o) => sale(id, { amount_total: 2849, metadata: { product: 'parlay-cards-deck', ships: 'by January 31, 2027' }, shipping_details: to, ...o });
-sessions = [sale('a'), sale('free', { amount_total: 0, payment_status: 'no_payment_required', payment_intent: null }), deck('d'),
+sessions = [sale('a'), sale('free', { amount_total: 0, payment_status: 'no_payment_required', payment_intent: null }), deck('d', { custom_fields: [{ key: 'gift', text: { value: 'pal@example.com<i>' } }] }),
   deck('gone', { shipping_details: { ...to, name: 'Refunded Person' }, payment_intent: { id: 'pi_g', latest_charge: { amount_refunded: 2849 } } }),
-  sale('other', { metadata: { product: 'oswald' }, amount_total: 99999 }), sale('unpaid', { payment_status: 'unpaid', amount_total: 88888 }), sale('old', { created: now - 30 * 86400 })];
+  sale('other', { metadata: { product: 'oswald' }, amount_total: 99999 }), sale('unpaid', { payment_status: 'unpaid', amount_total: 88888 }), sale('old', { custom_fields: [{ key: 'gift', text: { value: ' Buyer@example.com' } }], created: now - 30 * 86400 })];
 let r = await go();
 assert.equal(r.status, 200);
 if (process.argv[2]) writeFileSync(process.argv[2], r.text);
@@ -50,6 +50,7 @@ const tiles = [...r.text.matchAll(/<b>(\$[\d.]+)<\/b><span>/g)].map((m) => m[1])
 assert.deepEqual(tiles, ['$30.48', '$30.48', '$32.47']);
 assert.match(r.text, /2 downloads, 1 deck<br>1 free/);
 assert.ok(r.text.includes('&#60;b&#62;Pat') && !r.text.includes('<b>Pat'));
+assert.ok(r.text.includes('<b>A gift</b> from buyer@example.com') && r.text.includes('pal@example.com&#60;i&#62;') && r.text.split('gift, $').length === 2); // the same address as the buyer's isn't a gift
 assert.ok(!r.text.includes('Refunded Person') && r.text.includes('New Orleans, LA 70112') && r.text.includes('by January 31, 2027'));
 assert.ok(r.text.includes('https://drive.example/x') && !r.text.includes('javascript:') && !r.text.includes('<script'));
 assert.match(r.h.get('cache-control'), /no-store/);
