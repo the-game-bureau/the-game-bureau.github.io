@@ -270,7 +270,7 @@
   function liveScreen() {
     const p = v.me.play;
     return `<div class="play"><h1 class="sr">Watch the drive</h1>
-      <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'You called a time out.' : "You're in on the next drive."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
+      <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'Drive underway.' : "Drive underway. You're in on the next one."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
       ${dock(rescue() + started(''))}</div>`;
   }
 
@@ -324,7 +324,7 @@
       const d = v.history.find(x => x.n === pop.n), my = d.plays[v.me.id], mine = d.points[v.me.id];
       return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}.${doubling(d.quarter) ? ` <b>${late(d.quarter)}: points counted double.</b>` : ''}</p>
         ${mine === undefined ? '' : `<p class="center" style="font-size:22px;font-weight:700">${mine && right(d, my) ? `Perfect parlay! ${mine} points!` : mine ? `You got ${mine} ${mine === 1 ? 'point' : 'points'}.` : 'No points this time.'}</p>`}
-        ${my ? `<p class="center">You played: ${words(my)}</p>` : ''}
+        ${my?.g ? `<p class="center">You played: ${words(my)}</p>` : ''}
         ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`;
     },
     sheet() {
