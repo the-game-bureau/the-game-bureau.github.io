@@ -251,6 +251,7 @@
   const drawCard = (need, big) => `<div class="blank">${back()}${big && need === 'draw' ? go('draw', waiting() ? 'WAIT' : 'DRAW', '', waiting() ? 'disabled' : '') : ''}</div>`;
   function rows(hand, { picking, tossing, got, r, d, need }) {
     const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0;
+    const put = [1, 2, 3].map(n => v.me.play?.cards.length >= n); // an empty row isn't a hand that never had one
     const full = !need && r && (d ? sel.number != null || !has(2) : !has(1)); // nothing left to add: every row is small (Kevin, 2026-12-29)
     const next = v.me.play || full ? -1 : need && !tossing ? 0 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
     const big = lane ?? next;
@@ -259,7 +260,7 @@
       const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? c.part > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
       const act = k !== big ? `data-do="lane" data-id="${k}" data-card="${c.id}"` : tossing && can ? `data-do="toss" data-id="${c.id}"` : picking ? `data-do="tap" data-id="${c.id}" aria-pressed="${at >= 0}"` : 'aria-disabled="true"';
       return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
-    }).join('') || (k === 0 && need === 'draw' ? drawCard(need, big === 0) : `<p>No ${kind} cards</p>`)}</div></section>`).join('')}</div>`;
+    }).join('') || (k === 0 && need === 'draw' ? drawCard(need, big === 0) : `<p>${put[k] ? `Your ${kind} card is down` : `No ${kind} cards`}</p>`)}</div></section>`).join('')}</div>`;
   }
   // What to do right now. It's on the ticker, starting with the words in capitals.
   function asking() {
