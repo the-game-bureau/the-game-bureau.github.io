@@ -7,6 +7,7 @@ Friends watching a football game each play on their own phone and pull from one 
 - The server is the Supabase project `parlay-cards-online` (free), Edge Function `room`. It keeps the deck and every hand, and checks every move. Everybody can see everybody's cards, but no phone is ever told what's next in the deck. Phones can't read the database.
 - `.github/workflows/parlay-online-awake.yml` calls the server once a day, because free Supabase projects pause after about a week with no use.
 - `qrcode.js`: qrcode-generator 2.0.4 by Kazuhiko Arase (MIT).
+- `demos/`: three try-out player screens with made-up players and rigged hands (Kevin asked, 2026-12-30), at https://app.parlaycards.net/app/demos/. They use the real rules from `server/game.js` but never call the server. Delete the folder once Kevin has picked and the pick is built.
 
 ## Changing the page
 Run `node parlay-cards/app/stamp.mjs` after any change here, or to `cards.js`, `cards.css` or `letters.js` in `../`. Files are cached for 4 hours, and the stamps make phones load the new ones.
