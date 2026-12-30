@@ -95,6 +95,18 @@
     catch (e) { if (e.gone) return lost(e.message); if (!e.ours) console.warn(e); say(e.ours ? e.message : 'No connection. Try again.'); look(); return false; }
     finally { busy = null; }
   }
+  /* Each pick goes to the server as it's made, one at a time and always the newest, because it's played when the drive starts even if nobody taps
+     LOCK IN YOUR PARLAY (Kevin, 2026-12-30). Nobody else can see it until then. */
+  let keeping = false, refused = '';
+  async function keep() {
+    if (keeping || !v || !code || !key || v.phase !== 'pick' || !v.me.plays || v.me.play || busy === 'lay') return;
+    const p = chosen().g ? { result: sel.result, call: sel.call ?? null, detail: sel.detail ?? null, number: sel.number ?? null } : null, now = JSON.stringify([v.drive, p]), mineNow = code;
+    if (JSON.stringify(p) === JSON.stringify(v.me.picked ?? null) || now === refused) return;
+    keeping = true;
+    try { const out = await send({ do: 'pick', code, key, drive: v.drive, ...p }); offline = false; if (code === mineNow) take(out); }
+    catch (e) { if (e.ours) { refused = now; look(); } else await new Promise(r => setTimeout(r, 1500)); }
+    keeping = false; keep();
+  }
   async function look() {
     if (!code || !key || looking) return;
     looking = true;
@@ -153,7 +165,7 @@
     const latest = v.log.at(-1);
     if (lastNews !== undefined && latest && latest !== lastNews && !latest.startsWith(`${person(v.me.id).name} `) && (boss() || !/ (joined|left)\.$/.test(latest))) { if (boss()) noteFor(latest, 5000); else if (!pop) say(latest); }
     lastNews = latest ?? null;
-    if (drivesSeen === null) drivesSeen = v.history.length;
+    if (drivesSeen === null) { drivesSeen = v.history.length; if (v.me.picked && sel.result == null) sel = { ...v.me.picked }; } // back after closing the page
     if (v.history.length > drivesSeen) { drivesSeen = v.history.length; if (boss()) pop = { kind: 'ended', n: v.history.at(-1).n }; else { pop = null; ended = v.history.at(-1).n; } }
     else if (['end', 'ref', 'fixes', 'crew'].includes(pop?.kind) && !v.me.host) pop = null;
     else if (pop?.kind === 'dare' && !v.me.plays) pop = null;
@@ -187,8 +199,8 @@
     return `<div class="hits ${cls}">${cards.map(([html, name], k) => { const hit = ok[k] && (first < 0 || k < first), late = ok[k] && !hit; return `<div class="${hit ? 'hit' : 'no'}" style="--k:${k}"><div aria-hidden="true">${html}</div><p><span class="sr">${name}: </span><b>${hit ? '✓ HIT' : late ? 'NO POINTS' : '✕ MISS'}</b>${late ? '<small>Right, but the card before it missed</small>' : ''}</p></div>`; }).join('')}</div>`;
   }
   const admin = () => here().find(p => p.host), bossGone = () => !v.me.host && away.includes(admin()?.id);
-  // Shown to everybody else when the referee's phone has been gone for three minutes.
-  const rescue = () => bossGone() ? go('takeOver', 'REFEREE IS AWAY - TAKE OVER', 'yellow low') : '';
+  // Shown to everybody else when the referee's phone has been gone for three minutes. Only the referee can run the game (Kevin, 2026-12-30), unless TAKE_OVER in server/game.js is on.
+  const rescue = () => bossGone() && v.takeOver ? go('takeOver', 'REFEREE IS AWAY - TAKE OVER', 'yellow low') : '';
   const person = id => v.players.find(p => p.id === id);
   const here = () => v.players.filter(p => !p.left);
   // A referee who only runs the game isn't a player (Kevin, 2026-12-29: "for now"). The switch is REFEREE_PLAYS in server/game.js.
@@ -254,13 +266,9 @@
   const times = q => doubling(q) ? 2 : 1, pts = n => `${n} ${n === 1 ? 'point' : 'points'}`;
   const waiting = () => v.me.wait && !away.includes(v.me.wait);
   const say2 = (words, cls = '') => `<span class="say h ${cls}" role="img" aria-label="${words}">${T(words)}</span>`;
-  const ask = (words, small = '') => `<div class="ask2"><h1 aria-label="${words}">${say2(words)}</h1>${offline ? '<p>No connection. Trying again.</p>' : small ? `<p>${small}</p>` : ''}</div>`;
-  function question() {
-    const g = chosen().g, m = times(v.quarter);
-    return [, ['HOW WILL IT END?', `Pick how this drive ends. ${pts(m)}${m > 1 ? `, double in ${v.quarter === 5 ? 'overtime' : 'the 4th quarter'}` : ''}.`],
-      [{ td: 'RUN OR PASS?', fg: 'GOOD OR MISS?', to: 'PUNT OR OTHER?' }[g], `${{ td: 'How will they score it?', fg: 'Will the kick be good?', to: 'How will they lose the ball?' }[g]} ${2 * m} more points.`],
-      ['ODD OR EVEN?', `Last digit of ${{ td: "the scorer's jersey", fg: 'the kick, in yards', to: 'the game clock' }[g]}. ${3 * m} more points.`]][at()];
-  }
+  const ask = (words, small = '') => `<div class="ask2"><h1 aria-label="${words}">${say2(words)}</h1>${offline ? '<p>No connection. Trying again.</p>' : bossGone() && !v.takeOver ? `<p>Waiting for ${esc(admin().name)}, the referee, to come back.</p>` : small ? `<p>${small}</p>` : ''}</div>`;
+  // Only the question. The points and the rest are on the cards (Kevin, 2026-12-30).
+  const question = () => { const g = chosen().g; return [, 'HOW WILL IT END?', { td: 'RUN OR PASS?', fg: 'GOOD OR MISS?', to: 'PUNT OR OTHER?' }[g], 'ODD OR EVEN?'][at()]; };
   const cardName = c => { const g = chosen().g; return c.part === 0 ? 'WILDCARD' : c.part === 1 ? RESULTS[c.v].name : c.part === 3 ? c.v.toUpperCase() : HOWS[c.v][g ?? 'td']; };
   // A detail card shows only the part that counts for the result you picked.
   const cardHtml = c => { const g = chosen().g; return `<div class="${c.part === 2 && g ? `on-${g}` : ''}">${front(c)}</div>`; };
@@ -275,7 +283,12 @@
     const c = !number ? '' : number === 'any' ? ', with any number' : { td: `, by a player with an ${number} number`, fg: `, from an ${number} number of yards`, to: `, with the clock on an ${number} number` }[g];
     return [(how == null ? 1 : number == null ? 3 : 6) * m, `${a}${b}${c}`];
   }
-  const later = () => at() === 1 ? go('sit', 'TIME OUT', 'plain low') : go('skip', 'SKIP', 'plain low');
+  const later = () => at() === 1 ? '' : go('skip', 'SKIP', 'plain low');
+  // TIME OUT is in the header (Kevin, 2026-12-30), only while it can be used. CHANGE MY MIND undoes it until the drive starts.
+  const canSit = () => !boss() && ended == null && v.phase === 'pick' && !v.me.play && v.me.need !== 'toss';
+  // Every player's screen has the same order: what to know, then the cards, then the buttons right under them (Kevin, 2026-12-30). So the space for the
+  // cards is only as tall as they are, and it shrinks when the screen is short. --w is the width of the screen inside its edges.
+  const tall = p => p.how == null ? 'min(1.01*var(--w),396px)' : p.number == null ? 'min(.72*var(--w),331px)' : 'min(.617*var(--w),331px)';
   const foot = html => `<div class="foot">${rescue()}${html}</div>`;
   function pickScreen() {
     if (v.me.play) return watching(false);
@@ -283,30 +296,29 @@
     const done = [p.g && NAMES[p.g], p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())];
     const steps = `<ol class="steps">${[1, 2, 3].map(k => `<li class="${done[k - 1] ? 'done' : k === s && !toss ? 'now' : ''}">${done[k - 1] ? `<button data-do="undo" data-id="${k}" aria-label="${k}. ${done[k - 1]}. Change it">✓ ${done[k - 1]}</button>` : `<span>${k}</span>`}</li>`).join('')}</ol>`;
     if (toss) return `${steps}${ask('DISCARD ONE', drewWords())}${grid(answers(canToss()), 'toss')}${foot('')}`;
-    if (v.me.need === 'none') return `${steps}${ask('NO RESULT CARD', 'There are none left to draw. Take a time out.')}<div class="stage"></div>${foot(later())}`;
+    if (v.me.need === 'none') return `${steps}${ask('NO RESULT CARD', 'There are none left to draw. Tap TIME OUT at the top.')}<div class="stage"></div>${foot(later())}`;
     // The call is the answer to the first question, so it's asked right here.
-    if (c?.part === 0 && !sel.call) return `${steps}${ask('CALL YOUR WILDCARD', 'It can be any of the three. How will this drive end?')}<div class="calls">${Object.keys(NAMES).map(g => `<button class="call c-${g}" data-do="call" data-id="${g}" aria-label="${NAMES[g]}"><span>${RESULTS[g].art}</span>${T(RESULTS[g].name)}</button>`).join('')}</div>${foot('<button class="link" data-do="undo" data-id="1">Pick another card</button>')}`;
+    if (c?.part === 0 && !sel.call) return `${steps}${ask('CALL YOUR WILDCARD')}<div class="calls">${Object.keys(NAMES).map(g => `<button class="call c-${g}" data-do="call" data-id="${g}" aria-label="${NAMES[g]}"><span>${RESULTS[g].art}</span>${T(RESULTS[g].name)}</button>`).join('')}</div>${foot(go('undo', 'CHANGE IT', '', 'data-id="1"'))}`;
     if (s === 4) {
       const [n, w] = wins(p, times(v.quarter));
-      return `${ask('YOUR PARLAY')}<div class="stage">${parlay(p, mine(), 'fill')}</div><p class="plain">You get <b>${pts(n)}</b> if ${w}.</p>
-        ${foot(`${go('lay', 'LAY THEM DOWN')}${p.number && v.me.canDare ? go('dare', 'GO FOR IT!', 'orange') : ''}<button class="link" data-do="undo">Change it</button>`)}`;
+      return `${ask('YOUR PARLAY')}<p class="plain">You get <b>${pts(n)}</b> if ${w}.</p><div class="stage" style="--h:${tall(p)}">${parlay(p, mine(), 'fill')}</div>
+        ${foot(`${go('lay', 'LOCK IN YOUR PARLAY', 'green')}${p.number && v.me.canDare ? go('dare', 'GO FOR IT!', 'orange') : ''}${go('undo', 'CHANGE IT')}`)}`;
     }
-    if (!ofKind(s).length) return `${steps}${ask(`NO ${KIND[s].toUpperCase()} CARD`, waiting() ? "Somebody else is drawing. You're next." : 'Draw one, discard one, until you get it.')}<div class="stage grid" style="--cols:1;--rows:1">${waiting() ? `<div class="bare" style="view-transition-name:deck">${back()}</div>` : `<button class="bare deck" data-do="draw" aria-label="Draw a card">${back()}<span class="go">${T('DRAW')}</span></button>`}</div>${foot(later())}`;
-    return `${steps}${ask(...question())}${grid(answers(ofKind(s)), 'tap')}${foot(later())}`;
+    if (!ofKind(s).length) return `${steps}${ask(`NO ${KIND[s].toUpperCase()} CARD`, waiting() ? "Somebody else is drawing. You're next." : 'Draw one, discard one, until you get it.')}<div class="stage grid" style="--cols:1;--rows:1;--h:412px">${waiting() ? `<div class="bare" style="view-transition-name:deck">${back()}</div>` : `<button class="bare deck" data-do="draw" aria-label="Draw a card">${back()}<span class="go">${T('DRAW')}</span></button>`}</div>${foot(later())}`;
+    return `${steps}${ask(question())}${grid(answers(ofKind(s)), 'tap')}${foot(later())}`;
   }
   const drewWords = () => { const c = card(v.me.drawn); return !c ? '' : `You drew ${c.part === 0 ? 'a wildcard' : c.part === 1 ? `a ${NAMES[c.v]} card` : c.part === 2 ? 'a Detail card' : `an ${nice(c.v.toUpperCase())} card`}. Keep six.`; };
   function grid(list, act) {
-    const n = list.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1;
-    return `<div class="stage grid" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">${list.map((c, i) => `<button class="bare tile" data-do="${act}" data-id="${c.id}" style="--k:${i};view-transition-name:c${c.id}" aria-label="${act === 'toss' ? `Discard ${cardWords(c)}` : cardName(c)}">${cardHtml(c)}${act === 'toss' ? '' : `<span class="lab h">${T(cardName(c))}</span>`}</button>`).join('')}</div>`;
+    const n = list.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols);
+    return `<div class="stage grid" style="--cols:${cols};--rows:${rows};--h:calc(${rows}*min(${(3.5 / 2.5 / cols).toFixed(3)}*var(--w),392px) + 20px)">${list.map((c, i) => `<button class="bare tile" data-do="${act}" data-id="${c.id}" style="--k:${i};view-transition-name:c${c.id}" aria-label="${act === 'toss' ? `Discard ${cardWords(c)}` : cardName(c)}">${cardHtml(c)}</button>`).join('')}</div>`;
   }
   // Cards down, then the drive itself.
   const BALL = '<svg viewBox="0 0 64 38" aria-hidden="true"><path d="M2 19C12 2 52 2 62 19 52 36 12 36 2 19z" fill="#FF6700" stroke="#16181A" stroke-width="3"/><path d="M20 19h24M25 14v10M32 13v12M39 14v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
   function watching(on) {
     const p = v.me.play, m = times(v.quarter);
     const [n, w] = p?.g ? wins(p, m) : [];
-    return `${ask(p?.g ? (on ? 'ROOT FOR THIS' : 'CARDS ARE DOWN') : on ? 'DRIVE UNDERWAY' : 'TIME OUT')}<div class="stage">${p?.g ? parlay(p, p.cards, 'fill') : `<p class="plain">${p ? 'You sit this one out.' : "You're in on the next one."}</p>`}</div>
-      ${p?.g ? `<p class="plain">${p.dare ? `<b>Double or nothing!</b> ${pts(12 * m)}` : `<b>${pts(n)}</b>`} if ${w}.</p>` : ''}
-      <div class="field ${on ? 'moving' : ''}"><i>${BALL}</i></div><p class="tip">${on ? 'Drive underway.' : 'Waiting for the drive to start.'}</p>
+    return `${ask(p?.g ? (on ? 'ROOT FOR THIS' : 'LOCKED IN') : on ? 'DRIVE UNDERWAY' : 'TIME OUT')}<p class="plain">${p?.g ? `${p.dare ? `<b>Double or nothing!</b> ${pts(12 * m)}` : `<b>${pts(n)}</b>`} if ${w}.` : p ? 'You sit this one out.' : "You're in on the next one."}${on ? '' : '<br>Waiting for the drive to start.'}</p>
+      ${p?.g ? `<div class="stage" style="--h:${tall(p)}">${parlay(p, p.cards, 'fill')}</div>` : ''}<div class="field ${on ? 'moving' : ''}"><i>${BALL}</i></div>
       ${foot(!on && !p.g ? go('takeBack', 'CHANGE MY MIND', 'plain low') : '')}`;
   }
   const liveScreen = () => watching(true);
@@ -317,7 +329,7 @@
     const cheer = !p?.g ? (p ? 'TIME OUT' : 'DRIVE OVER') : perfect ? 'PERFECT PARLAY' : n ? pts(n).toUpperCase() : 'NO POINTS';
     const bits = perfect ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<i style="--x:${i * 61 % 100}vw;--d:${(2.6 + i * 37 % 90 / 100).toFixed(2)}s;--r:${i * 197 % 900}deg;--c:${['#179B46', '#FFCD00', '#FF6700', '#fff'][i % 4]}"></i>`).join('')}</div>` : '';
     return `<div class="res"><div class="banner c-${d.end.g}">${say2(RESULTS[d.end.g].name)}<p>${nice(d.end.how)}, ${COUNTS[d.end.g]} ends in ${d.end.digit}</p>${doubling(d.quarter) ? `<p>Double points in ${d.quarter === 5 ? 'overtime' : 'the 4th quarter'}</p>` : ''}</div>
-      ${p?.g ? hits(d, p, 'show') : ''}<div class="cheer ${p?.g ? '' : 'now'}">${say2(cheer)}${perfect ? `<b>+${n}</b>` : ''}</div>${p?.dare ? `<p class="plain rest2">Double or nothing.${n ? '' : ' It took all three cards.'}</p>` : ''}
+      <div class="cheer ${p?.g ? '' : 'now'}">${say2(cheer)}${perfect ? `<b>+${n}</b>` : ''}</div>${p?.dare ? `<p class="plain rest2">Double or nothing.${n ? '' : ' It took all three cards.'}</p>` : ''}${p?.g ? hits(d, p, 'show') : ''}
       <ul class="shown rest2">${all.map(x => { const play = d.plays[x.id], got = d.points[x.id]; return `<li><div class="who"><span>${esc(x.name)}${got && right(d, play) ? '<br><span class="small">Perfect parlay!</span>' : ''}</span><span class="got ${got ? '' : 'nil'}">${pts(got)}</span></div>${play.g ? hits(d, play, 'mini2') : '<p>Time out</p>'}${play.dare ? '<p class="small">Went for it: double or nothing.</p>' : ''}</li>`; }).join('')}</ul></div>
       ${foot(go('next', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green'))}${bits}`;
   }
@@ -363,7 +375,7 @@
   const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
   const pops = {
     dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${doubling(v.quarter) ? '24 points instead of 12, because it\'s ' + (v.quarter === 5 ? 'overtime' : 'the 4th quarter') : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once every quarter and once in overtime, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
-    kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${players().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. This locks everybody's cards, and anybody who isn't down takes a time out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
+    kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not locked in yet: <b>${players().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. This locks everybody's cards. Whatever they've picked so far is played, and nothing picked is a time out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
     // Everybody's hand. The player who was tapped comes first.
     hands() {
       const list = players().filter(p => p.id !== v.me.id || pop.who === p.id).sort((a, b) => (b.id === pop.who) - (a.id === pop.who));
@@ -414,7 +426,7 @@
     invite: () => `${head('INVITE', 'y')}<div class="in">${invite()}<div class="ways">${way('sms:?&body=', 'TEXT')}${way('mailto:?subject=Parlay%20Cards&body=', 'EMAIL')}${way('https://wa.me/?text=', 'WHATSAPP')}${go('copy', 'COPY LINK', 'plain low')}</div>${navigator.share ? go('share', 'MORE WAYS', 'yellow low') : ''}</div>`,
     room: () => `${head(`ROOM ${v.code}`)}<div class="in"><ul class="facts"><li>${{ lobby: 'Not dealt yet', over: 'Game over' }[v.phase] ?? `Drive ${v.drive}, ${PARTS[v.quarter]}${v.quarter < 5 ? ' quarter' : ''}`}</li><li>${v.drives} ${v.drives === 1 ? 'drive' : 'drives'} in this game</li><li>${here().length} ${here().length === 1 ? 'person' : 'people'} here</li></ul>
       <ul class="list status">${here().map(p => { const [st, cls] = ['pick', 'live'].includes(v.phase) && p.plays ? status(p) : away.includes(p.id) && p.id !== v.me.id ? ['Away', 'away'] : ['Here', 'down']; return `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}${p.host ? '<br><span class="small">Referee</span>' : ''}</b><span class="st ${cls}">${st}</span></li>`; }).join('')}</ul>
-      ${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
+      ${v.me.host && !v.takeOver && v.phase !== 'over' && here().length > 1 ? `<p>Have to leave? Make somebody else the referee first, or end the game.</p>${go('crew', 'EDIT PLAYERS', 'plain low')}` : go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
       <p class="small">If your phone dies or you close this page, open the link again on the same phone and your cards will be here.</p></div>`,
   };
   const inviteWords = () => `Join my Parlay Cards room: ${v.code} ${link()}`;
@@ -437,13 +449,13 @@
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
-    bar.hidden = !code;
+    bar.hidden = !code; keep();
     const player = v && !boss() && (ended != null || ['pick', 'live'].includes(v.phase));
     document.body.className = `${v?.me.host ? 'ref' : ''} ${player ? 'player' : ''}`;
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need, ended].join() : step, moved = spot !== place;
     place = spot;
     if (code) {
-      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${ended ?? v.drive} of ${v.drives}, ${PARTS[ended != null ? v.history.find(d => d.n === ended).quarter ?? 1 : v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${v.phase === 'over' ? '' : go('invite', 'INVITE', 'low')}${go('room', 'ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low wide')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
+      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${ended ?? v.drive} of ${v.drives}, ${PARTS[ended != null ? v.history.find(d => d.n === ended).quarter ?? 1 : v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${v.phase === 'over' ? '' : go('invite', 'INVITE', 'low')}${go('room', 'ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low wide')}${canSit() ? go('sit', 'TIME OUT', 'orange low') : ''}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
       const words = telling(); if (tell.textContent !== words) tell.textContent = words;
     }
     if (pop && v) {

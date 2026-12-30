@@ -14,6 +14,9 @@ export const DECK = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 
 // The referee only runs the game for now (Kevin, 2026-12-29: "we'll revisit later"). To let the referee play again, make this true.
 // Each room keeps what it started with, and rooms from before this have a referee who plays.
 export const REFEREE_PLAYS = false;
+// Can players take over when the referee is gone? Not for now (Kevin, 2026-12-30: "too confusing", "it may change later"). The referee can still hand
+// the job to somebody, and has to before leaving a game that's going. With true, players get a button after 3 minutes, and the job passes on by itself.
+export const TAKE_OVER = false;
 // Every online room starts with two decks shuffled together (Kevin, 2026-12-29). The printed game keeps one for every 6 players.
 export const START_DECKS = 2;
 export const HAND = 6, PER_DECK = 6, MAX_PLAYERS = 18, MAX_DRIVES = 40;
@@ -41,7 +44,7 @@ const laid = p => p.play ? p.play.cards : [];
 const find = (room, pid) => room.players.find(p => p.id === pid && !p.left) || no("You're not in this room.");
 /* The referee is whoever created the room (Kevin, 2026-12-29). Only they start drives and enter results. If they leave, the player who has been
    there longest is next. They can hand it over, and if their phone drops off, anybody can take over. */
-export const adminOf = room => active(room).find(p => p.id === room.admin) ?? active(room)[0];
+export const adminOf = room => active(room).find(p => p.id === room.admin) ?? (!TAKE_OVER && room.players.find(p => p.id === room.admin)) ?? active(room)[0];
 const isHost = (room, p) => adminOf(room) === p;
 const plays = (room, p) => !p.left && (room.refPlays !== false || !isHost(room, p)), playing = room => room.players.filter(p => plays(room, p));
 const adminOnly = (room, p, what) => isHost(room, p) || no(`Only the referee can ${what}. That's ${adminOf(room).name}.`);
@@ -85,13 +88,15 @@ export function join(room, id, name) {
 // Face-up cards stay in the drive's record, and every card goes back so the others can draw it.
 function giveBack(room, p) {
   if (room.phase === 'live' && p.play) (room.gone ??= {})[p.id] = record(p);
-  room.discard.push(...p.hand); p.hand = []; p.play = null; p.drawn = null; p.tossed = [];
+  room.discard.push(...p.hand); p.hand = []; p.play = null; p.picked = null; p.drawn = null; p.tossed = [];
 }
 function leave(room, p) {
   const next = isHost(room, p) && active(room).find(q => q !== p);
+  if (next && !TAKE_OVER && room.phase !== 'over') no('Make somebody else the referee first, or end the game.');
   p.left = true; giveBack(room, p);
   say(room, `${p.name} left.`);
-  if (next) referee(room, next);
+  if (next && TAKE_OVER) referee(room, next);
+  else if (!active(room).length) room.admin = null; // nobody's left, so whoever comes in next runs it
 }
 /* A new referee. When the referee doesn't play, the new one gives their cards back and keeps their points, and a drive that's already going
    still counts for them. The old one gets six cards and plays, from the next drive if one is going. */
@@ -103,6 +108,20 @@ function referee(room, p) {
     if (old && old !== p && !old.left && room.phase !== 'lobby') draw(room, old);
   }
   say(room, `${p.name} is the referee now.`);
+}
+
+// Checks the cards for a parlay and makes it. It doesn't put anything down.
+function parlayOf(room, p, { result, call, detail, number, dare }) {
+  const cards = [result, detail, number].filter(id => id != null);
+  if (new Set(cards).size !== cards.length || cards.some(id => !p.hand.includes(id))) no("Those cards aren't in your hand.");
+  if (cards.length && (result == null || !isResult(result))) no('Start with a Result card.');
+  if (detail != null && face(detail).part !== 2) no('The second card has to be a Detail card.');
+  if (number != null && (detail == null || face(number).part !== 3)) no('A Number card goes on a Detail card.');
+  if (dare === true && cards.length < 3) no('You need all three cards to go for it.');
+  if (dare === true && dared(room, p, partOf(quarterNow(room)))) no(`You already went for it ${quarterNow(room) === 5 ? 'in overtime' : 'this quarter'}.`);
+  let g = null;
+  if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your wildcard: Touchdown, Field Goal or Turn Over.');
+  return { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null, dare: dare === true };
 }
 
 const actions = {
@@ -124,20 +143,18 @@ const actions = {
   },
 
   // Lay down 0 to 3 cards, face up: everybody sees them right away (Kevin, 2026-12-28).
-  lay(room, p, { drive, result, call, detail, number, dare }) {
+  lay(room, p, { drive, ...cards }) {
     picking(room, drive);
     if (p.play) no('Your cards are already down.');
     if (p.drawn != null) no('Discard a card first.');
-    const cards = [result, detail, number].filter(id => id != null);
-    if (new Set(cards).size !== cards.length || cards.some(id => !p.hand.includes(id))) no("Those cards aren't in your hand.");
-    if (cards.length && (result == null || !isResult(result))) no('Start with a Result card.');
-    if (detail != null && face(detail).part !== 2) no('The second card has to be a Detail card.');
-    if (number != null && (detail == null || face(number).part !== 3)) no('A Number card goes on a Detail card.');
-    if (dare === true && cards.length < 3) no('You need all three cards to go for it.');
-    if (dare === true && dared(room, p, partOf(quarterNow(room)))) no(`You already went for it ${quarterNow(room) === 5 ? 'in overtime' : 'this quarter'}.`);
-    let g = null;
-    if (result != null) g = face(result).part === 1 ? face(result).v : Object.hasOwn(HOWS[0], call ?? '') ? call : no('Call your wildcard: Touchdown, Field Goal or Turn Over.');
-    p.play = { cards, g, joker: result != null && face(result).part === 0, how: detail != null ? face(detail).v : null, number: number != null ? face(number).v : null, dare: dare === true };
+    p.play = parlayOf(room, p, cards); p.picked = null;
+  },
+  // The cards a player has picked but not locked in. Only they can see it, and it's played as it is when the drive starts (Kevin, 2026-12-30).
+  pick(room, p, { drive, result, call, detail, number }) {
+    picking(room, drive);
+    if (p.play) no('Your cards are already down.');
+    parlayOf(room, p, { result, call, detail, number });
+    p.picked = result == null ? null : { result, call: call ?? null, detail: detail ?? null, number: number ?? null };
   },
   takeBack(room, p, { drive }) {
     picking(room, drive);
@@ -178,7 +195,7 @@ const actions = {
     say(room, `${p.name} set the game to ${['the first quarter', 'the second quarter', 'the third quarter', 'the fourth quarter', 'overtime'][quarter - 1]}.${doublesOn(room) && quarter > 3 ? ' Points count double!' : ''}`);
   },
 
-  // The referee starts the drive, and that locks everybody's cards. Whoever hasn't laid cards down sits out.
+  // The referee starts the drive, and that locks everybody's cards. Cards somebody picked but didn't lock in are played, never as a Go for it!. Nothing picked is a time out.
   kickoff(room, p, { drive }) { adminOnly(room, p, 'start the drive'); picking(room, drive);
     if (!playing(room).length) no('There are no players yet. Tap INVITE to get people in.');
     start(room); },
@@ -234,6 +251,7 @@ const actions = {
   // The away list comes from api.js, never from a phone.
   takeOver(room, p, { away = [] }) {
     if (isHost(room, p)) return;
+    if (!TAKE_OVER) no(`Only ${adminOf(room).name} can run this game.`);
     if (!away.includes(adminOf(room).id)) no(`${adminOf(room).name} is still here.`);
     referee(room, p);
   },
@@ -295,8 +313,10 @@ const drawing = (room, p) => playing(room).find(q => q !== p && !q.play && (q.dr
 function start(room) {
   for (const p of playing(room)) {
     // Caught halfway through a draw: the new card goes, unless it's the kind they were after.
-    if (p.drawn != null) toss(room, p, only(p, p.drawn) ? p.hand.find(c => !only(p, c)) : p.drawn);
-    p.play ??= { cards: [], g: null, joker: false, how: null, number: null, dare: false };
+    if (p.drawn != null) toss(room, p, only(p, p.drawn) ? p.hand.find(c => !only(p, c) && !Object.values(p.picked ?? {}).includes(c)) ?? p.hand.find(c => !only(p, c)) : p.drawn);
+    if (p.play) continue;
+    try { p.play = parlayOf(room, p, p.picked ?? {}); } catch { p.play = parlayOf(room, p, {}); }
+    p.picked = null;
   }
   room.phase = 'live';
 }
@@ -307,7 +327,7 @@ function huddle(room) {
     const down = laid(p);
     p.hand = p.hand.filter(c => !down.includes(c));
     room.discard.push(...down);
-    p.play = null; p.tossed = [];
+    p.play = null; p.picked = null; p.tossed = [];
   }
   for (const p of playing(room)) draw(room, p);
 }
@@ -343,8 +363,8 @@ export function view(room, pid) {
   const me = find(room, pid), sum = totals(room);
   const show = id => ({ id, ...face(id) });
   return {
-    code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks, quarter: quarterNow(room), doubles: doublesOn(room),
-    me: { id: me.id, host: isHost(room, me), plays: plays(room, me), hand: me.hand.map(show), play: me.play, need: plays(room, me) ? needFor(room, me) : null, drawn: me.drawn, missing: plays(room, me) ? missing(room, me) : [], wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
+    code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks, quarter: quarterNow(room), doubles: doublesOn(room), takeOver: TAKE_OVER,
+    me: { id: me.id, host: isHost(room, me), plays: plays(room, me), hand: me.hand.map(show), play: me.play, picked: me.picked ?? null, need: plays(room, me) ? needFor(room, me) : null, drawn: me.drawn, missing: plays(room, me) ? missing(room, me) : [], wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
     players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), plays: plays(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
       hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
     history: room.history.map(d => ({ ...d, quarter: partOf(d.quarter), points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d, doublesOn(room))])) })),
