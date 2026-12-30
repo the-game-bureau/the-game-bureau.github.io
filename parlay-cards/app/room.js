@@ -162,8 +162,8 @@
     return `<div class="door"><h1 class="name h" aria-label="Parlay Cards Online"><img src="./images/logo-overlap.svg" alt=""><span>${[...'PARLAY'].map(full).join('')}</span><span>${[...'CARDS'].map(full).join('')}</span></h1>
       ${steps[step]?.() ?? `${back ? go('rejoin', `BACK TO ROOM ${back}`, 'green') : ''}${go('create', 'START A ROOM')}${go('join', 'JOIN A ROOM', 'orange')}`}</div>`;
   }
-  const nameBox = () => `<label>Your name<input id="name" maxlength="20" autocomplete="off" value="${esc(memory.get('name') ?? (idea ||= suggest()))}"></label>`;
-  // The name box starts with a famous sportscaster that nobody in the room has. Somebody who typed their own name before gets that instead.
+  const nameBox = () => `<label>Your name<input id="name" maxlength="20" autocomplete="off" value="${esc(idea ||= suggest())}"></label>`;
+  // The name box starts with a famous sportscaster that nobody in the room has.
   let idea = '', taken = [];
   const inRoom = name => taken.some(t => t.toLowerCase() === name.toLowerCase());
   const suggest = () => { const free = SPORTSCASTERS.filter(n => !inRoom(n)); return free[Math.floor(Math.random() * free.length)] ?? ''; };
@@ -388,7 +388,7 @@
 
   // ---------- taps ----------
   const open = p => { pop = p; draw(); };
-  const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } if (!SPORTSCASTERS.includes(n)) memory.set('name', n); return n; };
+  const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } return n; };
   async function getIn(body) {
     if (busy) return; busy = 'in';
     try { enter(await send(body)); } catch (e) { if (e.gone && asked) { asked = ''; draw(); } if (body.do === 'join' && !e.gone) { whoIsIn(body.code); $('#name')?.focus(); } say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
