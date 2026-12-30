@@ -2,6 +2,7 @@
    deals the cards and checks every move (see server/game.js), so nothing here can peek or cheat. */
 (() => {
   const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const TEST = new URLSearchParams(location.search).has('test'), stamp = document.currentScript.src.split('?')[1] ?? ''; // ?test: play alone, with no referee (solo.js)
   const HOST = 'lerjdnpxmnujhjtbafez.supabase.co', KEY = 'sb_publishable_N9wOHhWOFl1qoxDTmWd-aA_6H62OY7W'; // a public key: it can't read rooms or cards
   const API = LOCAL ? '/api' : `https://${HOST}/functions/v1/room`;
   const { RESULTS, HOWS, ICONS, front, back, full, short } = ParlayCards;
@@ -24,6 +25,7 @@
   /* Every tab is its own player: the seat is kept in the tab, and also in the browser for when the page was closed. Before a tab sits down in a saved seat
      it asks the other tabs, so one seat (and one referee) is never open twice (Kevin got two referees that way, 2026-12-29). */
   const tab = { get(c) { try { return JSON.parse(sessionStorage.getItem('parlay-seat:' + c)); } catch { return null; } }, set(c, v) { try { sessionStorage.setItem('parlay-seat:' + c, JSON.stringify(v)); } catch { /* the browser's copy is enough */ } }, drop(c) { try { sessionStorage.removeItem('parlay-seat:' + c); } catch { /* same */ } } };
+  if (TEST) for (const s of [memory, tab]) Object.assign(s, { get: () => null, set() {}, drop() {} });
   const seatIn = c => tab.get(c) ?? memory.get(c);
   const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('parlay-seats') : null;
   let answered = null;
@@ -62,7 +64,9 @@
   }
 
   // ---------- talking to the server ----------
+  let alone = null;
   async function send(body) {
+    if (alone) return alone.send(body);
     const res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(LOCAL ? {} : { apikey: KEY }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(out.error ?? 'Something went wrong. Try again.'), { ours: true, gone: out.gone });
@@ -115,6 +119,7 @@
     finally { looking = false; }
   }
   function lost(words) {
+    if (TEST) return location.reload();
     if (memory.get(code)?.key === key) { memory.drop(code); memory.drop('last'); }
     tab.drop(code);
     asked = step = ''; code = key = v = null; version = 0; pop = ended = null; stop = false; box.close(); socket?.close();
@@ -123,14 +128,14 @@
   function enter(out) {
     key = out.key; code = out.view.code; version = 0; v = null; drivesSeen = ended = null; sel = {}; stop = false;
     memory.set(code, { key }); tab.set(code, { key }); memory.set('last', code);
-    history.replaceState(null, '', `${location.pathname}?room=${code}`);
+    if (!TEST) history.replaceState(null, '', `${location.pathname}?room=${code}`);
     step = ''; pop = null; toast.classList.remove('on'); take(out); listen();
   }
 
   // The server taps every phone on the shoulder when something changes. If that line drops, the phone just checks more often.
   let socket = null, heard = false, beat;
   function listen() {
-    if (LOCAL || !code) return;
+    if (LOCAL || TEST || !code) return;
     socket?.close();
     const s = socket = new WebSocket(`wss://${HOST}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`), mine = code;
     const out = (topic, event, payload) => s.readyState === 1 && s.send(JSON.stringify({ topic, event, payload, ref: String(Date.now()), join_ref: '1' }));
@@ -144,7 +149,7 @@
     s.onclose = () => { if (s !== socket) return; heard = false; clearInterval(beat); if (code === mine) setTimeout(() => { if (s === socket && code === mine) listen(); }, 4000); };
   }
   let last = 0;
-  setInterval(() => { if (code && Date.now() - last > (document.hidden ? 45000 : heard ? 15000 : LOCAL ? 300 : 2500)) { last = Date.now(); look(); } }, 250);
+  setInterval(() => { if (code && Date.now() - last > (document.hidden ? 45000 : heard ? 15000 : LOCAL || TEST ? 300 : 2500)) { last = Date.now(); look(); } }, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { look(); if (code && socket && socket.readyState > 1) listen(); } });
   addEventListener('online', look);
 
@@ -234,7 +239,7 @@
     const box = $('#name'); if (!box || !inRoom(box.value)) return;
     if (box.value === idea) box.value = idea = suggest();
   }
-  const link = () => `${HOME}?room=${v.code}`;
+  const link = () => TEST ? `${HOME}?test` : `${HOME}?room=${v.code}`;
   function invite() {
     const q = qrcode(0, 'M'); q.addData(link()); q.make();
     const n = q.getModuleCount(); let d = '';
@@ -499,7 +504,7 @@
     back() { if (history.state?.step && !history.state.link) return history.back(); step = ''; history.replaceState(null, '', location.pathname); draw(); },
     rejoin() { resume(memory.get('last')); },
     elsewhere() { asked = ''; history.replaceState(history.state, '', location.pathname); draw(); $('#code').focus(); },
-    fresh() { memory.drop('last'); location.href = location.pathname; },
+    fresh() { memory.drop('last'); location.href = location.pathname + (TEST ? '?test' : ''); },
     async share() { try { await navigator.share({ title: 'Parlay Cards', text: `Join my Parlay Cards room: ${v.code}`, url: link() }); } catch (e) { if (e.name !== 'AbortError') say(link()); } },
     async copy() { try { await navigator.clipboard.writeText(link()); say('Link copied.'); } catch { say(link()); } },
     invite() { open({ kind: 'invite' }); },
@@ -568,5 +573,6 @@
     history.replaceState(null, '', `${location.pathname}?room=${c}`);
     draw(); sit(c, saved.key); return true;
   }
-  if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step) whoIsIn(asked); }
+  if (TEST) import(`./solo.js?${stamp}`).then(m => m.solo(look)).then(s => { alone = s; enter(s.seat); });
+  else if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step) whoIsIn(asked); }
 })();

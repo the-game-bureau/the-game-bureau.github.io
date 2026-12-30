@@ -15,6 +15,7 @@ Run `node parlay-cards/app/stamp.mjs` after any change here, or to `cards.js`, `
 The live function is a few lines that import `server/index.ts` from GitHub at one exact commit. Push the change, then deploy the function `room` again (JWT check off, since phones aren't signed in; `api.js` checks each player's own key) with the new commit in the address.
 
 ## Trying it
+- Alone, with no referee: https://app.parlaycards.net/?test (`solo.js`). The real player's screen and rules, made-up players, and a black bar that starts and ends the drives. Nothing is saved, and nothing links to it.
 - Tests: `node --test parlay-cards/app/test/game.test.mjs`
 - On this computer, with no Supabase: `node parlay-cards/app/test/local.mjs`, then http://localhost:8787/parlay-cards/app/
 
