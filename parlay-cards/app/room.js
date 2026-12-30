@@ -170,10 +170,11 @@
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>`;
   }
   const people = () => `<ul class="people">${here().map(p => `<li class="${away.includes(p.id) && p.id !== v.me.id ? 'away' : ''}">${esc(p.name)}</li>`).join('')}</ul>`;
-  /* Every button is in one bar at the bottom, always in the same place (Kevin, 2026-12-29). The big button is the next thing to do.
-     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee plays too, so that bar has
-     two sections: the referee's buttons, then the ones every player has (Kevin, 2026-12-29). */
-  const bottom = (boss, mine) => `<div class="dock">${v.me.host && boss ? `<section class="admin" aria-label="Referee"><h2 class="tag">REFEREE</h2>${boss}</section><section class="mine" aria-label="Player"><h2 class="tag">PLAYER</h2>${mine}</section>` : mine}</div>`;
+  /* The player buttons are in a panel locked at the bottom, always in the same places. The big button is the next thing to do.
+     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee plays too, and has the
+     referee's controls in a panel of their own right under the header (Kevin, 2026-12-29). draw() puts it there. */
+  let top = '';
+  const bottom = (boss, mine) => { top = v.me.host ? boss : ''; return `<div class="dock">${mine}</div>`; };
   function dock(main, { out = false, dare = false } = {}) {
     const boss = v.phase === 'pick' ? quarters('quarter', v.quarter) + starting('low') : started('low') + go('openEnd', 'HOW DID IT END?', 'low');
     return bottom(boss, `${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`);
@@ -220,12 +221,12 @@
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    return `<div class="play fit ${me.host ? 'boss' : ''}"><div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${double()}</div>
+    return `<div class="play fit ${me.host ? 'boss' : ''} ${picking ? 'picking' : ''}"><div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${double()}</div>
       <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(got) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
-      <h2 class="sr">Your hand</h2><div class="hand">${hand.map(c => {
+      <h2 class="sr">Your hand</h2><div class="space"><div class="hand">${hand.map(c => {
         const at = [sel.result, sel.detail, sel.number].indexOf(c.id), ok = c.part < 2 || (c.part === 2 ? r : d);
         return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : (tossing && c.part > 1) || (picking && ok) ? '' : 'dim'}" ${picking || (tossing && c.part > 1) ? '' : 'disabled'}>${front(c)}</button>`;
-      }).join('')}</div>${dock(rescue() + main, can)}</div>`;
+      }).join('')}</div></div>${dock(rescue() + main, can)}</div>`;
   }
 
   function liveScreen() {
@@ -284,6 +285,14 @@
   };
   const pickButton = (act, id, name, art, g, off, on) => `<button class="pickb c-${g} ${off ? 'off' : ''}" data-do="${act}" data-id="${id}" aria-label="${name}" aria-pressed="${!!on}"><span class="pic">${art}</span><span class="t h">${T(name)}</span></button>`;
 
+  // Makes your cards as big as the space for them: three across, two rows.
+  function fit() {
+    const hand = $('.fit .hand'); if (!hand) return;
+    hand.style.removeProperty('--i');
+    const { clientWidth: w, clientHeight: h } = hand.parentElement;
+    hand.style.setProperty('--i', `${Math.min(76, (w - 20) / 7.5, (h - 26) / 7)}px`);
+  }
+  addEventListener('resize', fit);
   function draw() {
     const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step]);
     if (now === shown) return;
@@ -291,8 +300,10 @@
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
     bar.hidden = !code;
     document.body.className = v?.me.host && v.phase !== 'over' ? 'ref' : '';
-    if (code) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span>${v ? `<span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span>` : ''}</div>${v && v.phase !== 'lobby' ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}</div>`;
+    top = '';
     app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
+    if (code) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span>${v ? `<span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span>` : ''}</div>${v && v.phase !== 'lobby' ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}</div>${top && `<section class="admin" aria-label="Referee"><div><h2 class="tag">REFEREE</h2>${top}</div></section>`}`;
+    fit();
     // A new step starts at the top of the screen.
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step;
     if (spot !== place) { place = spot; scrollTo(0, 0); }

@@ -68,18 +68,21 @@ input.code{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-w
 .dare{display:flex;justify-content:center;gap:.16em;padding:6px;border:2px solid var(--ink);border-radius:9px;background:var(--orange);font-size:20px}
 
 /* your hand and your parlay */
-.play{display:flex;flex-direction:column;gap:14px;min-height:calc(100dvh - 72px - env(safe-area-inset-top))}
-#app:has(.dock){padding-bottom:0}
+.play{display:flex;flex-direction:column;gap:14px;flex:1}
+body:has(.dock){display:flex;flex-direction:column}
+#app:has(.dock){flex:1;display:flex;flex-direction:column;width:100%;padding-bottom:0}
 .ask{display:grid;gap:3px}
 .table{--i:min(46px,(100vw - 32px)/5.84);display:flex;justify-content:center;align-items:center;min-height:calc(3.5*var(--i) + 24px);padding:6px 0}
 .table p{padding:0 26px;text-align:center}
 .table .parlay{--i:inherit}
 .table .parlay.n1{width:calc(2.5*var(--i))}
 .hand{--i:min(76px,(100vw - 52px)/7.5);display:grid;grid-template-columns:repeat(3,calc(2.5*var(--i)));justify-content:center;gap:12px 10px}
-/* Your cards shrink on short screens, so the whole hand fits above the buttons. */
-.fit{--fit:max(34px,(100dvh - 372px)/9.7)}.fit.boss{--fit:max(32px,(100dvh - 520px)/9.7)}
-.fit .hand{--i:min(76px,(100vw - 52px)/7.5,var(--fit))}
-.fit .table{--i:min(46px,(100vw - 32px)/5.84,.78*var(--fit))}
+/* Your cards are as big as the space between your parlay and the buttons allows, so the whole hand shows without scrolling. fit() in room.js sets the size. */
+.space{flex:1 0 216px}
+.fit{gap:10px}
+.fit .hand{--i:30px;gap:10px;padding-top:6px}
+.fit .table{--i:min(46px,(100vw - 32px)/5.84,5.2dvh);min-height:calc(3.5*var(--i) + 4px);padding:0}
+.fit.boss .table{--i:min(46px,(100vw - 32px)/5.84,4dvh)}
 .table.big{--i:min(76px,(100vw - 32px)/5.84)}
 .hand button{position:relative;padding:0;border:0;background:none;border-radius:calc(.13*var(--i));transition:transform .15s,opacity .15s}
 .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray),0 calc(.03*var(--i)) calc(.09*var(--i)) rgba(0,0,0,.2)}
@@ -89,16 +92,23 @@ input.code{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-w
 /* a wildcard (joker in the code, its old name) shows only the result it was called */
 .call-td .pick:not(.c-td),.call-fg .pick:not(.c-fg),.call-to .pick:not(.c-to){opacity:.15}
 .dock{position:sticky;bottom:0;z-index:3;background:#fff;margin:auto -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);display:grid;gap:8px}
-.dock:has(.admin){padding:0;gap:0;border-top:0}
-.dock section{display:grid;gap:8px;padding:6px 16px 10px}
-.dock .admin{background:var(--ink);color:#fff}
-.dock .mine{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-.mine .go{min-height:46px;font-size:20px}
+/* the referee's panel, under the header */
+.admin{background:var(--ink);color:#fff;border-top:2px solid var(--ink)}
+.admin>div{display:grid;gap:8px;max-width:680px;margin:0 auto;padding:6px 16px 10px}
+@media(max-height:840px){
+  main:has(.dock){padding-top:10px}
+  .dock .go,.admin .go{min-height:44px;font-size:20px}.dock .trio .go{font-size:17px}
+}
+@media(max-height:760px){
+  .admin .tag{display:none}.admin>div{padding-top:8px}
+  /* The cards in your hand show 1, 2 and 3 as you pick, so a referee on a small phone can do without the picture of the parlay. */
+  .fit .table{--i:min(46px,(100vw - 32px)/5.84,3.6dvh)}
+  .boss.picking .table{display:none}
+}
 .tag{margin:0;font-size:13px;line-height:16px;font-weight:700;letter-spacing:.08em;text-align:center}
 .admin .quarters [aria-pressed=false]{color:var(--ink)}
 .admin .quarters [aria-pressed=true]{background:var(--yellow,#FFCD00);color:var(--ink);border-color:#fff}
 .trio .go{font-size:17px;padding:8px 4px;flex-wrap:nowrap}
-.admin{display:grid;gap:8px}
 
 /* everybody's cards */
 .shown{display:grid;gap:12px}
