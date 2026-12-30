@@ -6,7 +6,7 @@ import { act, below, DECK, face, HOWS, join, newRoom, Nope, score, totals, view 
 import { handle } from '../server/api.js';
 import { memory } from './local.mjs';
 
-const start = (n, drives = 20) => { const r = newRoom('BCDF', drives); r.refPlays = true; for (let i = 0; i < n; i++) join(r, 'p' + i, 'P' + i); act(r, 'p0', 'deal', {}); return r; };
+const start = (n, drives = 20) => { const r = newRoom('BCDF', drives, 1); r.refPlays = true; for (let i = 0; i < n; i++) join(r, 'p' + i, 'P' + i); act(r, 'p0', 'deal', {}); return r; };
 const all = r => [...r.deck, ...r.discard, ...r.players.flatMap(p => p.hand)].sort((a, b) => a - b);
 const whole = r => assert.deepEqual(all(r), Array.from({ length: 54 * r.decks }, (_, i) => i));
 const id = (part, v, skip = 0) => DECK.map((c, i) => [c, i]).filter(([c]) => c.part === part && c.v === v)[skip][1];
@@ -133,14 +133,15 @@ test('the referee runs the game', () => {
   act(r, 'p0', 'finish', {}); nope(() => act(r, 'p2', 'more', {}), /referee/); act(r, 'p0', 'more', {}); assert.equal(r.phase, 'pick');
 });
 test('a referee who only runs the game', () => {
-  const r = newRoom('BCDF', 20); join(r, 'ref', 'Ref'); nope(() => act(r, 'ref', 'deal', {}), /no players/);
+  const r = newRoom('BCDF', 20); join(r, 'ref', 'Ref'); assert.equal(r.decks, 2, 'two decks from the start'); nope(() => act(r, 'ref', 'kickoff', { drive: 1 }), /no players/);
   for (let i = 0; i < 18; i++) join(r, 'p' + i, 'P' + i);
   assert.equal(r.decks, 3, 'the referee is not counted'); nope(() => join(r, 'x', 'X'), /full/);
-  act(r, 'ref', 'deal', {}); whole(r);
+  whole(r); // six cards each as they joined, with no deal
   const who = id => r.players.find(p => p.id === id);
   assert.equal(who('ref').hand.length, 0); assert.equal(who('p17').hand.length, 6);
   assert.deepEqual([view(r, 'ref').me.plays, view(r, 'ref').me.need, view(r, 'p0').players[0].plays], [false, null, false]);
   for (const a of ['lay', 'draw', 'takeBack', 'toss']) nope(() => act(r, 'ref', a, { drive: 1 }), /doesn't play/);
+  act(r, 'ref', 'drives', { drives: 3 }); nope(() => act(r, 'ref', 'drives', { drives: 0 }));
   rigOne(r, 'p0'); act(r, 'p0', 'lay', { drive: 1, result: who('p0').hand[0] });
   act(r, 'ref', 'kickoff', { drive: 1 }); assert.equal(who('ref').play, null);
   // Handing over in the middle of a drive: the new referee's cards still count for it, then they stop playing.
@@ -149,6 +150,7 @@ test('a referee who only runs the game', () => {
   nope(() => act(r, 'ref', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }), /Only the referee/);
   act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }); whole(r);
   assert.equal(totals(r).p0.points, 1); assert.equal(r.history[0].plays.ref, undefined); assert.equal(who('p0').hand.length, 0);
+  nope(() => act(r, 'p0', 'drives', { drives: 1 }), /already on drive 2/);
   // The referee leaves: whoever has been there longest takes the job and gives their cards back.
   act(r, 'p0', 'leave'); whole(r); assert.equal(view(r, 'ref').me.host, true); assert.equal(who('ref').hand.length, 0);
   act(r, 'p1', 'takeOver', { away: ['ref'] }); whole(r); assert.deepEqual([who('p1').hand.length, who('ref').hand.length], [0, 6]);
@@ -198,8 +200,6 @@ test('the server: keys, open hands, a secret deck and everybody tapping at once'
   assert.deepEqual((await ask({ do: 'names', code })).body.names.sort(), ['Ann', 'Bob', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal']); // the page asks, so it never suggests a taken name
   assert.equal((await ask({ do: 'look', code, key: 'x' })).status, 403);
   assert.equal((await ask({ do: 'look', code: 'ZZZZ', key: a.key })).status, 404);
-  assert.equal((await ask({ do: 'deal', code, key: js[0].body.key })).status, 400);
-  assert.equal((await ask({ do: 'deal', code, key: a.key })).status, 200);
   const keys = [a.key, ...js.map(j => j.body.key)];
   const views = await Promise.all(keys.map(key => ask({ do: 'look', code, key })));
   const seen = views.flatMap(v => v.body.view.me.hand.map(c => c.id));

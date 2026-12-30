@@ -14,7 +14,7 @@
   const go = (act, words, cls = '', extra = '') => `<button class="go ${cls}" data-do="${act}" aria-label="${words}" ${extra}>${T(words)}</button>`;
   // The referee's button, and the sign everybody sees once it's tapped (Kevin, 2026-12-29).
   const lock = open => `<svg class="lock" viewBox="0 0 ${open ? 33 : 24} 28" aria-hidden="true"><path d="${open ? 'M18 13V8a6 6 0 0 1 12 0v3' : 'M6 13V8a6 6 0 0 1 12 0v5'}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="2" y="12" width="20" height="14" rx="3" fill="currentColor"/><path d="M12 17v4" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
-  const starting = cls => `<button class="go green wide ${cls}" data-do="kickoff" aria-label="Drive starting. Lock everybody's cards">${lock(true)}${T('DRIVE STARTING')}</button>`;
+  const starting = (cls, off = '') => `<button class="go green wide ${cls}" data-do="kickoff" ${off} aria-label="Drive starting. Lock everybody's cards">${lock(true)}${T('DRIVE STARTING')}</button>`;
   const NAMES = { td: 'Touchdown', fg: 'Field Goal', to: 'Turn Over' }, COLOR = { td: '', fg: 'y', to: 'o' };
   const nice = w => w[0] + w.slice(1).toLowerCase();
   const COUNTS = { td: 'jersey', fg: 'yards', to: 'clock' };
@@ -183,7 +183,7 @@
     const steps = {
       // Before starting a room: what the job is (Kevin, 2026-12-29).
       start: () => `${under("YOU'RE THE REFEREE")}<p>You run the game, and you don't play:</p>
-        <ul class="jobs"><li>Deal the cards when everybody's in.</li><li>Tap <b>DRIVE STARTING</b> to lock the cards.</li><li>Enter how each drive ended.</li><li>Tap each new quarter as it starts.</li></ul>
+        <ul class="jobs"><li>Tap <b>INVITE</b> to get everybody in. They get their cards as they join.</li><li>Tap <b>DRIVE STARTING</b> to lock the cards.</li><li>Enter how each drive ended.</li><li>Tap each new quarter as it starts.</li></ul>
         <p>Want to play? Go back and let somebody else start the room. You can also hand over the job later.</p>${nameBox()}${both('createNow', 'CONTINUE', 'green')}`,
       // Somebody who opened a room's link only has to type a name.
       join: () => `${under(asked ? `JOIN ROOM ${asked}` : 'JOIN A ROOM')}${asked ? '' : '<label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>'}${nameBox()}${both('joinNow', 'JOIN', 'orange')}${asked ? '<button class="link" data-do="elsewhere">Join a different room</button>' : '<p class="small center">Ask the referee for the code.</p>'}`,
@@ -261,7 +261,7 @@
     const n = players().length, host = v.me.host, left = players().filter(p => !p.ready).length, news = v.log.at(-1) ?? '';
     const main = boss() ? {
       lobby: () => n ? "YOU'RE THE REFEREE. Deal the cards when everybody's in." : "YOU'RE THE REFEREE. Tap INVITE to get players in. Then deal the cards.",
-      pick: () => `${left ? `${left} STILL PICKING.` : 'EVERYBODY IS READY!'} Tap DRIVE STARTING as the drive starts.`,
+      pick: () => !n ? "YOU'RE THE REFEREE. Tap INVITE to get players in. They get their cards as they join." : `${left ? `${left} STILL PICKING.` : 'EVERYBODY IS READY!'} Tap DRIVE STARTING as the drive starts.`,
       live: () => 'WATCH THE DRIVE! When it\'s over, tap HOW DID IT END?',
       over: () => `GAME OVER! ${winners()}`,
     }[v.phase]() : {
@@ -271,6 +271,7 @@
       over: () => `GAME OVER! ${winners()}`,
     }[v.phase]();
     return [note || main, note && main, bossGone() && 'The referee is away. Anybody can take over.', v.phase === 'lobby' && `${n} ${n === 1 ? 'player' : 'players'} in the room.`,
+      v.phase === 'pick' && !v.history.length && !boss() && !v.me.play && 'The referee starts the drive.',
       ['pick', 'live'].includes(v.phase) && doubling(v.quarter) && `${late(v.quarter)}: points count double!`, news !== oldNews && news.replace(' Points count double!', '')].filter(Boolean);
   }
   function pickScreen() {
@@ -303,14 +304,15 @@
     return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`;
   }
   // The referee's main screen while they only run the game: every control in view, and the next thing to do locked at the bottom.
+  const drives = t => `<div class="stepper"><${t}>How many drives?</${t}><div><button data-do="fewer" aria-label="Fewer drives" ${v.phase !== 'lobby' && v.drives <= v.drive ? 'disabled' : ''}>-</button><span>${v.drives}</span><button data-do="extra" aria-label="More drives">+</button></div></div>`;
   function control() {
     const n = players().length, on = ['pick', 'live'].includes(v.phase), left = players().filter(p => !p.ready).length;
-    const main = { lobby: () => go('deal', 'DEAL THE CARDS', 'green', n ? '' : 'disabled'), pick: () => starting(''), live: () => go('openEnd', 'HOW DID IT END?'), over: () => go('more', 'PLAY ONE MORE DRIVE', 'green') }[v.phase]();
+    const main = { lobby: () => go('deal', 'DEAL THE CARDS', 'green', n ? '' : 'disabled'), pick: () => starting('', n ? '' : 'disabled'), live: () => go('openEnd', 'HOW DID IT END?'), over: () => go('more', 'PLAY ONE MORE DRIVE', 'green') }[v.phase]();
     const chip = p => { const [st, cls] = on ? status(p) : away.includes(p.id) ? ['Away', 'away'] : [v.phase === 'over' ? `${p.points}` : '', '']; return `<li class="${cls}"><b>${esc(p.name)}</b>${st ? ` ${st}` : ''}</li>`; };
     return `<div class="play"><div class="panel"><h1 class="head y h" aria-label="Referee controls">${T('REFEREE CONTROLS')}</h1><div class="body">
-      ${v.phase === 'lobby' ? `<div class="stepper"><b>How many drives?</b><div><button data-do="fewer" aria-label="Fewer drives">-</button><span>${v.drives}</span><button data-do="extra" aria-label="More drives">+</button></div></div>` : v.phase === 'over' ? `<p style="font-size:24px;font-weight:700" class="center">${esc(winners())}</p>` : `<b>Which quarter is it?</b>${quarters('quarter', v.quarter, v.phase === 'live' ? 'disabled' : '')}`}
+      ${v.phase === 'lobby' ? drives('b') : v.phase === 'over' ? `<p style="font-size:24px;font-weight:700" class="center">${esc(winners())}</p>` : `<b>Which quarter is it?</b>${quarters('quarter', v.quarter, v.phase === 'live' ? 'disabled' : '')}${drives('b')}`}
       <div class="ways">${go('sheet', 'SCORE CARD', 'plain low')}${go('fixes', 'FIX A DRIVE', 'plain low', v.history.length ? '' : 'disabled')}${go('crew', 'EDIT PLAYERS', 'plain low', here().length > 1 ? '' : 'disabled')}${v.phase === 'over' ? go('fresh', 'NEW ROOM', 'plain low') : go('finish', 'END THE GAME', 'plain low', on ? '' : 'disabled')}</div></div></div>
-      <div class="panel"><h2 class="head h" aria-label="Players">${T('PLAYERS')}</h2><div class="body">${v.phase === 'pick' ? `<p>${left ? `${left} of ${n} still picking.` : 'Everybody is ready.'}</p>` : ''}${n ? `<ul class="people">${players().map(chip).join('')}</ul>` : '<p>Nobody yet. Tap INVITE to get players in.</p>'}</div></div>
+      <div class="panel"><h2 class="head h" aria-label="Players">${T('PLAYERS')}</h2><div class="body">${v.phase === 'pick' && n ? `<p>${left ? `${left} of ${n} still picking.` : 'Everybody is ready.'}</p>` : ''}${n ? `<ul class="people">${players().map(chip).join('')}</ul>` : '<p>Nobody yet. Tap INVITE to get players in.</p>'}</div></div>
       <div class="dock">${main}</div></div>`;
   }
   function overScreen() {
