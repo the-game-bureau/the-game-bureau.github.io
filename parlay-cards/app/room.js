@@ -2,7 +2,7 @@
    deals the cards and checks every move (see server/game.js), so nothing here can peek or cheat. */
 (() => {
   const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const TEST = new URLSearchParams(location.search).has('test'), stamp = document.currentScript.src.split('?')[1] ?? ''; // ?test: play alone, with no referee (solo.js)
+  const TEST = new URLSearchParams(location.search).has('test'); // ?test: play alone, with no referee (solo.js)
   const HOST = 'lerjdnpxmnujhjtbafez.supabase.co', KEY = 'sb_publishable_N9wOHhWOFl1qoxDTmWd-aA_6H62OY7W'; // a public key: it can't read rooms or cards
   const API = LOCAL ? '/api' : `https://${HOST}/functions/v1/room`;
   const { RESULTS, HOWS, ICONS, front, back, full, short } = ParlayCards;
@@ -573,6 +573,6 @@
     history.replaceState(null, '', `${location.pathname}?room=${c}`);
     draw(); sit(c, saved.key); return true;
   }
-  if (TEST) import(`./solo.js?${stamp}`).then(m => m.solo(look)).then(s => { alone = s; enter(s.seat); });
+  if (TEST) import('./solo.js').then(m => m.solo(look)).then(s => { alone = s; enter(s.seat); });
   else if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step) whoIsIn(asked); }
 })();
