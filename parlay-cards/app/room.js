@@ -47,6 +47,7 @@
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
   let lastNews; // the last line of the room's news this phone has seen
   let drew = null; // the card they just drew, until they've discarded
+  let seeing = 0; // the question they went back to with an arrow, or 0 for the next one that needs an answer
   let stop = false, ended = null; // they said SKIP, so no more questions, and the drive whose result fills the player's screen
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
@@ -157,7 +158,7 @@
   function news() {
     const ids = v.me.hand.map(c => c.id);
     for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) { sel = {}; stop = false; }
-    if (v.phase !== 'pick' || v.me.play) { sel = {}; stop = false; drew = null; }
+    if (v.phase !== 'pick' || v.me.play) { sel = {}; seeing = 0; stop = false; drew = null; }
     // The card they were after is picked for them, and after the discard they're on the next question (Kevin, 2026-12-29). A wildcard asks for its call first.
     const got = v.me.hand.find(c => c.id === v.me.drawn), kind = c => c.part || 1;
     if (got) {
@@ -267,7 +268,8 @@
      It's only about you. Everybody else is on the score card (Kevin, 2026-12-29). */
   const KIND = [, 'Result', 'Detail', 'Number'], kindOf = c => c.part || 1, ofKind = k => v.me.hand.filter(c => kindOf(c) === k), mine = () => [sel.result, sel.detail, sel.number];
   // Which question is next. 4 is the finished parlay: all three answered, SKIP, or no such cards left to draw.
-  const at = () => { const more = k => ofKind(k).length || v.me.missing.includes(k); return !chosen().g ? 1 : stop ? 4 : sel.detail == null ? (more(2) ? 2 : 4) : sel.number == null && more(3) ? 3 : 4; };
+  const due = () => { const more = k => ofKind(k).length || v.me.missing.includes(k); return !chosen().g ? 1 : stop ? 4 : sel.detail == null ? (more(2) ? 2 : 4) : sel.number == null && more(3) ? 3 : 4; };
+  const at = () => seeing && seeing < due() ? seeing : due();
   const times = q => doubling(q) ? 2 : 1, pts = n => `${n} ${n === 1 ? 'point' : 'points'}`;
   const waiting = () => v.me.wait && !away.includes(v.me.wait);
   const say2 = (words, cls = '') => `<span class="say h ${cls}" role="img" aria-label="${words}">${T(words)}</span>`;
@@ -299,7 +301,7 @@
     if (v.me.play) return watching(false);
     const toss = v.me.need === 'toss', c = card(sel.result), p = chosen(), s = at();
     const done = [p.g && NAMES[p.g], p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())];
-    const steps = `<ol class="steps">${[1, 2, 3].map(k => `<li class="${done[k - 1] ? 'done' : k === s && !toss ? 'now' : ''}">${done[k - 1] ? `<button data-do="undo" data-id="${k}" aria-label="${k}. ${done[k - 1]}. Change it">✓ ${done[k - 1]}</button>` : `<span>${k}</span>`}</li>`).join('')}</ol>`;
+    const steps = `<ol class="steps">${[1, 2, 3].map(k => `<li class="${k === s && !toss ? 'now' : done[k - 1] ? 'done' : ''}">${done[k - 1] ? `<button data-do="undo" data-id="${k}" aria-label="${k}. ${done[k - 1]}. Change it">✓ ${done[k - 1]}</button>` : `<span>${k}</span>`}</li>`).join('')}</ol>`;
     if (toss) return `${steps}${ask('DISCARD ONE', drewWords())}${grid(answers(canToss()), 'toss')}${foot('')}`;
     if (v.me.need === 'none') return `${steps}${ask('NO RESULT CARD', 'There are none left to draw. Tap TIME OUT at the top.')}<div class="stage"></div>${foot(later())}`;
     // The call is the answer to the first question, so it's asked right here.
@@ -309,13 +311,16 @@
       return `${ask('YOUR PARLAY')}<p class="plain">You get <b>${pts(n)}</b> if ${w}.</p><div class="stage" style="--h:${tall(p)}">${parlay(p, mine(), 'fill')}</div>
         ${foot(`${go('lay', 'LOCK IN YOUR PARLAY', 'green')}${p.number && v.me.canDare ? go('dare', 'GO FOR IT!', 'orange') : ''}${go('undo', 'CHANGE IT')}`)}`;
     }
-    if (!ofKind(s).length) return `${steps}${ask(`NO ${KIND[s].toUpperCase()} CARD`, waiting() ? "Somebody else is drawing. You're next." : 'Draw one, discard one, until you get it.')}<div class="stage grid" style="--cols:1;--rows:1;--h:412px">${waiting() ? `<div class="bare" style="view-transition-name:deck">${back()}</div>` : `<button class="bare deck" data-do="draw" aria-label="Draw a card">${back()}<span class="go">${T('DRAW')}</span></button>`}</div>${foot(later())}`;
+    if (!ofKind(s).length) return `${steps}${ask(`NO ${KIND[s].toUpperCase()} CARD`, waiting() ? "Somebody else is drawing. You're next." : 'Draw one, discard one, until you get it.')}<div class="stage grid lane" style="--cols:1;--rows:1;--h:412px">${arrows(s)}${waiting() ? `<div class="bare" style="view-transition-name:deck">${back()}</div>` : `<button class="bare deck" data-do="draw" aria-label="Draw a card">${back()}<span class="go">${T('DRAW')}</span></button>`}</div>${foot(later())}`;
     return `${steps}${ask(question())}${grid(answers(ofKind(s)), 'tap')}${foot(later())}`;
   }
   const drewWords = () => { const c = card(v.me.drawn); return !c ? '' : `You drew ${c.part === 0 ? 'a wildcard' : c.part === 1 ? `a ${NAMES[c.v]} card` : c.part === 2 ? 'a Detail card' : `an ${nice(c.v.toUpperCase())} card`}. Keep six.`; };
+  /* Chevrons painted on the field beside the cards (Kevin, 2026-12-30). Left goes back a question. Right goes on, only once this one has an answer. */
+  const chevron = (k, side, words) => `<button class="chev ${side}" data-do="go" data-id="${k}" aria-label="${words}"><svg viewBox="0 0 30 84" aria-hidden="true"><path d="M2 2H14L28 42 14 82H2L16 42z"/></svg></button>`;
+  const arrows = s => `${s > 1 ? chevron(s - 1, 'left', `Back to question ${s - 1}`) : ''}${mine()[s - 1] != null ? chevron(s + 1, 'right', s < 3 ? `On to question ${s + 1}` : 'On to your parlay') : ''}`;
   function grid(list, act) {
-    const n = list.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols);
-    return `<div class="stage grid" style="--cols:${cols};--rows:${rows};--h:calc(${rows}*min(${(3.5 / 2.5 / cols).toFixed(3)}*var(--w),392px) + 20px)">${list.map((c, i) => `<button class="bare tile" data-do="${act}" data-id="${c.id}" style="--k:${i};view-transition-name:c${c.id}" aria-label="${act === 'toss' ? `Discard ${cardWords(c)}` : cardName(c)}">${cardHtml(c)}</button>`).join('')}</div>`;
+    const n = list.length, on = act === 'tap' ? mine() : [], cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols);
+    return `<div class="stage grid ${act === 'tap' ? 'lane' : ''}" style="--cols:${cols};--rows:${rows};--h:calc(${rows}*min(${(3.5 / 2.5 / cols).toFixed(3)}*(var(--w) - var(--side,0px)),392px) + 20px)">${act === 'tap' ? arrows(at()) : ''}${list.map((c, i) => `<button class="bare tile ${on.includes(c.id) ? 'on' : ''}" ${on.includes(c.id) ? 'aria-pressed="true"' : ''} data-do="${act}" data-id="${c.id}" style="--k:${i};view-transition-name:c${c.id}" aria-label="${act === 'toss' ? `Discard ${cardWords(c)}` : cardName(c)}">${cardHtml(c)}</button>`).join('')}</div>`;
   }
   // Cards down, then the drive itself.
   const BALL = '<svg viewBox="0 0 64 38" aria-hidden="true"><path d="M2 19C12 2 52 2 62 19 52 36 12 36 2 19z" fill="#FF6700" stroke="#16181A" stroke-width="3"/><path d="M20 19h24M25 14v10M32 13v12M39 14v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -450,7 +455,7 @@
     if (fresh && document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const t = document.startViewTransition(put); for (const x of [t.ready, t.finished]) x.catch(() => {}); } else put();
   }
   function draw() {
-    const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step, stop, ended, note]);
+    const now = JSON.stringify([v, away, sel, seeing, pop, offline, code, asked, step, stop, ended, note]);
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
@@ -497,7 +502,7 @@
   let picking = false;
   async function picked(el) {
     if (picking) return false;
-    picking = true; el.classList.add('on'); el.setAttribute('aria-pressed', 'true');
+    picking = true; document.querySelectorAll('.tile.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); el.setAttribute('aria-pressed', 'true');
     await new Promise(r => setTimeout(r, 380));
     picking = false; return true;
   }
@@ -522,16 +527,21 @@
     async tap(el) {
       if (!await picked(el)) return;
       const c = card(Number(el.dataset.id)); if (!c || v.phase !== 'pick' || v.me.play) return;
-      if (c.part < 2) sel = { result: c.id, call: null }; else sel = { ...sel, [c.part === 2 ? 'detail' : 'number']: c.id };
+      // Going back and changing an answer keeps the later ones, unless the result is a new one: then RUN would turn into GOOD without them saying so.
+      if (c.part < 2) sel = c.part && c.v === chosen().g ? { ...sel, result: c.id, call: null } : { result: c.id, call: null };
+      else sel = { ...sel, [c.part === 2 ? 'detail' : 'number']: c.id };
+      stop = false; seeing = kindOf(c) + 1;
       draw();
     },
-    async call(el) { if (!await picked(el)) return; sel = { ...sel, call: el.dataset.id }; draw(); },
-    skip() { stop = true; draw(); }, next() { ended = null; draw(); },
-    // Back to a question, or to the last one answered. Changing an answer drops the ones after it.
+    async call(el) { if (!await picked(el)) return; sel = { ...sel, call: el.dataset.id }; seeing = 2; draw(); },
+    go(el) { stop = false; seeing = Number(el.dataset.id); draw(); },
+    // SKIP on a question that has an answer takes that card out, and the ones after it.
+    skip() { const s = at(); sel = { ...sel }; delete sel.number; if (s === 2) delete sel.detail; seeing = 0; stop = true; draw(); }, next() { ended = null; draw(); },
+    // Back to a question, or to the last one answered. A wildcard that hasn't been called goes back in the hand.
     undo(el) {
       const k = Number(el.dataset.id) || (stop ? 0 : sel.number != null ? 3 : sel.detail != null ? 2 : 1);
-      if (k === 1) sel = {}; else if (k) { sel = { ...sel }; delete sel.number; if (k === 2) delete sel.detail; }
-      stop = false; draw();
+      if (k === 1 && !chosen().g) sel = {};
+      seeing = k; stop = false; draw();
     },
     lay() { layDown(false); },
     sit() { act('lay'); },

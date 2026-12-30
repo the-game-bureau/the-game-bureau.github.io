@@ -42,3 +42,4 @@ The live function is a few lines that import `server/index.ts` from GitHub at on
 - Every player's screen has the same order (Kevin, 2026-12-30): information, cards, buttons right under them. No points or explaining under the questions, and no buttons under the cards you tap. TIME OUT is in the header while it can be used.
 - Rooms are deleted after 3 days without use. A lost phone or a cleared browser means joining again as a new player.
 - One accent color, bright blue, for what you picked or got right: `--accent` at the top of `room.css`. Green, yellow and orange mean Touchdown, Field Goal and Turn Over, so they're never used for that (Kevin, 2026-12-30). The big buttons keep their colors.
+- Chevrons beside the cards go back and forward between the questions (`arrows` in `room.js`). The right one shows only once the question has an answer. Going back keeps every pick; a different result drops the Detail and Number, because RUN would silently turn into GOOD.
