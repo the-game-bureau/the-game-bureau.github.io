@@ -76,38 +76,41 @@ body:has(.dock){display:flex;flex-direction:column}
 .table p{padding:0 26px;text-align:center}
 .table .parlay{--i:inherit}
 .table .parlay.n1{width:calc(2.5*var(--i))}
-.hand{--i:min(76px,(100vw - 52px)/7.5);display:grid;grid-template-columns:repeat(3,calc(2.5*var(--i)));justify-content:center;gap:12px 10px}
-/* Your cards are as big as the space between your parlay and the buttons allows, so the whole hand shows without scrolling. fit() in room.js sets the size. */
-.space{flex:1 0 216px}
-.fit{gap:10px}
-.fit .hand{--i:30px;gap:10px;padding-top:6px}
-.fit .table{--i:min(46px,(100vw - 32px)/5.84,5.2dvh);min-height:calc(3.5*var(--i) + 4px);padding:0}
-.fit.boss .table{--i:min(46px,(100vw - 32px)/5.84,3.4dvh)}
+/* Your hand is three rows. --s and --b are the sizes of the small and big cards, set by fit() in room.js. */
+.fit{gap:8px}
+.hand{--s:22px;--b:56px;flex:1 0 320px;min-height:0;margin:0 -16px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.hand.rest{flex-basis:210px}
+.lane{--i:var(--s);position:relative;display:flex;align-items:center;min-width:0}
+.lane.big{--i:var(--b)}
+.lane:not(.big){cursor:pointer}
+.lane h3{flex:none;width:88px;margin:0 8px 0 16px;padding:7px 0;display:flex;justify-content:center;border:2px solid var(--ink);border-radius:10px;background:#fff;font-size:17px}
+.lane.big h3{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+.swipe{position:relative;flex:1;min-width:0;display:flex;gap:max(7px,calc(.16*var(--i)));padding:8px 16px 4px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.big .swipe{padding:14px calc(50% - 1.25*var(--i)) 8px;scroll-snap-type:x mandatory}
+.big .swipe button{scroll-snap-align:center}
+.swipe p{margin:0;padding:3px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:15px;white-space:nowrap}
+.big .swipe{justify-content:flex-start}.big .swipe:has(p){padding-inline:0;justify-content:center}
+.fit .table{--i:min(58px,(100vw - 32px)/5.84,7dvh);min-height:calc(3.5*var(--i) + 4px);padding:0}
 .table.big{--i:min(76px,(100vw - 32px)/5.84)}
-.hand button{position:relative;padding:0;border:0;background:none;border-radius:calc(.13*var(--i));transition:transform .15s,opacity .15s}
+.hand button{position:relative;flex:none;padding:0;border:0;background:none;border-radius:calc(.13*var(--i));transition:transform .15s,opacity .15s}
 .card{--i:inherit;border-radius:calc(.13*var(--i));box-shadow:0 0 0 1px var(--gray),0 calc(.03*var(--i)) calc(.09*var(--i)) rgba(0,0,0,.2)}
 .hand .dim{background:#fff}.hand .dim>.card{opacity:.45}
-.hand .on{transform:translateY(-6px);outline:5px solid var(--ink);outline-offset:1px}
+.hand .on{outline:max(3px,calc(.07*var(--i))) solid var(--ink);outline-offset:1px}
 .hand .on::after{content:attr(data-n);position:absolute;top:-10px;right:-8px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:17px;line-height:30px;text-align:center}
+.lane:not(.big) .on::after{width:20px;height:20px;top:-7px;right:-7px;font-size:13px;line-height:20px}
 /* a wildcard (joker in the code, its old name) shows only the result it was called */
 .call-td .pick:not(.c-td),.call-fg .pick:not(.c-fg),.call-to .pick:not(.c-to){opacity:.15}
 .dock{position:sticky;bottom:0;z-index:3;background:#fff;margin:auto -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);display:grid;gap:8px}
-/* the referee's panel, under the header */
-.admin{background:var(--ink);color:#fff;border-top:2px solid var(--ink)}
-.admin>div{display:grid;gap:8px;max-width:680px;margin:0 auto;padding:6px 16px 10px}
 @media(max-height:960px){
   main:has(.dock){padding-top:10px}
-  .dock .go,.admin .go{min-height:44px;font-size:20px}.dock .trio .go{font-size:17px}
+  .dock .go{min-height:44px;font-size:20px}.dock .trio .go{font-size:17px}
 }
-@media(max-height:760px){
-  .admin .tag{display:none}.admin>div{padding-top:8px}
-  /* The cards in your hand show 1, 2 and 3 as you pick, so a referee on a small phone can do without the picture of the parlay. */
-  .fit .table{--i:min(46px,(100vw - 32px)/5.84,3.6dvh)}
-  .boss.picking .table{display:none}
-}
-.tag{margin:0;font-size:13px;line-height:16px;font-weight:700;letter-spacing:.08em;text-align:center}
-.admin .quarters [aria-pressed=false]{color:var(--ink)}
-.admin .quarters [aria-pressed=true]{background:var(--yellow,#FFCD00);color:var(--ink);border-color:#fff}
+/* the referee's button, in the top bar */
+.refs{flex:none;min-height:40px;padding:0 8px;display:flex;align-items:center;border:2px solid var(--ink);border-radius:10px;background:var(--yellow);font-size:17px;box-shadow:0 2px 0 var(--ink)}
+.bar .in:has(.refs){gap:9px}.bar .in:has(.refs) .first{font-size:min(24px,6vw)}.bar .in:has(.refs) img{height:min(34px,8.6vw)}
+dialog hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--gray)}
+.trio .go{font-size:17px}
 .trio .go{font-size:17px;padding:8px 4px;flex-wrap:nowrap}
 
 /* everybody's cards */
@@ -150,6 +153,7 @@ dialog .in{padding:16px;display:grid;gap:16px}
 .sheet{overflow-x:auto;margin:0 -16px;padding:0 16px}
 .sheet table{border-collapse:collapse;min-width:100%}
 .sheet th,.sheet td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--gray);white-space:nowrap}
+.sheet th{white-space:normal;min-width:62px;line-height:1.15;vertical-align:bottom}
 .sheet th:first-child,.sheet td:first-child{text-align:left;padding-left:0}
 .sheet .link{padding:8px 0;text-align:left}
 .sheet .total td{font-weight:700;font-size:20px;border:0}

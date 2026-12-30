@@ -170,6 +170,7 @@ test('the server: keys, open hands, a secret deck and everybody tapping at once'
   const js = await Promise.all(['Bob', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal'].map(name => ask({ do: 'join', code: code.toLowerCase(), name })));
   assert.ok(js.every(j => j.status === 200));
   assert.equal((await ask({ do: 'join', code, name: 'ann' })).status, 400);
+  assert.deepEqual((await ask({ do: 'names', code })).body.names.sort(), ['Ann', 'Bob', 'Cal', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal']); // the page asks, so it never suggests a taken name
   assert.equal((await ask({ do: 'look', code, key: 'x' })).status, 403);
   assert.equal((await ask({ do: 'look', code: 'ZZZZ', key: a.key })).status, 404);
   assert.equal((await ask({ do: 'deal', code, key: js[0].body.key })).status, 400);
