@@ -5,7 +5,7 @@
   const HOST = 'lerjdnpxmnujhjtbafez.supabase.co', KEY = 'sb_publishable_N9wOHhWOFl1qoxDTmWd-aA_6H62OY7W'; // a public key: it can't read rooms or cards
   const API = LOCAL ? '/api' : `https://${HOST}/functions/v1/room`;
   const { RESULTS, HOWS, ICONS, front, back, full, short } = ParlayCards;
-  const $ = s => document.querySelector(s), app = $('#app'), bar = $('#bar'), box = $('#box'), toast = $('#toast'), nav = $('#nav'), tell = $('#tell'), tick = makeTicker($('#tick'));
+  const $ = s => document.querySelector(s), app = $('#app'), bar = $('#bar'), box = $('#box'), toast = $('#toast'), nav = $('#nav'), tell = $('#tell');
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   // Words in Short Stack, the card lettering. Only for our own words: names people type stay in the plain font.
   // The lettering has no question mark or colon, so those are left out of the drawing. Screen readers still get them.
@@ -43,7 +43,7 @@
 
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
-  let oldNews = null; // the last line of the room's news when this step began
+  let lastNews; // the last line of the room's news this phone has seen
   let drew = null, hop = null; // the card they just drew, until they've discarded, and the row to go back to if it wasn't what they were after
   let lane = null, spots = {}, touched = null, handHtml = ''; // the row of cards that's big, and the card in the middle of each row
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -69,14 +69,15 @@
     return out;
   }
   let toastTimer, note = '';
-  // In a room, messages go on the ticker. Over a pop-up or on the start screen they show where the person is looking.
+  // In a room, messages go on the line above the buttons. Over a pop-up or on the start screen they show where the person is looking.
   function say(words) {
     clearTimeout(toastTimer);
-    if (v && !box.open) { note = words; draw(); toastTimer = setTimeout(() => { note = ''; draw(); }, 9000); return; }
+    if (v && !box.open) { noteFor(words, 7000); draw(); return; }
     (box.open ? box : document.body).append(toast);
     toast.textContent = words; toast.classList.add('on');
     toastTimer = setTimeout(() => toast.classList.remove('on'), 3800);
   }
+  function noteFor(words, ms) { clearTimeout(toastTimer); note = words; toastTimer = setTimeout(() => { note = ''; draw(); }, ms); }
   function take(out) {
     if (out.away) away = out.away;
     if (out.version < version) return;
@@ -151,6 +152,10 @@
       const c = v.me.hand.find(c => c.id === drew.id); hop = drew.found ? null : drew.row; drew = null;
       if (c?.part === 0 && sel.result === c.id && !sel.call) { sel = {}; if (!pop) pop = { kind: 'call', id: c.id }; }
     }
+    // Something happened in the room: it's on the line for a few seconds. Only the referee needs to know who comes and goes.
+    const latest = v.log.at(-1);
+    if (lastNews !== undefined && latest && latest !== lastNews && !latest.startsWith(`${person(v.me.id).name} `) && (boss() || !/ (joined|left)\.$/.test(latest))) noteFor(latest, 5000);
+    lastNews = latest ?? null;
     if (drivesSeen === null) drivesSeen = v.history.length;
     if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
     else if (['end', 'ref', 'fixes', 'crew'].includes(pop?.kind) && !v.me.host) pop = null;
@@ -177,6 +182,12 @@
   const doubling = q => v.doubles && q > 3, late = q => q === 5 ? 'Overtime' : '4th quarter';
   const endWords = e => `${NAMES[e.g]}, ${nice(e.how)}, ${COUNTS[e.g]} ends in ${e.digit}`;
   const right = (d, p) => p.g === d.end.g && HOWS[p.how]?.[p.g] === d.end.how && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'));
+  // The cards from one parlay, side by side: which ones hit, and which didn't. Only hits before the first miss score.
+  function hits(d, p) {
+    const same = p.g === d.end.g, ok = [same, same && HOWS[p.how]?.[p.g] === d.end.how, same && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'))], first = ok.indexOf(false);
+    const cards = [[p.joker ? `<div class="call-${p.g}">${front({ part: 0 })}</div>` : front({ part: 1, v: p.g }), NAMES[p.g]], p.how != null && [`<div class="on-${p.g}">${front({ part: 2, v: p.how })}</div>`, nice(HOWS[p.how][p.g])], p.number && [front({ part: 3, v: p.number }), nice(p.number.toUpperCase())]].filter(Boolean);
+    return `<div class="hits">${cards.map(([html, name], k) => { const hit = ok[k] && (first < 0 || k < first), late = ok[k] && !hit; return `<div class="${hit ? 'hit' : 'no'}"><div aria-hidden="true">${html}</div><p><span class="sr">${name}: </span><b>${hit ? '✓ HIT' : late ? 'NO POINTS' : '✕ MISS'}</b>${late ? '<small>Right, but the card before it missed</small>' : ''}</p></div>`; }).join('')}</div>`;
+  }
   const admin = () => here().find(p => p.host), bossGone = () => !v.me.host && away.includes(admin()?.id);
   // Shown to everybody else when the referee's phone has been gone for three minutes.
   const rescue = () => bossGone() ? go('takeOver', 'REFEREE IS AWAY - TAKE OVER', 'yellow low') : '';
@@ -221,10 +232,10 @@
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>`;
   }
   /* Everybody's buttons are in a panel locked at the bottom, always in the same places. The big button is the next thing to do.
-     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee has the same screen as
+     TIME OUT and GO FOR IT! never move: they're gray when they can't be used. The referee has the same screen as
      everybody else, plus a REFEREE button under the name that opens all the referee's controls (Kevin, 2026-12-29). */
   function dock(main, { out = false, dare = false } = {}) {
-    return `<div class="dock">${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div>`;
+    return `<div class="dock">${tip()}${main}<div class="row">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}</div></div>`;
   }
   const started = cls => `<div class="go green started ${cls}" role="img" aria-label="Drive started. Cards are locked.">${lock(false)}${T('DRIVE STARTED')}</div>`;
 
@@ -267,39 +278,28 @@
       return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
     }).join('') || (can(k) ? drawCard(big === k) : `<p>${put[k] ? `Your ${kind} card is down` : `No ${kind} cards`}</p>`)}</div></section>`).join('')}</div>`;
   }
-  // What to do right now. It's on the ticker, starting with the words in capitals.
+  // What to do right now. The numbered steps and the buttons say most of it, so this is only what they don't.
   function asking() {
-    const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn), ready = players().every(p => p.ready);
-    if (me.play) return [me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET!" : 'TIME OUT.', `${me.play.dare ? 'Double or nothing. ' : ''}${me.host && ready ? 'Everybody is ready. Tap REFEREE when the drive starts.' : 'Watch for the drive to start.'}`];
-    if (need === 'draw') return ['NO RESULT CARD.', waiting() ? "Somebody else is drawing. You're next, or call a time out." : 'Tap DRAW. Draw one, discard one, until you get a Result card. Or call a time out.'];
-    if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} ${got.part && drew?.found && Object.values(sel).includes(got.id) ? "It's picked for you. " : ''}Tap a card to discard.` : ''];
-    if (need) return ['NO RESULT CARD.', 'There are none left in the deck either. Call a time out.'];
-    const none = k => me.missing?.includes(k) && !me.hand.some(c => c.part === k), look = waiting() ? "Somebody else is drawing. You're next, or stop here." : 'Tap DRAW. Draw one, discard one, until you get one. Or stop here.';
-    if (r && !d && none(2)) return ['NO DETAIL CARD.', look];
-    if (r && d && !n && none(3)) return ['NO NUMBER CARD.', look];
-    return !r ? ['HOW DOES IT END?', 'Tap a Result card, or call a time out.'] : !d ? ['HOW EXACTLY?', 'Add a Detail card, or stop here.'] : !n ? ['ODD OR EVEN?', 'Add a Number card, or stop here.'] : ['LOOKS GOOD!', 'Lay them down before the drive starts.'];
+    const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn);
+    if (me.play) return me.play.dare ? 'Going for it: double or nothing!' : `${me.play.g ? "You're set." : 'Time out.'} Waiting for the drive to start.`;
+    if (need === 'toss') return got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'}` : '';
+    if (need && need !== 'draw') return 'No Result cards are left. Take a time out.';
+    const look = need === 'draw' ? 1 : r && !d && me.missing?.includes(2) ? 2 : r && d && !n && me.missing?.includes(3) ? 3 : 0;
+    if (look) return waiting() ? "Somebody else is drawing. You're next." : `Draw and discard until you get a ${['', 'Result', 'Detail', 'Number'][look]} card.`;
+    return doubling(v.quarter) ? `${late(v.quarter)}: points count double!` : n ? 'Lay them down before the drive starts.' : 'Pick before the drive starts.';
   }
   const waiting = () => v.me.wait && !away.includes(v.me.wait);
-  // Everything the game has to say goes on the ticker (Kevin, 2026-12-29). The most important part comes first.
+  // One plain line above the buttons, on every screen in a room (Kevin, 2026-12-29: no more ticker). It never repeats what's already on the screen.
   function telling() {
-    if (offline) return ['No connection. Trying again.'];
-    if (!v) return ['Finding your room.'];
-    const n = players().length, host = v.me.host, left = players().filter(p => !p.ready).length, news = v.log.at(-1) ?? '';
-    const main = boss() ? {
-      lobby: () => n ? "YOU'RE THE REFEREE. Deal the cards when everybody's in." : "YOU'RE THE REFEREE. Tap INVITE to get players in. Then deal the cards.",
-      pick: () => !n ? "YOU'RE THE REFEREE. Tap INVITE to get players in. They get their cards as they join." : `${left ? `${left} STILL PICKING.` : 'EVERYBODY IS READY!'} Tap DRIVE STARTING as the drive starts.`,
-      live: () => 'WATCH THE DRIVE! When it\'s over, tap HOW DID IT END?',
-      over: () => `GAME OVER! ${winners()}`,
-    }[v.phase]() : {
-      lobby: () => host ? (n > 1 ? "You're the referee. Tap REFEREE to deal when everybody's in." : "You're the referee. Tap INVITE to get people in. Then tap REFEREE to deal.") : "The referee deals when everybody's in.",
-      pick: () => asking().join(' '),
-      live: () => `WATCH THE DRIVE! ${host ? "When it's over, tap REFEREE and enter how it ended." : "When it's over, the referee enters how it ended."}`,
-      over: () => `GAME OVER! ${winners()}`,
-    }[v.phase]();
-    return [note || main, note && main, bossGone() && 'The referee is away. Anybody can take over.', v.phase === 'lobby' && `${n} ${n === 1 ? 'player' : 'players'} in the room.`,
-      v.phase === 'pick' && !v.history.length && !boss() && !v.me.play && 'The referee starts the drive.',
-      ['pick', 'live'].includes(v.phase) && doubling(v.quarter) && `${late(v.quarter)}: points count double!`, news !== oldNews && news.replace(' Points count double!', '')].filter(Boolean);
+    if (offline) return 'No connection. Trying again.';
+    if (!v) return 'Finding your room.';
+    if (note) return note;
+    const n = players().length, left = players().filter(p => !p.ready).length;
+    if (v.phase === 'live') return boss() || v.me.play?.g ? 'Drive underway.' : '';
+    if (v.phase === 'pick') return !boss() ? asking() : !n ? '' : left ? `${left} of ${n} still picking.` : 'Everybody is ready.';
+    return v.phase === 'lobby' ? 'Waiting for the deal.' : '';
   }
+  const tip = () => { const words = telling(); return words ? `<p class="tip" aria-hidden="true">${esc(words)}</p>` : ''; };
   function pickScreen() {
     const me = v.me, mine = me.play ?? chosen(), need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null;
     const picking = !me.play && !need, tossing = need === 'toss', got = card(me.drawn);
@@ -309,7 +309,7 @@
     else { main = go('lay', 'LAY THEM DOWN', '', r ? '' : 'disabled'); can = { out: !r, dare: n && me.canDare }; }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    return `<div class="play fit"><h1 class="sr">${asking()[0]}</h1>
+    return `<div class="play fit"><h1 class="sr">Build your parlay</h1>
       ${me.play ? `<div class="table">${mine.g ? parlay(mine) : '<p>No parlay this time.</p>'}</div>` : ''}${mine.g ? `<p class="sr">Your parlay: ${words(mine)}</p>` : ''}
       ${rows(hand, { picking, tossing, got, r, d, need })}
       ${dock(rescue() + main, can)}</div>`;
@@ -337,15 +337,15 @@
     const chip = p => { const [st, cls] = on ? status(p) : away.includes(p.id) ? ['Away', 'away'] : [v.phase === 'over' ? `${p.points}` : '', '']; return `<li class="${cls}"><b>${esc(p.name)}</b>${st ? ` ${st}` : ''}</li>`; };
     return `<div class="play"><div class="panel"><h1 class="head y h" aria-label="Referee controls">${T('REFEREE CONTROLS')}</h1><div class="body">
       ${v.phase === 'lobby' ? drives('b') : v.phase === 'over' ? `<p style="font-size:24px;font-weight:700" class="center">${esc(winners())}</p>` : `<b>Which quarter is it?</b>${quarters('quarter', v.quarter, v.phase === 'live' ? 'disabled' : '')}${drives('b')}`}
-      <div class="ways">${go('sheet', 'SCORE CARD', 'plain low')}${go('fixes', 'FIX A DRIVE', 'plain low', v.history.length ? '' : 'disabled')}${go('crew', 'EDIT PLAYERS', 'plain low', here().length > 1 ? '' : 'disabled')}${v.phase === 'over' ? go('fresh', 'NEW ROOM', 'plain low') : go('finish', 'END THE GAME', 'plain low', on ? '' : 'disabled')}</div></div></div>
-      <div class="panel"><h2 class="head h" aria-label="Players">${T('PLAYERS')}</h2><div class="body">${v.phase === 'pick' && n ? `<p>${left ? `${left} of ${n} still picking.` : 'Everybody is ready.'}</p>` : ''}${n ? `<ul class="people">${players().map(chip).join('')}</ul>` : '<p>Nobody yet. Tap INVITE to get players in.</p>'}</div></div>
-      <div class="dock">${main}</div></div>`;
+      <div class="ways">${go('fixes', 'FIX A DRIVE', 'plain low', v.history.length ? '' : 'disabled')}${go('crew', 'EDIT PLAYERS', 'plain low', here().length > 1 ? '' : 'disabled')}${v.phase === 'over' ? go('fresh', 'NEW ROOM', 'plain low') : go('finish', 'END THE GAME', 'plain low', on ? '' : 'disabled')}</div></div></div>
+      <div class="panel"><h2 class="head h" aria-label="Players">${T('PLAYERS')}</h2><div class="body">${n ? `<ul class="people">${players().map(chip).join('')}</ul>` : '<p>Nobody yet. Tap INVITE to get players in.</p>'}</div></div>
+      <div class="dock">${tip()}${main}</div></div>`;
   }
   function overScreen() {
     const r = ranked();
     return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${esc(winners())}</p></div>
       <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
-      <div class="dock">${rescue()}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div></div>`;
+      <div class="dock">${tip()}${rescue()}${go('fresh', 'NEW ROOM', 'plain low')}</div></div>`;
   }
 
   // ---------- pop-ups ----------
@@ -369,12 +369,15 @@
         ${how ? `<p class="center"><b>${what}</b></p><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-do="endDigit" data-id="${n}" aria-pressed="${digit === n}">${n}</button>`).join('')}</div>` : ''}
         ${pop.fix ? `<p class="small">Which quarter did this drive start in?</p>${quarters('endQuarter', pop.quarter)}` : ''}${digit != null ? go('saveEnd', 'SAVE IT', 'green') : ''}</div>`;
     },
+    // Every player's cards as they lay on the table, with the hits marked (Kevin, 2026-12-29). Kevin may put this together with the score card later.
     ended() {
-      const d = v.history.find(x => x.n === pop.n), my = d.plays[v.me.id], mine = d.points[v.me.id];
+      const d = v.history.find(x => x.n === pop.n), who = v.players.filter(p => d.plays[p.id]).sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id) || d.points[b.id] - d.points[a.id]);
       return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}.${doubling(d.quarter) ? ` <b>${late(d.quarter)}: points counted double.</b>` : ''}</p>
-        ${mine === undefined ? '' : `<p class="center" style="font-size:22px;font-weight:700">${mine && right(d, my) ? `Perfect parlay! ${mine} points!` : mine ? `You got ${mine} ${mine === 1 ? 'point' : 'points'}.` : 'No points this time.'}</p>`}
-        ${my?.g ? `<p class="center">You played: ${words(my)}</p>` : ''}
-        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`;
+        <ul class="shown">${who.map(p => {
+          const play = d.plays[p.id], n = d.points[p.id];
+          return `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}${n && right(d, play) ? '<br><span class="small">Perfect parlay!</span>' : ''}</span><span class="got ${n ? '' : 'nil'}">${n} ${n === 1 ? 'point' : 'points'}</span></div>${play.g ? hits(d, play) : '<p>Time out</p>'}${play.dare ? `<p class="small">Went for it: double or nothing.${n ? '' : ' It took all three cards.'}</p>` : ''}</li>`;
+        }).join('')}</ul>
+        <div class="stay">${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}</div></div>`;
     },
     sheet() {
       const ps = v.players.filter(p => p.plays || v.history.some(d => d.plays[p.id]));
@@ -493,12 +496,11 @@
     bar.hidden = !code;
     document.body.className = v?.me.host ? 'ref' : '';
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step, moved = spot !== place;
-    if (moved) { place = spot; lane = hop; hop = null; spots = {}; oldNews = v?.log.at(-1); }
-    show((!code ? door() : !v ? '' : boss() ? control() : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]()));
+    if (moved) { place = spot; lane = hop; hop = null; spots = {}; }
+    show((!code ? door() : !v ? `<p class="wait" aria-hidden="true">${telling()}</p>` : boss() ? control() : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]()));
     if (code) {
-      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${go('invite', 'INVITE', 'low', v.phase === 'over' ? 'disabled' : '')}${go('room', 'ROOM', 'plain low')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
-      const [main, ...more] = telling(); tick(main, more);
-      const all = [main, ...more].join(' '); if (tell.textContent !== all) tell.textContent = all;
+      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${go('invite', 'INVITE', 'low', v.phase === 'over' ? 'disabled' : '')}${go('room', 'ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low wide')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
+      const words = telling(); if (tell.textContent !== words) tell.textContent = words;
     }
     fit(); // the header may have changed height
     if (moved) scrollTo(0, 0); // a new step starts at the top of the screen
@@ -525,7 +527,7 @@
   addEventListener('popstate', () => {
     const room = new URLSearchParams(location.search).get('room');
     if (code && code === room) return;
-    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = hop = null; socket?.close(); }
+    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = hop = null; lastNews = undefined; socket?.close(); }
     if (room && resume(room)) return;
     step = history.state?.step ?? ''; draw();
   });
