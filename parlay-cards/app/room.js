@@ -44,6 +44,7 @@
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
   let oldNews = null; // the last line of the room's news when this step began
+  let drew = null; // the Result card or wildcard somebody just drew, until they've discarded
   let lane = null, spots = {}, touched = null, handHtml = ''; // the row of cards that's big, and the card in the middle of each row
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
@@ -138,7 +139,14 @@
   function news() {
     const ids = v.me.hand.map(c => c.id);
     for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) sel = {};
-    if (v.phase !== 'pick' || v.me.play) sel = {};
+    if (v.phase !== 'pick' || v.me.play) { sel = {}; drew = null; }
+    // A drawn Result card is picked for them, and after the discard they're on step 2 (Kevin, 2026-12-29). A wildcard asks for its call first.
+    const got = v.me.hand.find(c => c.id === v.me.drawn);
+    if (got) { if (got.part < 2 && drew !== got.id) { drew = got.id; sel = { result: got.id, call: null }; } }
+    else if (drew != null) {
+      const c = v.me.hand.find(c => c.id === drew); drew = null; lane = null;
+      if (c?.part === 0 && sel.result === c.id && !sel.call) { sel = {}; if (!pop) pop = { kind: 'call', id: c.id }; }
+    }
     if (drivesSeen === null) drivesSeen = v.history.length;
     if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
     else if (['end', 'ref', 'fixes', 'crew'].includes(pop?.kind) && !v.me.host) pop = null;
@@ -243,7 +251,8 @@
   const drawCard = (need, big) => `<div class="blank">${back()}${big && need === 'draw' ? go('draw', waiting() ? 'WAIT' : 'DRAW', '', waiting() ? 'disabled' : '') : ''}</div>`;
   function rows(hand, { picking, tossing, got, r, d, need }) {
     const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0;
-    const next = v.me.play ? -1 : need && !tossing ? 0 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
+    const full = !need && r && (d ? sel.number != null || !has(2) : !has(1)); // nothing left to add: every row is small (Kevin, 2026-12-29)
+    const next = v.me.play || full ? -1 : need && !tossing ? 0 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
     const big = lane ?? next;
     if (tossing && got) spots[Math.max(0, got.part - 1)] ??= got.id;
     return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}>${rowTitle(k, k === big, { picking, tossing, need, done: picking && [sel.result, sel.detail, sel.number][k] != null })}<div class="swipe">${list[k].map(c => {
@@ -257,7 +266,7 @@
     const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn), ready = players().every(p => p.ready);
     if (me.play) return [me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET!" : 'TIME OUT.', `${me.play.dare ? 'Double or nothing. ' : ''}${me.host && ready ? 'Everybody is ready. Tap REFEREE when the drive starts.' : 'Watch for the drive to start.'}`];
     if (need === 'draw') return ['NO RESULT CARD.', waiting() ? "Somebody else is drawing. You're next, or call a time out." : 'Tap DRAW. Draw one, discard one, until you get a Result card. Or call a time out.'];
-    if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.` : ''];
+    if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} ${got.part === 1 ? "It's picked for you. " : ''}Tap a card to discard.` : ''];
     if (need) return ['NO RESULT CARD.', 'There are none left in the deck either. Call a time out.'];
     return !r ? ['HOW DOES IT END?', 'Tap a Result card, or call a time out.'] : !d ? ['HOW EXACTLY?', 'Add a Detail card, or stop here.'] : !n ? ['ODD OR EVEN?', 'Add a Number card, or stop here.'] : ['LOOKS GOOD!', 'Lay them down before the drive starts.'];
   }
@@ -507,7 +516,7 @@
   addEventListener('popstate', () => {
     const room = new URLSearchParams(location.search).get('room');
     if (code && code === room) return;
-    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; socket?.close(); }
+    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = null; socket?.close(); }
     if (room && resume(room)) return;
     step = history.state?.step ?? ''; draw();
   });
