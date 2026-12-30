@@ -53,16 +53,30 @@ test('what can be laid down', () => {
 
 test('no Result card: draw one, discard one, until there is one', () => {
   const r = start(2), none = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k));
-  rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
+  rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).slice(1).concat(id(2, 1), id(3, 'any'))]);
   const T = id(1, 'td'), E = id(3, 'even'); r.deck = [...r.deck.filter(x => x !== T && x !== E), T, E]; // E is on top, then T
   const go = (what, b = {}) => act(r, 'p0', what, { drive: 1, ...b }), need = () => view(r, 'p0').me.need;
   nope(() => act(r, 'p1', 'draw', { drive: 1 }), /already/); nope(() => go('toss', { card: none[0] }), /Draw/);
   assert.equal(need(), 'draw'); go('draw'); assert.equal(need(), 'toss');
   nope(() => go('draw'), /Discard/); nope(() => go('lay'), /Discard/); nope(() => go('toss', { card: T }), /hand/);
-  go('toss', { card: E }); assert.equal(need(), 'draw'); go('draw');
-  nope(() => go('toss', { card: T }), /first Result/); go('toss', { card: none[0] });
-  const seen = view(r, 'p1').players[0]; assert.deepEqual(seen.tossed, [face(E), face(none[0])], 'discards are face up'); assert.ok(seen.hand.some(c => c.id === T));
+  nope(() => go('toss', { card: E }), /only Number/); go('toss', { card: none[1] }); assert.equal(need(), 'draw'); go('draw');
+  nope(() => go('toss', { card: T }), /only Result/); go('toss', { card: none[0] });
+  const seen = view(r, 'p1').players[0]; assert.deepEqual(seen.tossed, [face(none[1]), face(none[0])], 'discards are face up'); assert.ok(seen.hand.some(c => c.id === T));
   assert.equal(need(), null); assert.equal(r.players[0].hand.length, 6); whole(r); go('lay', { result: T });
+});
+test('no Detail or Number card: drawing for one is optional, and the last card of a kind stays', () => {
+  const r = start(2), td = [0, 1, 2, 3, 4].map(k => id(1, 'td', k)), D = id(2, 0), D2 = id(2, 1), E = id(3, 'even');
+  rig(r, [[...td, D], [0, 1, 2, 3].map(k => id(1, 'fg', k)).concat(id(2, 0, 1), id(3, 'any'))]);
+  r.deck = [...r.deck.filter(x => x !== D2 && x !== E), E, D2]; // D2 is on top, then E
+  const go = (what, b = {}) => act(r, 'p0', what, { drive: 1, ...b }), me = () => view(r, 'p0').me;
+  assert.equal(me().need, null); assert.deepEqual(me().missing, [3]); assert.deepEqual(view(r, 'p1').me.missing, []);
+  go('draw'); nope(() => go('lay', { result: td[0] }), /Discard/); go('toss', { card: D2 }); assert.deepEqual(me().missing, [3]);
+  assert.equal(view(r, 'p1').me.wait, null, 'nobody waits for somebody who may have stopped');
+  go('draw'); nope(() => go('toss', { card: E }), /only Number/); nope(() => go('toss', { card: D }), /only Detail/); go('toss', { card: td[4] });
+  assert.deepEqual(me().missing, []); nope(() => go('draw'), /all three/); whole(r);
+  go('lay', { result: td[0], detail: D, number: E }); nope(() => go('draw'), /already down/); assert.deepEqual(me().missing, []);
+  // No Number card left anywhere: no drawing for one.
+  const q = start(1); rig(q, [[...td, D]]); q.deck = q.deck.filter(x => face(x).part !== 3); assert.deepEqual(view(q, 'p0').me.missing, []); nope(() => act(q, 'p0', 'draw', { drive: 1 }), /none of those/);
 });
 test('the deck runs out: shuffle the discards, and sit out if no Result card is left', () => {
   const r = start(1), hand = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k)); rig(r, [hand]);
@@ -73,11 +87,11 @@ test('the deck runs out: shuffle the discards, and sit out if no Result card is 
   act(r, 'p0', 'lay', { drive: 1 }); act(r, 'p0', 'kickoff', { drive: 1 }); assert.equal(r.phase, 'live');
 });
 test('kickoff in the middle of a draw', () => {
-  for (const top of [id(1, 'td'), id(3, 'even')]) {
+  for (const top of [id(1, 'td'), id(3, 'even'), id(2, 1)]) {
     const r = start(2), none = [0, 1, 2, 3, 4, 5].map(k => id(2, 0, k)); rig(r, [none, [0, 1, 2, 3, 4].map(k => id(1, 'fg', k)).concat(id(3, 'any'))]);
     r.deck = [...r.deck.filter(x => x !== top), top];
     act(r, 'p0', 'draw', { drive: 1 }); act(r, 'p0', 'kickoff', { drive: 1 });
-    assert.equal(r.players[0].hand.length, 6); assert.equal(r.players[0].hand.includes(top), top === id(1, 'td')); whole(r);
+    assert.equal(r.players[0].hand.length, 6); assert.equal(r.players[0].hand.includes(top), top !== id(2, 1)); whole(r);
   }
 });
 
@@ -117,7 +131,7 @@ test('one deck of 54 for every 6 players', () => {
 });
 test('one player at a time looks for a Result card', () => {
   const r = start(2), none = k => [0, 1, 2, 3, 4, 5].map(i => id(2, k, i)), E = id(3, 'even'), b = { drive: 1 }; rig(r, [none(0), none(1)]); r.deck = [...r.deck.filter(x => x !== E), E];
-  act(r, 'p0', 'draw', b); nope(() => act(r, 'p1', 'draw', b), /P0 is drawing/); act(r, 'p0', 'toss', { ...b, card: E }); assert.equal(view(r, 'p1').me.wait, 'p0');
+  act(r, 'p0', 'draw', b); nope(() => act(r, 'p1', 'draw', b), /P0 is drawing/); act(r, 'p0', 'toss', { ...b, card: r.players[0].hand.find(x => face(x).part === 2) }); assert.equal(view(r, 'p1').me.wait, 'p0');
   nope(() => act(r, 'p1', 'draw', b), /next/); act(r, 'p1', 'draw', { ...b, away: ['p0'] }); r.deck.push(r.players[1].hand.pop()); r.players[1].drawn = null;
   act(r, 'p0', 'lay', b); assert.equal(view(r, 'p1').me.wait, null); act(r, 'p1', 'draw', b);
 });
@@ -182,7 +196,8 @@ test('1000 random games never lose, copy or leak a card', () => {
         else if (r.phase === 'live') { const g = ['td', 'fg', 'to'][below(3)]; act(r, p.id, 'end', { ...b, g, how: HOWS[below(2)][g], digit: below(10) }); }
         else if (roll === 2) act(r, p.id, 'kickoff', b);
         else if (f === 'draw') act(r, p.id, 'draw', b);
-        else if (f === 'toss') act(r, p.id, 'toss', { ...b, card: p.hand.find(x => face(x).part > 1) });
+        else if (f === 'toss') act(r, p.id, 'toss', { ...b, card: p.hand.find(x => p.hand.filter(y => (face(y).part || 1) === (face(x).part || 1)).length > 1) });
+        else if (view(r, p.id).me.missing.length && roll % 2) act(r, p.id, 'draw', b);
         else { const c = k => p.hand.find(x => k(face(x).part)), x = c(q => q < 2); act(r, p.id, 'lay', x == null ? b : { ...b, result: x, call: 'td', detail: c(q => q === 2) }); }
       } catch (e) { if (!(e instanceof Nope)) throw e; }
       whole(r);

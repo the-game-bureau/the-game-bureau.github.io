@@ -44,7 +44,7 @@
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
   let oldNews = null; // the last line of the room's news when this step began
-  let drew = null; // the Result card or wildcard somebody just drew, until they've discarded
+  let drew = null, hop = null; // the card they just drew, until they've discarded, and the row to go back to if it wasn't what they were after
   let lane = null, spots = {}, touched = null, handHtml = ''; // the row of cards that's big, and the card in the middle of each row
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
@@ -140,11 +140,15 @@
     const ids = v.me.hand.map(c => c.id);
     for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) sel = {};
     if (v.phase !== 'pick' || v.me.play) { sel = {}; drew = null; }
-    // A drawn Result card is picked for them, and after the discard they're on step 2 (Kevin, 2026-12-29). A wildcard asks for its call first.
-    const got = v.me.hand.find(c => c.id === v.me.drawn);
-    if (got) { if (got.part < 2 && drew !== got.id) { drew = got.id; sel = { result: got.id, call: null }; } }
-    else if (drew != null) {
-      const c = v.me.hand.find(c => c.id === drew); drew = null; lane = null;
+    // The card they were after is picked for them, and after the discard they're on the next step (Kevin, 2026-12-29). A wildcard asks for its call first.
+    const got = v.me.hand.find(c => c.id === v.me.drawn), kind = c => c.part || 1;
+    if (got) {
+      if (drew?.id !== got.id) {
+        drew = { id: got.id, row: lane, found: v.me.hand.filter(c => kind(c) === kind(got)).length < 2 }; lane = null;
+        if (drew.found) sel = kind(got) === 1 ? { result: got.id, call: null } : got.part === 2 && sel.result != null ? { ...sel, detail: got.id } : got.part === 3 && sel.detail != null ? { ...sel, number: got.id } : sel;
+      }
+    } else if (drew) {
+      const c = v.me.hand.find(c => c.id === drew.id); hop = drew.found ? null : drew.row; drew = null;
       if (c?.part === 0 && sel.result === c.id && !sel.call) { sel = {}; if (!pop) pop = { kind: 'call', id: c.id }; }
     }
     if (drivesSeen === null) drivesSeen = v.history.length;
@@ -232,11 +236,12 @@
   // Everybody's parlay, face up, on the score card. Yours is first.
   const table = list => `<ul class="shown">${list.map(p => `<li><div class="who"><span>${p.id === v.me.id ? 'You' : esc(p.name)}</span><span class="small">${away.includes(p.id) && p.id !== v.me.id ? 'Away' : ''}</span></div>${p.play?.dare ? `<div class="dare h" aria-hidden="true">${T('GO FOR IT!')}</div>` : ''}${p.play ? parlay(p.play) : ''}<p>${p.play ? words(p.play) : v.phase === 'live' ? 'Joined during this drive' : 'Still picking'}</p></li>`).join('')}</ul>`;
   const status = p => p.play?.g ? ['Cards played', 'down'] : p.play ? ['Time out', ''] : away.includes(p.id) && p.id !== v.me.id ? ['Away', 'away'] : v.phase === 'live' ? ['Next drive', ''] : p.drawn != null || p.tossed.length ? ['Drawing', ''] : ['Picking', ''];
-  // Somebody with no Result card draws and discards face up, so the room can follow along.
+  // Somebody missing a kind of card draws and discards face up, so the room can follow along.
   const mini = list => `<div class="mini" aria-hidden="true">${list.map(front).join('')}</div>`;
+  const hunting = p => { const no = ['Result', 'Detail', 'Number'].filter((_, k) => !p.hand.some(c => (c.part || 1) === k + 1)); return no.length ? `Looking for a ${no.join(' and a ')} card` : 'Got what they needed'; };
   const hunts = list => list.map(p => {
     const got = p.hand.find(c => c.id === p.drawn);
-    return got || p.tossed.length ? `<li><div class="who"><span>${esc(p.name)}</span><span class="small">${p.hand.some(c => c.part < 2) ? 'Got a Result card' : 'Looking for a Result card'}</span></div>${got ? `<p>Drew ${cardWords(got)}</p>${mini([got])}` : ''}${p.tossed.length ? `<p>Discarded ${p.tossed.map(cardWords).join('; ')}</p>${mini(p.tossed)}` : ''}</li>` : '';
+    return got || p.tossed.length ? `<li><div class="who"><span>${esc(p.name)}</span><span class="small">${hunting(p)}</span></div>${got ? `<p>Drew ${cardWords(got)}</p>${mini([got])}` : ''}${p.tossed.length ? `<p>Discarded ${p.tossed.map(cardWords).join('; ')}</p>${mini(p.tossed)}` : ''}</li>` : '';
   }).join('');
   // The main screen is only about you. Everybody else is on the score card (Kevin, 2026-12-29).
   /* Your hand: a row for each kind of card, and each row swipes. The row you're on is big and the others are small. It moves on by itself
@@ -247,28 +252,31 @@
     const words = tossing && big ? 'DISCARD ONE CARD' : done && !big ? ['RESULT CARD', 'DETAIL CARD', 'NUMBER CARD'][k] : picking || (need && !tossing) ? STEPS[k] : ['RESULT', 'DETAIL', 'NUMBER'][k], step = done || words === STEPS[k];
     return `<h3 aria-label="${step ? `${k + 1}. ` : ''}${words}${done ? ', done' : ''}">${step ? `<span class="n ${done ? 'done' : ''}">${done ? '✓' : k + 1}</span>` : ''}<span class="w">${T(words)}</span>${step && big && k ? '<span class="maybe">optional</span>' : ''}</h3>`;
   }
-  // Nobody can start without a Result card, so the first row is a face-down card to draw (Kevin, 2026-12-29).
-  const drawCard = (need, big) => `<div class="blank">${back()}${big && need === 'draw' ? go('draw', waiting() ? 'WAIT' : 'DRAW', '', waiting() ? 'disabled' : '') : ''}</div>`;
+  // A row with no cards of its kind is a face-down card to draw (Kevin, 2026-12-29).
+  const drawCard = big => `<div class="blank">${back()}${big ? go('draw', waiting() ? 'WAIT' : 'DRAW', '', waiting() ? 'disabled' : '') : ''}</div>`;
   function rows(hand, { picking, tossing, got, r, d, need }) {
-    const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0;
+    const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0, can = k => !tossing && v.me.missing?.includes(k + 1), open = k => has(k) || can(k);
     const put = [1, 2, 3].map(n => v.me.play?.cards.length >= n); // an empty row isn't a hand that never had one
-    const full = !need && r && (d ? sel.number != null || !has(2) : !has(1)); // nothing left to add: every row is small (Kevin, 2026-12-29)
-    const next = v.me.play || full ? -1 : need && !tossing ? 0 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
+    const full = !need && r && (d ? sel.number != null || !open(2) : !open(1)); // nothing left to add: every row is small (Kevin, 2026-12-29)
+    const next = v.me.play || full ? -1 : need && !tossing ? 0 : tossing ? (got?.part > 1 && list[got.part - 1].length > 1 ? got.part - 1 : list.reduce((a, l, k) => l.length > list[a].length ? k : a, 0)) : !r && has(0) ? 0 : !d && open(1) ? 1 : open(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
     const big = lane ?? next;
     if (tossing && got) spots[Math.max(0, got.part - 1)] ??= got.id;
     return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}>${rowTitle(k, k === big, { picking, tossing, need, done: picking && [sel.result, sel.detail, sel.number][k] != null })}<div class="swipe">${list[k].map(c => {
-      const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? c.part > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
+      const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? list[k].length > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
       const act = k !== big ? `data-do="lane" data-id="${k}" data-card="${c.id}"` : tossing && can ? `data-do="toss" data-id="${c.id}"` : picking ? `data-do="tap" data-id="${c.id}" aria-pressed="${at >= 0}"` : 'aria-disabled="true"';
       return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
-    }).join('') || (k === 0 && need === 'draw' ? drawCard(need, big === 0) : `<p>${put[k] ? `Your ${kind} card is down` : `No ${kind} cards`}</p>`)}</div></section>`).join('')}</div>`;
+    }).join('') || (can(k) ? drawCard(big === k) : `<p>${put[k] ? `Your ${kind} card is down` : `No ${kind} cards`}</p>`)}</div></section>`).join('')}</div>`;
   }
   // What to do right now. It's on the ticker, starting with the words in capitals.
   function asking() {
     const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn), ready = players().every(p => p.ready);
     if (me.play) return [me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET!" : 'TIME OUT.', `${me.play.dare ? 'Double or nothing. ' : ''}${me.host && ready ? 'Everybody is ready. Tap REFEREE when the drive starts.' : 'Watch for the drive to start.'}`];
     if (need === 'draw') return ['NO RESULT CARD.', waiting() ? "Somebody else is drawing. You're next, or call a time out." : 'Tap DRAW. Draw one, discard one, until you get a Result card. Or call a time out.'];
-    if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} ${got.part === 1 ? "It's picked for you. " : ''}Tap a card to discard.` : ''];
+    if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} ${got.part && drew?.found && Object.values(sel).includes(got.id) ? "It's picked for you. " : ''}Tap a card to discard.` : ''];
     if (need) return ['NO RESULT CARD.', 'There are none left in the deck either. Call a time out.'];
+    const none = k => me.missing?.includes(k) && !me.hand.some(c => c.part === k), look = waiting() ? "Somebody else is drawing. You're next, or stop here." : 'Tap DRAW. Draw one, discard one, until you get one. Or stop here.';
+    if (r && !d && none(2)) return ['NO DETAIL CARD.', look];
+    if (r && d && !n && none(3)) return ['NO NUMBER CARD.', look];
     return !r ? ['HOW DOES IT END?', 'Tap a Result card, or call a time out.'] : !d ? ['HOW EXACTLY?', 'Add a Detail card, or stop here.'] : !n ? ['ODD OR EVEN?', 'Add a Number card, or stop here.'] : ['LOOKS GOOD!', 'Lay them down before the drive starts.'];
   }
   const waiting = () => v.me.wait && !away.includes(v.me.wait);
@@ -485,7 +493,7 @@
     bar.hidden = !code;
     document.body.className = v?.me.host ? 'ref' : '';
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step, moved = spot !== place;
-    if (moved) { place = spot; lane = null; spots = {}; oldNews = v?.log.at(-1); }
+    if (moved) { place = spot; lane = hop; hop = null; spots = {}; oldNews = v?.log.at(-1); }
     show((!code ? door() : !v ? '' : boss() ? control() : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]()));
     if (code) {
       nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${go('invite', 'INVITE', 'low', v.phase === 'over' ? 'disabled' : '')}${go('room', 'ROOM', 'plain low')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
@@ -517,7 +525,7 @@
   addEventListener('popstate', () => {
     const room = new URLSearchParams(location.search).get('room');
     if (code && code === room) return;
-    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = null; socket?.close(); }
+    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = hop = null; socket?.close(); }
     if (room && resume(room)) return;
     step = history.state?.step ?? ''; draw();
   });
