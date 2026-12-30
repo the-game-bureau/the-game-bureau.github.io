@@ -21,6 +21,9 @@ export const HAND = 6, PER_DECK = 6, MAX_PLAYERS = 18, MAX_DRIVES = 40;
 // A card is a number. The second deck starts at 54, and the third, for 13 or more players, at 108.
 export const face = id => DECK[id % DECK.length];
 const isResult = id => face(id).part < 2;
+// 1 Result (a wildcard counts), 2 Detail, 3 Number.
+const kind = id => face(id).part || 1, KINDS = ['', 'Result', 'Detail', 'Number'];
+const has = (cards, k) => cards.some(id => kind(id) === k), only = (p, id) => p.hand.filter(c => kind(c) === kind(id)).length < 2;
 
 // Fair random numbers: no Math.random, and no favoring the low cards.
 export function below(n) {
@@ -143,14 +146,14 @@ const actions = {
     p.play = null;
   },
 
-  // No Result card: draw one, discard one, until there's a Result card or wildcard in the hand. All of it is face up,
-  // and the first Result card or wildcard drawn is the one they keep (Kevin, 2026-12-29).
+  // Missing a Result, Detail or Number card: draw one, discard one, until there is one (Kevin, 2026-12-29). All of it is face up. Nobody discards
+  // their last card of a kind, so the first one drawn is the one they keep. Looking for a Detail or Number card is optional.
   draw(room, p, { drive, away = [] }) {
     picking(room, drive);
     const need = needFor(room, p);
-    if (!need) no('You have a Result card already.');
     if (need === 'toss') no('Discard a card first.');
     if (need === 'none') no('There are no Result cards left to draw. Call a time out.');
+    if (!missing(room, p).length) no(p.play ? 'Your cards are already down.' : [1, 2, 3].every(k => has(p.hand, k)) ? 'You have all three kinds of cards already.' : 'There are none of those left to draw.');
     const first = drawing(room, p);
     if (first && !away.includes(first.id)) no(`${first.name} is drawing. You're next.`);
     draw(room, p, p.hand.length + 1);
@@ -160,7 +163,7 @@ const actions = {
     picking(room, drive);
     if (p.drawn == null) no('Draw a card first.');
     if (!p.hand.includes(card)) no("That card isn't in your hand.");
-    if (isResult(card)) no('You keep the first Result card or wildcard you draw. Discard another card.');
+    if (only(p, card)) no(`That's your only ${KINDS[kind(card)]} card. Discard another card.`);
     toss(room, p, card);
   },
 
@@ -279,12 +282,20 @@ function needFor(room, p) {
   return [...room.deck, ...room.discard].some(isResult) ? 'draw' : 'none';
 }
 
+// The kinds of cards a player has none of and can still draw.
+function missing(room, p) {
+  if (room.phase !== 'pick' || p.play || needFor(room, p) === 'none') return [];
+  const left = [...room.deck, ...room.discard];
+  return [1, 2, 3].filter(k => !has(p.hand, k) && has(left, k));
+}
+
 // One player finishes looking for a Result card before the next one starts (rule book). This is whoever is in the middle of it.
+// Looking for the other kinds is optional, so that holds the others up only until the discard.
 const drawing = (room, p) => playing(room).find(q => q !== p && !q.play && (q.drawn != null || (q.tossed?.length && !q.hand.some(isResult))));
 function start(room) {
   for (const p of playing(room)) {
-    // Caught halfway through a draw: the new card goes, unless it's the Result card they were after.
-    if (p.drawn != null) toss(room, p, isResult(p.drawn) ? p.hand.find(c => !isResult(c)) : p.drawn);
+    // Caught halfway through a draw: the new card goes, unless it's the kind they were after.
+    if (p.drawn != null) toss(room, p, only(p, p.drawn) ? p.hand.find(c => !only(p, c)) : p.drawn);
     p.play ??= { cards: [], g: null, joker: false, how: null, number: null, dare: false };
   }
   room.phase = 'live';
@@ -333,7 +344,7 @@ export function view(room, pid) {
   const show = id => ({ id, ...face(id) });
   return {
     code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks, quarter: quarterNow(room), doubles: doublesOn(room),
-    me: { id: me.id, host: isHost(room, me), plays: plays(room, me), hand: me.hand.map(show), play: me.play, need: plays(room, me) ? needFor(room, me) : null, drawn: me.drawn, wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
+    me: { id: me.id, host: isHost(room, me), plays: plays(room, me), hand: me.hand.map(show), play: me.play, need: plays(room, me) ? needFor(room, me) : null, drawn: me.drawn, missing: plays(room, me) ? missing(room, me) : [], wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
     players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), plays: plays(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
       hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
     history: room.history.map(d => ({ ...d, quarter: partOf(d.quarter), points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d, doublesOn(room))])) })),
