@@ -13,7 +13,7 @@ export function memory() {
     async save(code, version, state) { const r = rooms.get(code); if (r?.version !== version) return false; rooms.set(code, { version: version + 1, state: JSON.stringify(state) }); return true; },
     async recent() { return 0; },
     async seen(code, pid) { seen.set(code + pid, { code, pid, at: Date.now() }); },
-    async awayFrom(code) { return [...seen.values()].filter(s => s.code === code && Date.now() - s.at > 60000).map(s => s.pid); },
+    async awayFrom(code) { return [...seen.values()].filter(s => s.code === code && Date.now() - s.at > Number(process.env.AWAY || 180000)).map(s => s.pid); },
     async changed() {},
   };
 }

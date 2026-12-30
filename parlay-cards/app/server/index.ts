@@ -2,7 +2,7 @@
 import { handle } from './api.js';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const DAY = 86400000, AWAY = 60000;
+const DAY = 86400000, AWAY = 180000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 async function db(method: string, path: string, body?: unknown, prefer = 'return=representation') {

@@ -21,6 +21,26 @@
 
   const memory = { get(k) { try { return JSON.parse(localStorage.getItem('parlay-room:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('parlay-room:' + k, JSON.stringify(v)); } catch { /* private window: the room lasts until the page closes */ } }, drop(k) { try { localStorage.removeItem('parlay-room:' + k); } catch { /* same */ } } };
 
+  /* Every tab is its own player: the seat is kept in the tab, and also in the browser for when the page was closed. Before a tab sits down in a saved seat
+     it asks the other tabs, so one seat (and one referee) is never open twice (Kevin got two referees that way, 2026-12-29). */
+  const tab = { get(c) { try { return JSON.parse(sessionStorage.getItem('parlay-seat:' + c)); } catch { return null; } }, set(c, v) { try { sessionStorage.setItem('parlay-seat:' + c, JSON.stringify(v)); } catch { /* the browser's copy is enough */ } }, drop(c) { try { sessionStorage.removeItem('parlay-seat:' + c); } catch { /* same */ } } };
+  const seatIn = c => tab.get(c) ?? memory.get(c);
+  const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('parlay-seats') : null;
+  let answered = null;
+  if (tabs) tabs.onmessage = ({ data }) => {
+    if (data.taken && data.taken === wanted) return answered?.();
+    if (!key || (data.ask ?? data.sit) !== key) return;
+    if (data.ask) return tabs.postMessage({ taken: key });
+    // Another tab sat down here while this one was asleep.
+    tab.drop(code); asked = step = ''; code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
+    history.replaceState(null, '', location.pathname); draw(); say('This game is open in another tab.');
+  };
+  let wanted = null;
+  const isOpen = seat => new Promise(done => {
+    if (!tabs) return done(false);
+    wanted = seat; answered = () => done(true); tabs.postMessage({ ask: seat }); setTimeout(() => done(false), 250);
+  }).finally(() => { wanted = answered = null; });
+
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
   let oldNews = null; // the last line of the room's news when this step began
@@ -74,22 +94,23 @@
     finally { busy = null; }
   }
   async function look() {
-    if (!code || looking) return;
+    if (!code || !key || looking) return;
     looking = true;
     try { const out = await send({ do: 'look', code, key, version: v ? version : 0 }); offline = false; if (code) take(out); }
     catch (e) { if (e.gone) lost(e.message); else if (!offline) { offline = true; draw(); } }
     finally { looking = false; }
   }
   function lost(words) {
-    memory.drop(code); memory.drop('last');
+    if (memory.get(code)?.key === key) { memory.drop(code); memory.drop('last'); }
+    tab.drop(code);
     asked = step = ''; code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
     history.replaceState(null, '', location.pathname); draw(); say(words); return false;
   }
   function enter(out) {
     key = out.key; code = out.view.code; version = 0; v = null; drivesSeen = null; sel = {};
-    memory.set(code, { key }); memory.set('last', code);
+    memory.set(code, { key }); tab.set(code, { key }); memory.set('last', code);
     history.replaceState(null, '', `${location.pathname}?room=${code}`);
-    step = ''; pop = null; take(out); listen();
+    step = ''; pop = null; toast.classList.remove('on'); take(out); listen();
   }
 
   // The server taps every phone on the shoulder when something changes. If that line drops, the phone just checks more often.
@@ -109,7 +130,7 @@
     s.onclose = () => { if (s !== socket) return; heard = false; clearInterval(beat); if (code === mine) setTimeout(() => { if (s === socket && code === mine) listen(); }, 4000); };
   }
   let last = 0;
-  setInterval(() => { if (!document.hidden && code && Date.now() - last > (heard ? 15000 : LOCAL ? 300 : 2500)) { last = Date.now(); look(); } }, 250);
+  setInterval(() => { if (code && Date.now() - last > (document.hidden ? 45000 : heard ? 15000 : LOCAL ? 300 : 2500)) { last = Date.now(); look(); } }, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { look(); if (code && socket && socket.readyState > 1) listen(); } });
   addEventListener('online', look);
 
@@ -145,7 +166,7 @@
   const endWords = e => `${NAMES[e.g]}, ${nice(e.how)}, ${COUNTS[e.g]} ends in ${e.digit}`;
   const right = (d, p) => p.g === d.end.g && HOWS[p.how]?.[p.g] === d.end.how && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'));
   const admin = () => here().find(p => p.host), bossGone = () => !v.me.host && away.includes(admin()?.id);
-  // Shown to everybody else when the referee's phone has been gone for a minute.
+  // Shown to everybody else when the referee's phone has been gone for three minutes.
   const rescue = () => bossGone() ? go('takeOver', 'REFEREE IS AWAY - TAKE OVER', 'yellow low') : '';
   const person = id => v.players.find(p => p.id === id);
   const here = () => v.players.filter(p => !p.left);
@@ -548,11 +569,21 @@
     if (['Enter', ' '].includes(e.key) && e.target.matches('li[data-do]')) { e.preventDefault(); return e.target.click(); }
     if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[step === 'join' ? 'joinNow' : 'createNow'](); } });
 
+  async function sit(c, seat) {
+    const open = await isOpen(seat);
+    if (code !== c || key) return;
+    if (open) {
+      // That player is in another tab, so this one can be somebody new.
+      tab.drop(c); code = null; asked = c; step = 'join'; history.replaceState({ step, link: true }, ''); draw(); whoIsIn(c);
+      return say('You have this room open in another tab. Join here as somebody else.');
+    }
+    key = seat; tab.set(c, { key }); memory.set('last', c); tabs?.postMessage({ sit: seat }); look(); listen();
+  }
   function resume(c) {
-    const saved = memory.get(c); if (!saved) return false;
-    code = c; key = saved.key; memory.set('last', c);
+    const saved = seatIn(c); if (!saved) return false;
+    code = c; key = null;
     history.replaceState(null, '', `${location.pathname}?room=${c}`);
-    draw(); look(); listen(); return true;
+    draw(); sit(c, saved.key); return true;
   }
   if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step) whoIsIn(asked); }
 })();
