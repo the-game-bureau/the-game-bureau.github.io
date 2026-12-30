@@ -140,11 +140,24 @@ test('the referee runs the game', () => {
   for (const p of ['p0', 'p1', 'p2']) act(r, p, 'lay', b);
   assert.equal(r.phase, 'pick'); nope(() => act(r, 'p1', 'kickoff', b), /referee.*P0/); nope(() => act(r, 'p1', 'quarter', { drive: 1, quarter: 2 }), /referee/);
   act(r, 'p0', 'kickoff', b); nope(() => act(r, 'p1', 'takeBack', b), /late/); nope(() => act(r, 'p1', 'end', end), /referee/); act(r, 'p0', 'end', end);
-  nope(() => act(r, 'p1', 'fix', end), /referee/); nope(() => act(r, 'p1', 'handOver', { who: 'p1' }), /referee/); nope(() => act(r, 'p1', 'takeOver', {}), /still here/);
+  nope(() => act(r, 'p1', 'fix', end), /referee/); nope(() => act(r, 'p1', 'handOver', { who: 'p1' }), /referee/); nope(() => act(r, 'p1', 'takeOver', { away: ['p0'] }), /Only P0/);
   act(r, 'p0', 'handOver', { who: 'p2' }); assert.equal(view(r, 'p2').me.host, true); assert.equal(view(r, 'p0').me.host, false); nope(() => act(r, 'p0', 'fix', end), /referee/);
-  act(r, 'p1', 'takeOver', { away: ['p2'] }); assert.equal(view(r, 'p1').me.host, true);
-  act(r, 'p1', 'leave', {}); assert.equal(view(r, 'p0').me.host, true, 'the referee left, so the longest-playing one is next');
+  nope(() => act(r, 'p2', 'leave', {}), /somebody else the referee/); act(r, 'p2', 'handOver', { who: 'p0' }); act(r, 'p1', 'leave', {}); assert.equal(view(r, 'p0').me.host, true);
   act(r, 'p0', 'finish', {}); nope(() => act(r, 'p2', 'more', {}), /referee/); act(r, 'p0', 'more', {}); assert.equal(r.phase, 'pick');
+  act(r, 'p0', 'finish', {}); act(r, 'p0', 'leave', {}); assert.equal(view(r, 'p2').me.host, false, 'the job never passes to a player by itself');
+  const solo = newRoom('BCDG', 20); join(solo, 'a', 'A'); act(solo, 'a', 'leave', {}); join(solo, 'b', 'B'); assert.equal(view(solo, 'b').me.host, true);
+});
+test('cards that are picked but not locked in are played when the drive starts', () => {
+  const r = start(4), b = { drive: 1 }, who = id => r.players.find(p => p.id === id), of = (p, k) => p.hand.find(c => (face(c).part || 1) === k);
+  for (const id of ['p1', 'p2']) { const i = r.deck.findIndex(c => face(c).part === 1), p = who(id); [r.deck[i], p.hand[0]] = [p.hand[0], r.deck[i]]; }
+  const c = who('p1').hand.find(c => face(c).part === 1); act(r, 'p1', 'pick', { ...b, result: c });
+  assert.equal(view(r, 'p1').me.picked.result, c); assert.ok(!JSON.stringify(view(r, 'p2')).includes('"picked":{'), 'nobody else sees it'); assert.equal(who('p1').play, null);
+  assert.equal(view(r, 'p2').players.find(p => p.id === 'p1').ready, false);
+  const d = who('p2').hand.find(c => face(c).part === 1); act(r, 'p2', 'pick', { ...b, result: d }); act(r, 'p2', 'pick', b); // changed their mind
+  nope(() => act(r, 'p3', 'pick', { ...b, result: c })); nope(() => act(r, 'p3', 'pick', { ...b, detail: of(who('p3'), 2) ?? 0 }));
+  act(r, 'p0', 'kickoff', b);
+  assert.deepEqual([who('p1').play.cards, who('p1').play.dare, who('p2').play.cards, who('p3').play.cards], [[c], false, [], []]);
+  nope(() => act(r, 'p1', 'pick', b), /late/);
 });
 test('a referee who only runs the game', () => {
   const r = newRoom('BCDF', 20); join(r, 'ref', 'Ref'); assert.equal(r.decks, 2, 'two decks from the start'); nope(() => act(r, 'ref', 'kickoff', { drive: 1 }), /no players/);
@@ -165,9 +178,8 @@ test('a referee who only runs the game', () => {
   act(r, 'p0', 'end', { drive: 1, g: 'td', how: 'RUN', digit: 1 }); whole(r);
   assert.equal(totals(r).p0.points, 1); assert.equal(r.history[0].plays.ref, undefined); assert.equal(who('p0').hand.length, 0);
   nope(() => act(r, 'p0', 'drives', { drives: 1 }), /already on drive 2/);
-  // The referee leaves: whoever has been there longest takes the job and gives their cards back.
-  act(r, 'p0', 'leave'); whole(r); assert.equal(view(r, 'ref').me.host, true); assert.equal(who('ref').hand.length, 0);
-  act(r, 'p1', 'takeOver', { away: ['ref'] }); whole(r); assert.deepEqual([who('p1').hand.length, who('ref').hand.length], [0, 6]);
+  nope(() => act(r, 'p0', 'leave'), /somebody else the referee/); act(r, 'p0', 'handOver', { who: 'ref' }); act(r, 'p0', 'leave'); whole(r); assert.equal(view(r, 'ref').me.host, true); assert.equal(who('ref').hand.length, 0);
+  nope(() => act(r, 'p1', 'takeOver', { away: ['ref'] }), /Only Ref/); act(r, 'ref', 'handOver', { who: 'p1' }); whole(r); assert.deepEqual([who('p1').hand.length, who('ref').hand.length], [0, 6]);
   act(r, 'p1', 'handOver', { who: 'p1' }); assert.equal(who('p1').hand.length, 0);
 });
 
