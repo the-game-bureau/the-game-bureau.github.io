@@ -23,7 +23,7 @@
 
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '';
-  const asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
   // The game lives at app.parlaycards.net. A browser keeps each address's saved seats apart, so the old address sends people on
   // with their seat after the #, which never reaches a server and is gone from the address bar right away.
@@ -77,7 +77,7 @@
   }
   function lost(words) {
     memory.drop(code); memory.drop('last');
-    code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
+    asked = ''; code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
     history.replaceState(null, '', location.pathname); draw(); say(words); return false;
   }
   function enter(out) {
@@ -146,15 +146,14 @@
   const chosen = () => { const r = card(sel.result); return r ? { g: r.part ? r.v : sel.call, joker: !r.part, how: card(sel.detail)?.v ?? null, number: card(sel.number)?.v ?? null } : { g: null }; };
 
   // ---------- screens ----------
+  // Only buttons here. What a choice needs is asked in its pop-up (Kevin, 2026-12-29).
   function door() {
-    const back = memory.get('last'), name = esc(memory.get('name') ?? '');
+    const back = memory.get('last');
     return `<div class="door"><h1 class="name h" aria-label="Parlay Cards Online"><img src="./images/logo-overlap.svg" alt=""><span>${[...'PARLAY'].map(full).join('')}</span><span>${[...'CARDS'].map(full).join('')}</span></h1>
       <p class="lead">Everybody plays on their own phone and pulls from the same deck.</p>
-      ${back && !asked ? go('back', `BACK TO ROOM ${back}`, 'green') : ''}
-      <label>Your name<input id="name" maxlength="14" autocomplete="given-name" value="${name}"></label>
-      ${asked ? `${go('join', `JOIN ROOM ${asked}`, 'green')}<button class="link" data-do="elsewhere">Start or join a different room</button>`
-      : `${go('create', 'START A ROOM')}<div class="or">or</div><label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>${go('join', 'JOIN A ROOM', 'orange')}`}</div>`;
+      ${back ? go('back', `BACK TO ROOM ${back}`, 'green') : ''}${go('create', 'START A ROOM')}${go('join', 'JOIN A ROOM', 'orange')}</div>`;
   }
+  const nameBox = focus => `<label>Your name<input id="name" maxlength="14" autocomplete="given-name" value="${esc(memory.get('name') ?? '')}" ${focus && !memory.get('name') ? 'autofocus' : ''}></label>`;
   const link = () => `${HOME}?room=${v.code}`;
   function invite() {
     const q = qrcode(0, 'M'); q.addData(link()); q.make();
@@ -243,7 +242,9 @@
     // Before starting a room: what the job is (Kevin, 2026-12-29).
     referee: () => `${head("YOU'RE THE REFEREE", 'y')}<div class="in"><p>Whoever starts the room runs the game. You still play your own cards, and you also:</p>
       <ul class="jobs"><li>Deal the cards when everybody's in.</li><li>Tap <b>DRIVE STARTING</b> as each drive starts. That locks everybody's cards.</li><li>Enter how each drive ended.</li><li>Tap the quarter when a new one starts. The 4th and overtime count double.</li></ul>
-      <p>Have to leave? You can make somebody else the referee.</p>${go('createNow', 'CONTINUE', 'green')}${go('cancel', 'CANCEL', 'plain low')}<p class="small center">Cancel if somebody else should start the room.</p></div>`,
+      <p>Have to leave? You can make somebody else the referee.</p>${nameBox()}<div class="row">${go('cancel', 'CANCEL', 'plain')}${go('createNow', 'CONTINUE', 'green')}</div><p class="small center">Cancel if somebody else should start the room.</p></div>`,
+    // Somebody who opened a room's link only has to type a name.
+    join: () => `${head(asked ? `JOIN ROOM ${asked}` : 'JOIN A ROOM', 'o')}<div class="in">${asked ? '' : '<label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" autofocus></label>'}${nameBox(asked)}${go('joinNow', 'JOIN', 'orange')}${asked ? '<button class="link" data-do="elsewhere">Join a different room</button>' : '<p class="small center">Ask the referee for the code.</p>'}</div>`,
     dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${doubling(v.quarter) ? '24 points instead of 12, because it\'s ' + (v.quarter === 5 ? 'overtime' : 'the 4th quarter') : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once every quarter and once in overtime, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
     call: () => `${head('CALL YOUR WILDCARD', 'y')}<div class="in"><p>A wildcard can be any of the three. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
     kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${here().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. This locks everybody's cards, and anybody who isn't down takes a time out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
@@ -282,7 +283,7 @@
   const pickButton = (act, id, name, art, g, off, on) => `<button class="pickb c-${g} ${off ? 'off' : ''}" data-do="${act}" data-id="${id}" aria-label="${name}" aria-pressed="${!!on}"><span class="pic">${art}</span><span class="t h">${T(name)}</span></button>`;
 
   function draw() {
-    const now = JSON.stringify([v, away, sel, pop, offline, code]);
+    const now = JSON.stringify([v, away, sel, pop, offline, code, asked]);
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
@@ -293,7 +294,7 @@
     // A new step starts at the top of the screen.
     const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : '';
     if (spot !== place) { place = spot; scrollTo(0, 0); }
-    if (pop && (v || pop.kind === 'referee')) {
+    if (pop && (v || ['referee', 'join'].includes(pop.kind))) {
       const top = box.scrollTop, same = box.dataset.kind === pop.kind;
       box.innerHTML = pops[pop.kind](); box.dataset.kind = pop.kind;
       if (!box.open) box.showModal();
@@ -308,15 +309,19 @@
   const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } memory.set('name', n); return n; };
   async function getIn(body) {
     if (busy) return; busy = 'in';
-    try { enter(await send(body)); } catch (e) { say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
+    try { enter(await send(body)); } catch (e) { if (e.gone && asked) { asked = ''; draw(); } say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
   }
   const layDown = dare => act('lay', { result: sel.result, call: sel.call, detail: sel.detail, number: sel.number, dare });
   const taps = {
-    create() { if (nameIn()) open({ kind: 'referee' }); }, async createNow() { await getIn({ do: 'create', name: memory.get('name') ?? $('#name').value.trim() }); },
+    create() { open({ kind: 'referee' }); }, createNow() { const name = nameIn(); if (name) getIn({ do: 'create', name }); },
     cancel() { open(null); say('OK! When somebody else starts a room, join with their code.'); },
-    join() { const name = nameIn(); if (!name) return; const c = asked || $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) return say('Type the 4-letter room code.'); getIn({ do: 'join', name, code: c }); },
+    join() { open({ kind: 'join' }); },
+    joinNow() {
+      const c = asked || $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { $('#code').focus(); return say('Type the 4-letter room code.'); }
+      const name = nameIn(); if (name) getIn({ do: 'join', name, code: c });
+    },
     back() { resume(memory.get('last')); },
-    elsewhere() { location.href = location.pathname; },
+    elsewhere() { asked = ''; history.replaceState(null, '', location.pathname); draw(); },
     fresh() { memory.drop('last'); location.href = location.pathname; },
     async share() { const data = { title: 'Parlay Cards', text: `Join my Parlay Cards room: ${v.code}`, url: link() }; try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); say('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') say(data.url); } },
     fewer() { act('drives', { drives: v.drives - 1 }); }, extra() { act('drives', { drives: v.drives + 1 }); },
@@ -365,7 +370,7 @@
   document.addEventListener('click', e => { const el = e.target.closest('[data-do]'); if (el && !el.disabled) taps[el.dataset.do](el); });
   document.addEventListener('keydown', e => {
     if (['Enter', ' '].includes(e.key) && e.target.matches('li[data-do]')) { e.preventDefault(); return e.target.click(); }
-    if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[asked || $('#code')?.value ? 'join' : 'create'](); } });
+    if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[pop?.kind === 'join' ? 'joinNow' : 'createNow'](); } });
 
   function resume(c) {
     const saved = memory.get(c); if (!saved) return false;
@@ -373,5 +378,5 @@
     history.replaceState(null, '', `${location.pathname}?room=${c}`);
     draw(); look(); listen(); return true;
   }
-  if (!(asked && resume(asked))) draw();
+  if (!(asked && resume(asked))) { if (asked.length === 4) pop = { kind: 'join' }; draw(); }
 })();
