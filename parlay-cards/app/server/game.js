@@ -14,9 +14,11 @@ export const DECK = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 
 // The referee only runs the game for now (Kevin, 2026-12-29: "we'll revisit later"). To let the referee play again, make this true.
 // Each room keeps what it started with, and rooms from before this have a referee who plays.
 export const REFEREE_PLAYS = false;
+// Every online room starts with two decks shuffled together (Kevin, 2026-12-29). The printed game keeps one for every 6 players.
+export const START_DECKS = 2;
 export const HAND = 6, PER_DECK = 6, MAX_PLAYERS = 18, MAX_DRIVES = 40;
 
-// A card is a number. The second deck, for 7 or more players, starts at 54, and the third, for 13 or more, at 108.
+// A card is a number. The second deck starts at 54, and the third, for 13 or more players, at 108.
 export const face = id => DECK[id % DECK.length];
 const isResult = id => face(id).part < 2;
 
@@ -42,8 +44,9 @@ const plays = (room, p) => !p.left && (room.refPlays !== false || !isHost(room, 
 const adminOnly = (room, p, what) => isHost(room, p) || no(`Only the referee can ${what}. That's ${adminOf(room).name}.`);
 const say = (room, words) => { room.log.push(words); if (room.log.length > 30) room.log.shift(); };
 
-export function newRoom(code, drives) {
-  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, doubles: true, refPlays: REFEREE_PLAYS, history: [], log: [] };
+export function newRoom(code, drives, decks = START_DECKS) {
+  // Everybody gets cards as they join (Kevin, 2026-12-29), so the first drive is open right away. Rooms from before that start in 'lobby', until the deal.
+  return { code, phase: 'pick', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(Array.from({ length: DECK.length * decks }, (_, i) => i)), decks, discard: [], quarter: 1, doubles: true, refPlays: REFEREE_PLAYS, history: [], log: [] };
 }
 function cleanDrives(n) {
   n = Number(n);
@@ -65,7 +68,7 @@ export function join(room, id, name) {
   if (room.phase === 'over') no('This game is over.');
   const p = { id, name, hand: [], play: null, left: false, drawn: null, tossed: [] };
   room.players.push(p);
-  // One deck for every 6 players, like the rule book.
+  // One deck for every 6 players, like the rule book, but never fewer than the room started with.
   while (playing(room).length > PER_DECK * room.decks) {
     room.deck = shuffle([...room.deck, ...DECK.map((_, i) => i + DECK.length * room.decks)]);
     room.decks++;
@@ -102,8 +105,10 @@ function referee(room, p) {
 const actions = {
   drives(room, p, { drives }) {
     if (!isHost(room, p)) no('Only the referee can change that.');
-    if (room.phase !== 'lobby') no('The game has already started.');
-    room.drives = cleanDrives(drives);
+    if (room.phase === 'over') no('This game is over.');
+    drives = cleanDrives(drives);
+    if (room.phase !== 'lobby' && drives < room.drive) no(`You're already on drive ${room.drive}.`);
+    room.drives = drives;
   },
   deal(room, p) {
     if (!isHost(room, p)) no('Only the referee can deal.');
@@ -171,7 +176,9 @@ const actions = {
   },
 
   // The referee starts the drive, and that locks everybody's cards. Whoever hasn't laid cards down sits out.
-  kickoff(room, p, { drive }) { adminOnly(room, p, 'start the drive'); picking(room, drive); start(room); },
+  kickoff(room, p, { drive }) { adminOnly(room, p, 'start the drive'); picking(room, drive);
+    if (!playing(room).length) no('There are no players yet. Tap INVITE to get people in.');
+    start(room); },
 
   // How the drive ended. The referee enters it, and can fix any drive later.
   end(room, p, { drive, g, how, digit }) {

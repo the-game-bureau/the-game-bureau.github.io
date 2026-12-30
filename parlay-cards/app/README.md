@@ -24,9 +24,9 @@ The live function is a few lines that import `server/index.ts` from GitHub at on
 - Parlays are face up for the whole room as soon as they're laid down (Kevin, 2026-12-28). Once they're down, they can't be changed (Kevin, 2026-12-29). Somebody taking a time out can still change their mind.
 - "Go for it!" (Kevin, 2026-12-29): once a quarter and once in overtime, with all three cards down, a perfect parlay is 12 and anything else is 0. Drives that start in the 4th quarter or overtime count double in every game, so that can be 24. The referee has five switches (1st, 2nd, 3rd, 4th, OT), and fixing a drive can fix its quarter too.
 - One 54-card deck for every 6 players, up to 18 players and three decks, like the rule book. If somebody is looking for a Result card, the next player waits their turn.
-- Keep the rules the same as the rule book (Kevin, 2026-12-29). Only the referee is online only.
+- Keep the rules the same as the rule book (Kevin, 2026-12-29). Online only: the referee, and every room starts with two decks (`START_DECKS` in `server/game.js`, Kevin, 2026-12-29); 13 or more players get a third.
 - The player's screen is only about them (Kevin, 2026-12-29): every button is in one bar at the bottom, and other players, their status and PEEK AT CARDS are only on the score card.
-- No waiting page (Kevin, 2026-12-29): everybody lands on the main screen, with the deck face down until the deal. INVITE (QR code, share buttons) and ROOM (who's here) are in everybody's header.
+- No waiting page (Kevin, 2026-12-29): everybody lands on the main screen, and gets six cards the moment they join (no deal step). INVITE (QR code, share buttons) and ROOM (who's here) are in everybody's header.
 - Everything the game has to say goes on the black ticker under the header (Kevin, 2026-12-29): `telling()` in `room.js` picks the words, `ticker.js` draws the lights. Errors over a pop-up or on the start screen still show where the person is typing. With reduced motion it changes a screenful at a time.
 - Everybody has the same screen (Kevin, 2026-12-29). The referee only has another background and a REFEREE button in the header that opens all the controls: `ref()` in `room.js`.
 - Your hand is three rows, Result (with wildcards), Detail and Number (Kevin, 2026-12-29). Each swipes, and the one you're on is big: `rows()`, `fit()` and `show()` in `room.js`.
