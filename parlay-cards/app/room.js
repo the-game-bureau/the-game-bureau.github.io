@@ -8,7 +8,7 @@
   const $ = s => document.querySelector(s), app = $('#app'), bar = $('#bar'), box = $('#box'), toast = $('#toast'), nav = $('#nav'), tell = $('#tell');
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   // Words in Short Stack, the card lettering. Only for our own words: names people type stay in the plain font.
-  // The lettering has no question mark or colon, so those are left out of the drawing. Screen readers still get them.
+  // The lettering has no colon or comma, so those are left out of the drawing. Screen readers still get them.
   const T = words => words.split(' ').map(w => short([...w].filter(c => c in LETTERS).join(''))).join('');
   const title = (words, cls = '') => `<span class="title h ${cls}">${T(words)}</span>`;
   const go = (act, words, cls = '', extra = '') => `<button class="go ${cls}" data-do="${act}" aria-label="${words}" ${extra}>${T(words)}</button>`;
@@ -32,7 +32,7 @@
     if (!key || (data.ask ?? data.sit) !== key) return;
     if (data.ask) return tabs.postMessage({ taken: key });
     // Another tab sat down here while this one was asleep.
-    tab.drop(code); asked = step = ''; code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
+    tab.drop(code); asked = step = ''; code = key = v = null; version = 0; pop = ended = null; stop = false; box.close(); socket?.close();
     history.replaceState(null, '', location.pathname); draw(); say('This game is open in another tab.');
   };
   let wanted = null;
@@ -44,8 +44,8 @@
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
   let lastNews; // the last line of the room's news this phone has seen
-  let drew = null, hop = null; // the card they just drew, until they've discarded, and the row to go back to if it wasn't what they were after
-  let lane = null, spots = {}, touched = null, handHtml = ''; // the row of cards that's big, and the card in the middle of each row
+  let drew = null; // the card they just drew, until they've discarded
+  let stop = false, ended = null; // they said SKIP, so no more questions, and the drive whose result fills the player's screen
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
   // The game lives at app.parlaycards.net. A browser keeps each address's saved seats apart, so the old address sends people on
@@ -69,10 +69,10 @@
     return out;
   }
   let toastTimer, note = '';
-  // In a room, messages go on the line above the buttons. Over a pop-up or on the start screen they show where the person is looking.
+  // The referee's messages go on the line in the DRIVE panel. Everybody else's pop up over the top of the screen.
   function say(words) {
     clearTimeout(toastTimer);
-    if (v && !box.open) { noteFor(words, 7000); draw(); return; }
+    if (v && boss() && !box.open) { noteFor(words, 7000); draw(); return; }
     (box.open ? box : document.body).append(toast);
     toast.textContent = words; toast.classList.add('on');
     toastTimer = setTimeout(() => toast.classList.remove('on'), 3800);
@@ -105,11 +105,11 @@
   function lost(words) {
     if (memory.get(code)?.key === key) { memory.drop(code); memory.drop('last'); }
     tab.drop(code);
-    asked = step = ''; code = key = v = null; version = 0; pop = null; box.close(); socket?.close();
+    asked = step = ''; code = key = v = null; version = 0; pop = ended = null; stop = false; box.close(); socket?.close();
     history.replaceState(null, '', location.pathname); draw(); say(words); return false;
   }
   function enter(out) {
-    key = out.key; code = out.view.code; version = 0; v = null; drivesSeen = null; sel = {};
+    key = out.key; code = out.view.code; version = 0; v = null; drivesSeen = ended = null; sel = {}; stop = false;
     memory.set(code, { key }); tab.set(code, { key }); memory.set('last', code);
     history.replaceState(null, '', `${location.pathname}?room=${code}`);
     step = ''; pop = null; toast.classList.remove('on'); take(out); listen();
@@ -139,27 +139,24 @@
   // ---------- what's new ----------
   function news() {
     const ids = v.me.hand.map(c => c.id);
-    for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) sel = {};
-    if (v.phase !== 'pick' || v.me.play) { sel = {}; drew = null; }
-    // The card they were after is picked for them, and after the discard they're on the next step (Kevin, 2026-12-29). A wildcard asks for its call first.
+    for (const k of ['result', 'detail', 'number']) if (sel[k] != null && !ids.includes(sel[k])) { sel = {}; stop = false; }
+    if (v.phase !== 'pick' || v.me.play) { sel = {}; stop = false; drew = null; }
+    // The card they were after is picked for them, and after the discard they're on the next question (Kevin, 2026-12-29). A wildcard asks for its call first.
     const got = v.me.hand.find(c => c.id === v.me.drawn), kind = c => c.part || 1;
     if (got) {
       if (drew?.id !== got.id) {
-        drew = { id: got.id, row: lane, found: v.me.hand.filter(c => kind(c) === kind(got)).length < 2 }; lane = null;
+        drew = { id: got.id, found: v.me.hand.filter(c => kind(c) === kind(got)).length < 2 };
         if (drew.found) sel = kind(got) === 1 ? { result: got.id, call: null } : got.part === 2 && sel.result != null ? { ...sel, detail: got.id } : got.part === 3 && sel.detail != null ? { ...sel, number: got.id } : sel;
       }
-    } else if (drew) {
-      const c = v.me.hand.find(c => c.id === drew.id); hop = drew.found ? null : drew.row; drew = null;
-      if (c?.part === 0 && sel.result === c.id && !sel.call) { sel = {}; if (!pop) pop = { kind: 'call', id: c.id }; }
-    }
-    // Something happened in the room: it's on the line for a few seconds. Only the referee needs to know who comes and goes.
+    } else drew = null;
+    // Something happened in the room: it shows for a few seconds. Only the referee needs to know who comes and goes.
     const latest = v.log.at(-1);
-    if (lastNews !== undefined && latest && latest !== lastNews && !latest.startsWith(`${person(v.me.id).name} `) && (boss() || !/ (joined|left)\.$/.test(latest))) noteFor(latest, 5000);
+    if (lastNews !== undefined && latest && latest !== lastNews && !latest.startsWith(`${person(v.me.id).name} `) && (boss() || !/ (joined|left)\.$/.test(latest))) { if (boss()) noteFor(latest, 5000); else if (!pop) say(latest); }
     lastNews = latest ?? null;
     if (drivesSeen === null) drivesSeen = v.history.length;
-    if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
+    if (v.history.length > drivesSeen) { drivesSeen = v.history.length; if (boss()) pop = { kind: 'ended', n: v.history.at(-1).n }; else { pop = null; ended = v.history.at(-1).n; } }
     else if (['end', 'ref', 'fixes', 'crew'].includes(pop?.kind) && !v.me.host) pop = null;
-    else if (['dare', 'call'].includes(pop?.kind) && !v.me.plays) pop = null;
+    else if (pop?.kind === 'dare' && !v.me.plays) pop = null;
     else if (['takeOver', 'finish'].includes(pop?.kind) && (pop.kind === 'finish') !== v.me.host) pop = null;
     else if (pop?.kind === 'dare' && (v.phase !== 'pick' || v.me.play)) pop = null;
     else if (pop?.kind === 'end' && v.phase !== 'live' && !pop.fix) pop = null;
@@ -168,10 +165,11 @@
   // ---------- drawing cards ----------
   const STRIP = 2.5 / 3;
   // Cards 1 and 3 lie on the detail card, like on a table. A wildcard (joker in the code and in saved games, its old name) stays a wildcard, with only the result it was called.
-  function parlay({ g, joker, how, number }) {
+  // On your own screen each card has its name (ids), so it glides here from where you tapped it. Unused parts of a lone detail card fade.
+  function parlay({ g, joker, how, number }, ids = [], cls = '') {
     if (g == null) return '';
-    const cards = [how != null && [2.5 - STRIP * Object.keys(RESULTS).indexOf(g), front({ part: 2, v: how })], [0, joker ? `<div class="call-${g}">${front({ part: 0 })}</div>` : front({ part: 1, v: g })], number != null && [2.5 + STRIP, front({ part: 3, v: number })]].filter(Boolean);
-    return `<div class="parlay ${how == null ? 'n1' : ''}" aria-hidden="true">${cards.map(([left, html]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))">${html}</div>`).join('')}</div>`;
+    const cards = [how != null && [2.5 - STRIP * Object.keys(RESULTS).indexOf(g), `<div class="${number == null ? `on-${g}` : ''}">${front({ part: 2, v: how })}</div>`, ids[1]], [0, joker ? `<div class="call-${g}">${front({ part: 0 })}</div>` : front({ part: 1, v: g }), ids[0]], number != null && [2.5 + STRIP, front({ part: 3, v: number }), ids[2]]].filter(Boolean);
+    return `<div class="parlay ${how == null ? 'n1' : number == null ? 'n2' : ''} ${cls}" aria-hidden="true">${cards.map(([left, html, id]) => `<div style="left:calc(${left.toFixed(4)}*var(--i))${id != null ? `;view-transition-name:c${id}` : ''}">${html}</div>`).join('')}</div>`;
   }
   const words = p => p?.g == null ? 'Time out' : [NAMES[p.g] + (p.joker ? ' (wildcard)' : ''), p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())].filter(Boolean).join(', ') + (p.dare ? '. Going for it!' : '');
   const cardWords = c => c.part === 0 ? 'Wildcard' : c.part === 1 ? `${NAMES[c.v]}, Result card` : c.part === 2 ? `Detail card: ${Object.values(HOWS[c.v]).map(nice).join(', ')}` : `${nice(c.v.toUpperCase())}, Number card`;
@@ -183,10 +181,10 @@
   const endWords = e => `${NAMES[e.g]}, ${nice(e.how)}, ${COUNTS[e.g]} ends in ${e.digit}`;
   const right = (d, p) => p.g === d.end.g && HOWS[p.how]?.[p.g] === d.end.how && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'));
   // The cards from one parlay, side by side: which ones hit, and which didn't. Only hits before the first miss score.
-  function hits(d, p) {
+  function hits(d, p, cls = '') {
     const same = p.g === d.end.g, ok = [same, same && HOWS[p.how]?.[p.g] === d.end.how, same && (p.number === 'any' || p.number === (d.end.digit % 2 ? 'odd' : 'even'))], first = ok.indexOf(false);
     const cards = [[p.joker ? `<div class="call-${p.g}">${front({ part: 0 })}</div>` : front({ part: 1, v: p.g }), NAMES[p.g]], p.how != null && [`<div class="on-${p.g}">${front({ part: 2, v: p.how })}</div>`, nice(HOWS[p.how][p.g])], p.number && [front({ part: 3, v: p.number }), nice(p.number.toUpperCase())]].filter(Boolean);
-    return `<div class="hits">${cards.map(([html, name], k) => { const hit = ok[k] && (first < 0 || k < first), late = ok[k] && !hit; return `<div class="${hit ? 'hit' : 'no'}"><div aria-hidden="true">${html}</div><p><span class="sr">${name}: </span><b>${hit ? '✓ HIT' : late ? 'NO POINTS' : '✕ MISS'}</b>${late ? '<small>Right, but the card before it missed</small>' : ''}</p></div>`; }).join('')}</div>`;
+    return `<div class="hits ${cls}">${cards.map(([html, name], k) => { const hit = ok[k] && (first < 0 || k < first), late = ok[k] && !hit; return `<div class="${hit ? 'hit' : 'no'}" style="--k:${k}"><div aria-hidden="true">${html}</div><p><span class="sr">${name}: </span><b>${hit ? '✓ HIT' : late ? 'NO POINTS' : '✕ MISS'}</b>${late ? '<small>Right, but the card before it missed</small>' : ''}</p></div>`; }).join('')}</div>`;
   }
   const admin = () => here().find(p => p.host), bossGone = () => !v.me.host && away.includes(admin()?.id);
   // Shown to everybody else when the referee's phone has been gone for three minutes.
@@ -231,14 +229,10 @@
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>`;
   }
-  /* A button shows only when it can be used, next to what it's for, and none are ever gray (Kevin, 2026-12-29). DRAW is on the card back. Right under
-     the cards there's one place for the rest: TIME OUT with nothing picked, then LAY THEM DOWN, and GO FOR IT! beside it with all three. Its
-     height is kept while somebody picks, so the cards don't move when a button comes or goes. The line of words is right above it. */
-  const dock = (buttons, slot = '') => `<div class="dock turf">${tip()}${buttons}${slot}</div>`;
-
+  // A button shows only when it can be used, next to what it's for, and none are ever gray (Kevin, 2026-12-29).
   // Before the deal: the same screen, with the deck still face down (Kevin, 2026-12-29: no waiting page).
   function lobby() {
-    return `<div class="play fit"><h1 class="sr">Parlay Cards</h1><div class="pile" aria-hidden="true">${back()}${back()}${back()}</div>${dock(rescue())}</div>`;
+    return `<div class="play"><h1 class="sr">Parlay Cards</h1><div class="pile" aria-hidden="true">${back()}${back()}${back()}</div><div class="dock turf">${tip()}${rescue()}</div></div>`;
   }
 
   // Everybody's parlay, face up, on the score card. Yours is first.
@@ -251,70 +245,93 @@
     const got = p.hand.find(c => c.id === p.drawn);
     return got || p.tossed.length ? `<li><div class="who"><span>${esc(p.name)}</span><span class="small">${hunting(p)}</span></div>${got ? `<p>Drew ${cardWords(got)}</p>${mini([got])}` : ''}${p.tossed.length ? `<p>Discarded ${p.tossed.map(cardWords).join('; ')}</p>${mini(p.tossed)}` : ''}</li>` : '';
   }).join('');
-  // The main screen is only about you. Everybody else is on the score card (Kevin, 2026-12-29).
-  /* Your hand: a row for each kind of card, and each row swipes. The row you're on is big and the others are small. It moves on by itself
-     as you pick, and touching a small row makes it the big one (Kevin, 2026-12-29). Wildcards are in the Result row. */
-  // The titles walk a player through (Kevin, 2026-12-29; the first one is Kevin's words). A step that's done gets a check mark.
-  const STEPS = ['CHOOSE A RESULT CARD FIRST', 'ADD A DETAIL CARD', 'ADD A NUMBER CARD'];
-  function rowTitle(k, big, { picking, tossing, need, done }) {
-    const words = tossing && big ? 'DISCARD ONE CARD' : done && !big ? ['RESULT CARD', 'DETAIL CARD', 'NUMBER CARD'][k] : picking || (need && !tossing) ? STEPS[k] : ['RESULT', 'DETAIL', 'NUMBER'][k], step = done || words === STEPS[k];
-    return `<h3 aria-label="${step ? `${k + 1}. ` : ''}${words}${done ? ', done' : ''}">${step ? `<span class="n ${done ? 'done' : ''}">${done ? '✓' : k + 1}</span>` : ''}<span class="w">${T(words)}</span>${step && big && k ? '<span class="maybe">optional</span>' : ''}</h3>`;
-  }
-  // A row with no cards of its kind is a face-down card to draw (Kevin, 2026-12-29).
-  const drawCard = big => `<div class="blank">${back()}${big && !waiting() ? go('draw', 'DRAW') : ''}</div>`;
-  function rows(hand, { picking, tossing, got, r, d, need }) {
-    const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0, can = k => !tossing && v.me.missing?.includes(k + 1), open = k => has(k) || can(k);
-    const put = [1, 2, 3].map(n => v.me.play?.cards.length >= n); // an empty row isn't a hand that never had one
-    const full = !need && r && (d ? sel.number != null || !open(2) : !open(1)); // nothing left to add: every row is small (Kevin, 2026-12-29)
-    const next = v.me.play || full ? -1 : need && !tossing ? 0 : tossing ? (got?.part > 1 && list[got.part - 1].length > 1 ? got.part - 1 : list.reduce((a, l, k) => l.length > list[a].length ? k : a, 0)) : !r && has(0) ? 0 : !d && open(1) ? 1 : open(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
-    const big = lane ?? next;
-    if (tossing && got) spots[Math.max(0, got.part - 1)] ??= got.id;
-    return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}>${rowTitle(k, k === big, { picking, tossing, need, done: picking && [sel.result, sel.detail, sel.number][k] != null })}<div class="swipe">${list[k].map(c => {
-      const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? list[k].length > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
-      const act = k !== big ? `data-do="lane" data-id="${k}" data-card="${c.id}"` : tossing && can ? `data-do="toss" data-id="${c.id}"` : picking ? `data-do="tap" data-id="${c.id}" aria-pressed="${at >= 0}"` : 'aria-disabled="true"';
-      return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
-    }).join('') || (can(k) ? drawCard(big === k) : `<p>${put[k] ? `Your ${kind} card is down` : `No ${kind} cards`}</p>`)}</div></section>`).join('')}</div>`;
-  }
-  // What to do right now. The numbered steps and the buttons say most of it, so this is only what they don't.
-  function asking() {
-    const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn);
-    if (me.play) return me.play.dare ? 'Going for it: double or nothing!' : `${me.play.g ? "You're set." : 'Time out.'} Waiting for the drive to start.`;
-    if (need === 'toss') return got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'}` : '';
-    if (need && need !== 'draw') return 'No Result cards are left. Take a time out.';
-    const look = need === 'draw' ? 1 : r && !d && me.missing?.includes(2) ? 2 : r && d && !n && me.missing?.includes(3) ? 3 : 0;
-    if (look) return waiting() ? "Somebody else is drawing. You're next." : `Draw and discard until you get a ${['', 'Result', 'Detail', 'Number'][look]} card.`;
-    return doubling(v.quarter) ? `${late(v.quarter)}: points count double!` : n ? 'Lay them down before the drive starts.' : 'Pick before the drive starts.';
-  }
+  /* The player's screen: three questions, one at a time, and every answer is a card on the screen (Kevin picked it from three demos, 2026-12-30:
+     "it needs to be understandable. fun."). Then the parlay in plain words, a football rolling down the field, and the cards turning up HIT or MISS.
+     It's only about you. Everybody else is on the score card (Kevin, 2026-12-29). */
+  const KIND = [, 'Result', 'Detail', 'Number'], kindOf = c => c.part || 1, ofKind = k => v.me.hand.filter(c => kindOf(c) === k), mine = () => [sel.result, sel.detail, sel.number];
+  // Which question is next. 4 is the finished parlay: all three answered, SKIP, or no such cards left to draw.
+  const at = () => { const more = k => ofKind(k).length || v.me.missing.includes(k); return !chosen().g ? 1 : stop ? 4 : sel.detail == null ? (more(2) ? 2 : 4) : sel.number == null && more(3) ? 3 : 4; };
+  const times = q => doubling(q) ? 2 : 1, pts = n => `${n} ${n === 1 ? 'point' : 'points'}`;
   const waiting = () => v.me.wait && !away.includes(v.me.wait);
-  // One plain line above the buttons, on every screen in a room (Kevin, 2026-12-29: no more ticker). It never repeats what's already on the screen.
+  const say2 = (words, cls = '') => `<span class="say h ${cls}" role="img" aria-label="${words}">${T(words)}</span>`;
+  const ask = (words, small = '') => `<div class="ask2"><h1 aria-label="${words}">${say2(words)}</h1>${offline ? '<p>No connection. Trying again.</p>' : small ? `<p>${small}</p>` : ''}</div>`;
+  function question() {
+    const g = chosen().g, m = times(v.quarter);
+    return [, ['HOW WILL IT END?', `Pick how this drive ends. ${pts(m)}${m > 1 ? `, double in ${v.quarter === 5 ? 'overtime' : 'the 4th quarter'}` : ''}.`],
+      [{ td: 'RUN OR PASS?', fg: 'GOOD OR MISS?', to: 'PUNT OR OTHER?' }[g], `${{ td: 'How will they score it?', fg: 'Will the kick be good?', to: 'How will they lose the ball?' }[g]} ${2 * m} more points.`],
+      ['ODD OR EVEN?', `Last digit of ${{ td: "the scorer's jersey", fg: 'the kick, in yards', to: 'the game clock' }[g]}. ${3 * m} more points.`]][at()];
+  }
+  const cardName = c => { const g = chosen().g; return c.part === 0 ? 'WILDCARD' : c.part === 1 ? RESULTS[c.v].name : c.part === 3 ? c.v.toUpperCase() : HOWS[c.v][g ?? 'td']; };
+  // A detail card shows only the part that counts for the result you picked.
+  const cardHtml = c => { const g = chosen().g; return `<div class="${c.part === 2 && g ? `on-${g}` : ''}">${front(c)}</div>`; };
+  const order = c => kindOf(c) * 10 + (c.part === 0 ? 9 : ['td', 'fg', 'to', 0, 1, 'odd', 'even', 'any'].indexOf(c.v));
+  // Two of the same card are one answer.
+  const answers = list => [...list].sort((a, b) => order(a) - order(b)).filter((c, i, all) => all.findIndex(x => x.part === c.part && x.v === c.v) === i);
+  const canToss = () => v.me.hand.filter(c => ofKind(kindOf(c)).length > 1 && !mine().includes(c.id));
+  // What has to happen, in plain words.
+  function wins({ g, how, number }, m = 1) {
+    const a = { td: 'the offense scores a touchdown', fg: 'they try a field goal', to: 'they give up the ball' }[g];
+    const b = how == null ? '' : { RUN: ' on a run', PASS: ' on a pass', GOOD: " and it's good", MISS: ' and miss', PUNT: ' on a punt', OTHER: ' any way but a punt' }[HOWS[how][g]];
+    const c = !number ? '' : number === 'any' ? ', with any number' : { td: `, by a player with an ${number} number`, fg: `, from an ${number} number of yards`, to: `, with the clock on an ${number} number` }[g];
+    return [(how == null ? 1 : number == null ? 3 : 6) * m, `${a}${b}${c}`];
+  }
+  const later = () => at() === 1 ? go('sit', 'TIME OUT', 'plain low') : go('skip', 'SKIP', 'plain low');
+  const foot = html => `<div class="foot">${rescue()}${html}</div>`;
+  function pickScreen() {
+    if (v.me.play) return watching(false);
+    const toss = v.me.need === 'toss', c = card(sel.result), p = chosen(), s = at();
+    const done = [p.g && NAMES[p.g], p.how != null && nice(HOWS[p.how][p.g]), p.number && nice(p.number.toUpperCase())];
+    const steps = `<ol class="steps">${[1, 2, 3].map(k => `<li class="${done[k - 1] ? 'done' : k === s && !toss ? 'now' : ''}">${done[k - 1] ? `<button data-do="undo" data-id="${k}" aria-label="${k}. ${done[k - 1]}. Change it">✓ ${done[k - 1]}</button>` : `<span>${k}</span>`}</li>`).join('')}</ol>`;
+    if (toss) return `${steps}${ask('DISCARD ONE', drewWords())}${grid(answers(canToss()), 'toss')}${foot('')}`;
+    if (v.me.need === 'none') return `${steps}${ask('NO RESULT CARD', 'There are none left to draw. Take a time out.')}<div class="stage"></div>${foot(later())}`;
+    // The call is the answer to the first question, so it's asked right here.
+    if (c?.part === 0 && !sel.call) return `${steps}${ask('CALL YOUR WILDCARD', 'It can be any of the three. How will this drive end?')}<div class="calls">${Object.keys(NAMES).map(g => `<button class="call c-${g}" data-do="call" data-id="${g}" aria-label="${NAMES[g]}"><span>${RESULTS[g].art}</span>${T(RESULTS[g].name)}</button>`).join('')}</div>${foot('<button class="link" data-do="undo" data-id="1">Pick another card</button>')}`;
+    if (s === 4) {
+      const [n, w] = wins(p, times(v.quarter));
+      return `${ask('YOUR PARLAY')}<div class="stage">${parlay(p, mine(), 'fill')}</div><p class="plain">You get <b>${pts(n)}</b> if ${w}.</p>
+        ${foot(`${go('lay', 'LAY THEM DOWN')}${p.number && v.me.canDare ? go('dare', 'GO FOR IT!', 'orange') : ''}<button class="link" data-do="undo">Change it</button>`)}`;
+    }
+    if (!ofKind(s).length) return `${steps}${ask(`NO ${KIND[s].toUpperCase()} CARD`, waiting() ? "Somebody else is drawing. You're next." : 'Draw one, discard one, until you get it.')}<div class="stage grid" style="--cols:1;--rows:1">${waiting() ? `<div class="bare" style="view-transition-name:deck">${back()}</div>` : `<button class="bare deck" data-do="draw" aria-label="Draw a card">${back()}<span class="go">${T('DRAW')}</span></button>`}</div>${foot(later())}`;
+    return `${steps}${ask(...question())}${grid(answers(ofKind(s)), 'tap')}${foot(later())}`;
+  }
+  const drewWords = () => { const c = card(v.me.drawn); return !c ? '' : `You drew ${c.part === 0 ? 'a wildcard' : c.part === 1 ? `a ${NAMES[c.v]} card` : c.part === 2 ? 'a Detail card' : `an ${nice(c.v.toUpperCase())} card`}. Keep six.`; };
+  function grid(list, act) {
+    const n = list.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1;
+    return `<div class="stage grid" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">${list.map((c, i) => `<button class="bare tile" data-do="${act}" data-id="${c.id}" style="--k:${i};view-transition-name:c${c.id}" aria-label="${act === 'toss' ? `Discard ${cardWords(c)}` : cardName(c)}">${cardHtml(c)}${act === 'toss' ? '' : `<span class="lab h">${T(cardName(c))}</span>`}</button>`).join('')}</div>`;
+  }
+  // Cards down, then the drive itself.
+  const BALL = '<svg viewBox="0 0 64 38" aria-hidden="true"><path d="M2 19C12 2 52 2 62 19 52 36 12 36 2 19z" fill="#FF6700" stroke="#16181A" stroke-width="3"/><path d="M20 19h24M25 14v10M32 13v12M39 14v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  function watching(on) {
+    const p = v.me.play, m = times(v.quarter);
+    const [n, w] = p?.g ? wins(p, m) : [];
+    return `${ask(p?.g ? (on ? 'ROOT FOR THIS' : 'CARDS ARE DOWN') : on ? 'DRIVE UNDERWAY' : 'TIME OUT')}<div class="stage">${p?.g ? parlay(p, p.cards, 'fill') : `<p class="plain">${p ? 'You sit this one out.' : "You're in on the next one."}</p>`}</div>
+      ${p?.g ? `<p class="plain">${p.dare ? `<b>Double or nothing!</b> ${pts(12 * m)}` : `<b>${pts(n)}</b>`} if ${w}.</p>` : ''}
+      <div class="field ${on ? 'moving' : ''}"><i>${BALL}</i></div><p class="tip">${on ? 'Drive underway.' : 'Waiting for the drive to start.'}</p>
+      ${foot(!on && !p.g ? go('takeBack', 'CHANGE MY MIND', 'plain low') : '')}`;
+  }
+  const liveScreen = () => watching(true);
+  // How the drive ended: your cards get their stamps one by one, then the points, then everybody's cards (the end-of-drive box Kevin asked for, 2026-12-29).
+  function resultScreen() {
+    const d = v.history.find(x => x.n === ended), p = d.plays[v.me.id], n = d.points[v.me.id] ?? 0, perfect = n > 0 && right(d, p);
+    const all = v.players.filter(x => x.id !== v.me.id && d.plays[x.id]).sort((a, b) => d.points[b.id] - d.points[a.id]);
+    const cheer = !p?.g ? (p ? 'TIME OUT' : 'DRIVE OVER') : perfect ? 'PERFECT PARLAY' : n ? pts(n).toUpperCase() : 'NO POINTS';
+    const bits = perfect ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<i style="--x:${i * 61 % 100}vw;--d:${(2.6 + i * 37 % 90 / 100).toFixed(2)}s;--r:${i * 197 % 900}deg;--c:${['#179B46', '#FFCD00', '#FF6700', '#fff'][i % 4]}"></i>`).join('')}</div>` : '';
+    return `<div class="res"><div class="banner c-${d.end.g}">${say2(RESULTS[d.end.g].name)}<p>${nice(d.end.how)}, ${COUNTS[d.end.g]} ends in ${d.end.digit}</p>${doubling(d.quarter) ? `<p>Double points in ${d.quarter === 5 ? 'overtime' : 'the 4th quarter'}</p>` : ''}</div>
+      ${p?.g ? hits(d, p, 'show') : ''}<div class="cheer ${p?.g ? '' : 'now'}">${say2(cheer)}${perfect ? `<b>+${n}</b>` : ''}</div>${p?.dare ? `<p class="plain rest2">Double or nothing.${n ? '' : ' It took all three cards.'}</p>` : ''}
+      <ul class="shown rest2">${all.map(x => { const play = d.plays[x.id], got = d.points[x.id]; return `<li><div class="who"><span>${esc(x.name)}${got && right(d, play) ? '<br><span class="small">Perfect parlay!</span>' : ''}</span><span class="got ${got ? '' : 'nil'}">${pts(got)}</span></div>${play.g ? hits(d, play, 'mini2') : '<p>Time out</p>'}${play.dare ? '<p class="small">Went for it: double or nothing.</p>' : ''}</li>`; }).join('')}</ul></div>
+      ${foot(go('next', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green'))}${bits}`;
+  }
+  // The referee's line, and what a screen reader hears when a player's screen changes.
   function telling() {
     if (offline) return 'No connection. Trying again.';
     if (!v) return 'Finding your room.';
     if (note) return note;
     const n = players().length, left = players().filter(p => !p.ready).length;
-    if (v.phase === 'live') return boss() || v.me.play?.g ? 'Drive underway.' : '';
-    if (v.phase === 'pick') return !boss() ? asking() : !n ? '' : left ? `${left} of ${n} still picking.` : 'Everybody is ready.';
+    if (v.phase === 'live') return 'Drive underway.';
+    if (v.phase === 'pick') return !boss() ? (v.me.play ? 'Waiting for the drive to start.' : '') : !n ? '' : left ? `${left} of ${n} still picking.` : 'Everybody is ready.';
     return v.phase === 'lobby' ? 'Waiting for the deal.' : '';
   }
   const tip = () => { const words = telling(); return words ? `<p class="tip" aria-hidden="true">${v.phase === 'live' && !note ? lock(false) : ''}${esc(words)}</p>` : ''; };
-  function pickScreen() {
-    const me = v.me, mine = me.play ?? chosen(), need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null;
-    const picking = !me.play && !need, tossing = need === 'toss', got = card(me.drawn);
-    const buttons = me.play ? (me.play.g ? '' : go('takeBack', 'CHANGE MY MIND', 'plain')) : tossing ? '' : !r ? go('sit', 'TIME OUT', 'plain') : go('lay', 'LAY THEM DOWN') + (n && me.canDare ? go('dare', 'GO FOR IT!', 'orange') : '');
-    const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
-    const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    return `<div class="play fit"><h1 class="sr">Build your parlay</h1>
-      ${me.play ? `<div class="table">${mine.g ? parlay(mine) : '<p>No parlay this time.</p>'}</div>` : ''}${mine.g ? `<p class="sr">Your parlay: ${words(mine)}</p>` : ''}
-      ${rows(hand, { picking, tossing, got, r, d, need })}
-      ${dock(rescue(), me.play?.g ? '' : `<div class="row slot">${buttons}</div>`)}</div>`;
-  }
-
-  function liveScreen() {
-    const p = v.me.play;
-    return `<div class="play"><h1 class="sr">Watch the drive</h1>
-      <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'Drive underway.' : "Drive underway. You're in on the next one."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
-      ${dock(rescue())}</div>`;
-  }
 
   // Most points wins, then most perfect parlays, then they share it.
   const ranked = () => v.players.filter(p => p.plays || p.points).sort((a, b) => b.points - a.points || b.perfect - a.perfect);
@@ -346,7 +363,6 @@
   const head = (words, color = '') => `<div class="head ${color}"><h2 class="title h" style="font-size:27px" aria-label="${words}">${T(words)}</h2><button class="x" data-do="close" aria-label="Close">✕</button></div>`;
   const pops = {
     dare: () => `${head('GO FOR IT!', 'o')}<div class="in"><p><b>Double or nothing.</b> If all three cards are right, you get ${doubling(v.quarter) ? '24 points instead of 12, because it\'s ' + (v.quarter === 5 ? 'overtime' : 'the 4th quarter') : '12 points instead of 6'}. If any card is wrong, you get 0.</p><p>You can do this once every quarter and once in overtime, and you can't change your mind.</p>${go('dareNow', 'GO FOR IT!', 'orange')}${go('close', 'NOT NOW', 'plain low')}</div>`,
-    call: () => `${head('CALL YOUR WILDCARD', 'y')}<div class="in"><p>A wildcard can be any of the three. How will this drive end? Once it's down, you can't change your call.</p><div class="picks">${Object.keys(NAMES).map(g => pickButton('call', g, RESULTS[g].name, RESULTS[g].art, g)).join('')}</div></div>`,
     kickoff: () => `${head('START THE DRIVE?')}<div class="in"><p>Not down yet: <b>${players().filter(p => !p.ready).map(p => p.id === v.me.id ? 'you' : esc(p.name)).join(', ')}</b>. This locks everybody's cards, and anybody who isn't down takes a time out.</p>${go('kickoffNow', 'START IT', 'green')}${go('close', 'WAIT', 'plain low')}</div>`,
     // Everybody's hand. The player who was tapped comes first.
     hands() {
@@ -405,106 +421,41 @@
   const way = (to, words) => `<a class="go plain low" href="${to}${encodeURIComponent(inviteWords())}" ${to.startsWith('https') ? 'target="_blank" rel="noopener"' : ''} aria-label="${words}">${T(words)}</a>`;
   const pickButton = (act, id, name, art, g, off, on) => `<button class="pickb c-${g} ${off ? 'off' : ''}" data-do="${act}" data-id="${id}" aria-label="${name}" aria-pressed="${!!on}"><span class="pic">${art}</span><span class="t h">${T(name)}</span></button>`;
 
-  // Sizes the rows to the space for them, and keeps the card you were on in the middle.
-  function fit(fresh) {
-    const hand = $('.fit .hand'); if (!hand) return;
-    const h = hand.clientHeight, w = hand.clientWidth;
-    let small, large = 60;
-    if (hand.querySelector('.big')) {
-      const room = (h - 52 - hand.querySelector('.big h3').offsetHeight) / 3.5; small = Math.max(18, Math.min(30, .19 * room));
-      large = Math.max(40, Math.min(110, w * .64 / 2.5, room - 2 * small)); small = Math.max(small, Math.min(34, (room - large) / 2));
-    } else small = Math.max(15, Math.min(34, (h - 52) / 10.5));
-    const size = `${small.toFixed(1)}px`, much = `${large.toFixed(1)}px`;
-    if (!fresh && hand.style.getPropertyValue('--s') === size && hand.style.getPropertyValue('--b') === much) return;
-    hand.style.setProperty('--s', size); hand.style.setProperty('--b', much);
-    hand.querySelectorAll('.lane').forEach(row => {
-      const line = row.querySelector('.swipe'), at = line.querySelector(`[data-c="${spots[row.dataset.lane]}"]`) ?? line.querySelector('.on');
-      if (at) line.scrollLeft = at.offsetLeft + at.offsetWidth / 2 - line.clientWidth / 2;
-    });
+  /* Puts a new screen up. If nothing on it changed, it stays as it is, so news from other phones never restarts anything that moves.
+     On a player's screen the cards glide from one step to the next, where the browser can do that. */
+  let screenHtml = '', scene = '';
+  function show(html, then) {
+    if (html === screenHtml) return then();
+    screenHtml = html;
+    const player = document.body.classList.contains('player'), now = player ? JSON.stringify([place, at(), v.me.need, ended]) : '', fresh = now && now !== scene;
+    scene = now;
+    const put = () => { if (html !== screenHtml) return; app.className = player ? `${fresh ? 'fresh' : ''} ${v.me.need === 'toss' ? '' : 'choosing'}` : ''; app.innerHTML = html; then(); };
+    if (fresh && document.startViewTransition && !document.hidden && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const t = document.startViewTransition(put); for (const x of [t.ready, t.finished]) x.catch(() => {}); } else put();
   }
-  // Puts a new screen up. If your cards haven't changed, their rows stay as they are, so news from other phones never stops a swipe.
-  function show(html) {
-    const t = document.createElement('template'); t.innerHTML = html;
-    const now = t.content.querySelector('.hand'), old = app.querySelector('.hand'), same = now && old && now.outerHTML === handHtml;
-    handHtml = now?.outerHTML ?? '';
-    if (!same) { app.replaceChildren(t.content); return fit(true); }
-    const play = old.parentElement, fresh = now.parentElement;
-    [...play.childNodes].forEach(x => x !== old && x.remove()); [...app.childNodes].forEach(x => x !== play && x.remove());
-    const all = [...fresh.childNodes], at = all.indexOf(now); old.before(...all.slice(0, at)); old.after(...all.slice(at + 1));
-    play.before(...[...t.content.childNodes].filter(x => x !== fresh));
-    fit();
-  }
-  const settle = {};
-  app.addEventListener('pointerdown', e => { const row = e.target.closest('.lane'); touched = row && { k: row.dataset.lane, x: e.clientX, y: e.clientY, big: row.matches('.big') }; });
-  // A swipe on a small row with nothing to scroll still makes it the big one. Phones cancel the pointer during a swipe, so touches are checked too.
-  const swiped = ({ clientX, clientY }) => {
-    const row = touched && !touched.big && app.querySelector(`.lane[data-lane="${touched.k}"] .swipe`);
-    if (row && row.scrollWidth <= row.clientWidth && Math.abs(clientX - touched.x) > Math.max(14, Math.abs(clientY - touched.y))) { lane = Number(touched.k); touched = null; draw(); }
-  };
-  addEventListener('pointerup', swiped); addEventListener('touchend', e => swiped(e.changedTouches[0]), { passive: true });
-  // On a computer, click and drag moves a row like a swipe (Kevin, 2026-12-29). Letting go never picks the card under the mouse.
-  const nearest = line => {
-    const mid = line.scrollLeft + line.clientWidth / 2, from = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
-    return [...line.querySelectorAll('button[data-c]')].sort((a, b) => from(a) - from(b))[0];
-  };
-  let drag = null, dragged = false;
-  app.addEventListener('pointerdown', e => {
-    dragged = false; drag = null;
-    const row = e.pointerType === 'mouse' && e.button === 0 && e.target.closest('.lane');
-    if (row) { const line = row.querySelector('.swipe'); drag = { row, line, x: e.clientX, from: line.scrollLeft }; }
-  });
-  addEventListener('pointermove', e => {
-    if (!drag || (!dragged && Math.abs(e.clientX - drag.x) < 6)) return;
-    if (!e.buttons) return letGo();
-    if (!dragged) { dragged = true; drag.line.classList.add('drag'); drag.line.setPointerCapture(e.pointerId); }
-    drag.line.scrollLeft = drag.from + drag.x - e.clientX;
-  });
-  function letGo() {
-    const { row, line } = drag ?? {}; drag = null;
-    if (!line || !dragged) return;
-    const card = nearest(line);
-    if (line.isConnected && card && (line.scrollLeft || row.matches('.big'))) spots[row.dataset.lane] = Number(card.dataset.c);
-    if (!row.matches('.big')) { lane = Number(row.dataset.lane); touched = null; return draw(); }
-    if (card) line.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - line.clientWidth / 2, behavior: 'smooth' });
-    setTimeout(() => line.classList.remove('drag'), 400);
-  }
-  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
-  addEventListener('click', e => { if (dragged && e.detail) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  app.addEventListener('dragstart', e => { if (e.target.closest?.('.hand')) e.preventDefault(); });
-  app.addEventListener('scroll', e => {
-    const line = e.target, row = line.closest?.('.lane'); if (!row) return;
-    const k = row.dataset.lane; clearTimeout(settle[k]);
-    settle[k] = setTimeout(() => {
-      if (!line.isConnected || touched?.k !== k || drag) return;
-      const near = nearest(line); if (!near) return;
-      spots[k] = Number(near.dataset.c);
-      if (!row.matches('.big')) { lane = Number(k); draw(); }
-    }, 160);
-  }, true);
-  addEventListener('resize', () => fit());
   function draw() {
-    const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step, lane, note]);
+    const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step, stop, ended, note]);
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
     bar.hidden = !code;
-    document.body.className = v?.me.host ? 'ref' : '';
-    const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step, moved = spot !== place;
-    if (moved) { place = spot; lane = hop; hop = null; spots = {}; }
-    show((!code ? door() : !v ? `<p class="wait" aria-hidden="true">${telling()}</p>` : boss() ? control() : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]()));
+    const player = v && !boss() && (ended != null || ['pick', 'live'].includes(v.phase));
+    document.body.className = `${v?.me.host ? 'ref' : ''} ${player ? 'player' : ''}`;
+    const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need, ended].join() : step, moved = spot !== place;
+    place = spot;
     if (code) {
-      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${v.phase === 'over' ? '' : go('invite', 'INVITE', 'low')}${go('room', 'ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low wide')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
+      nav.innerHTML = `<img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span><span class="of">${!v || v.phase === 'lobby' ? `Room ${code}` : `Drive ${ended ?? v.drive} of ${v.drives}, ${PARTS[ended != null ? v.history.find(d => d.n === ended).quarter ?? 1 : v.quarter]}`}</span></div>${v && !boss() ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}${v ? `<div class="menu">${v.phase === 'over' ? '' : go('invite', 'INVITE', 'low')}${go('room', 'ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low wide')}${v.me.host && v.me.plays ? `<button class="go low refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}</div>` : ''}`;
       const words = telling(); if (tell.textContent !== words) tell.textContent = words;
     }
-    fit(); // the header may have changed height
-    if (moved) scrollTo(0, 0); // a new step starts at the top of the screen
     if (pop && v) {
       const top = box.scrollTop, same = box.dataset.kind === pop.kind;
       box.innerHTML = pops[pop.kind](); box.dataset.kind = pop.kind;
       if (!box.open) box.showModal();
       box.scrollTop = same ? top : 0;
     } else if (box.open) box.close();
-    if (focus) document.querySelector(`${box.open ? '#box ' : ''}[data-do="${focus[0]}"]${focus[1] ? `[data-id="${CSS.escape(focus[1])}"]` : ''}`)?.focus({ preventScroll: true });
+    show(!code ? door() : !v ? `<p class="wait" aria-hidden="true">${telling()}</p>` : boss() ? control() : ended != null ? resultScreen() : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase](), () => {
+      if (moved) scrollTo(0, 0); // a new step starts at the top of the screen
+      if (focus) document.querySelector(`${box.open ? '#box ' : ''}[data-do="${focus[0]}"]${focus[1] ? `[data-id="${CSS.escape(focus[1])}"]` : ''}`)?.focus({ preventScroll: true });
+    });
   }
   box.addEventListener('close', () => { if (pop && !box.open) { pop = null; draw(); } });
 
@@ -521,7 +472,7 @@
   addEventListener('popstate', () => {
     const room = new URLSearchParams(location.search).get('room');
     if (code && code === room) return;
-    if (code) { code = key = v = null; version = 0; pop = null; sel = {}; drew = hop = null; lastNews = undefined; socket?.close(); }
+    if (code) { code = key = v = null; version = 0; pop = ended = null; sel = {}; stop = false; drew = null; lastNews = undefined; socket?.close(); }
     if (room && resume(room)) return;
     step = history.state?.step ?? ''; draw();
   });
@@ -542,25 +493,20 @@
     invite() { open({ kind: 'invite' }); },
     fewer() { act('drives', { drives: v.drives - 1 }); }, extra() { act('drives', { drives: v.drives + 1 }); },
     async deal() { if (await act('deal')) open(null); },
-    lane(el) { lane = Number(el.dataset.id); if (el.dataset.card) spots[lane] = Number(el.dataset.card); draw(); },
+    // An answer to one of the three questions. The next one comes up by itself.
     tap(el) {
-      const id = Number(el.dataset.id), c = card(id), k = Math.max(0, c.part - 1);
-      spots[k] = id;
-      if (c.part < 2) {
-        if (sel.result === id) sel = {};
-        else if (c.part === 0) return open({ kind: 'call', id });
-        else sel = { ...sel, result: id, call: null };
-      } else if (c.part === 2) {
-        if (sel.result == null) return say('Start with a Result card.');
-        if (sel.detail === id) { delete sel.detail; delete sel.number; } else sel = { ...sel, detail: id };
-      } else {
-        if (sel.detail == null) return say(sel.result == null ? 'Start with a Result card.' : 'Add a Detail card first.');
-        if (sel.number === id) delete sel.number; else sel = { ...sel, number: id };
-      }
-      lane = [sel.result, sel.detail, sel.number][k] === id ? null : k; // picked: on to the next row
+      const c = card(Number(el.dataset.id)); if (!c) return;
+      if (c.part < 2) sel = { result: c.id, call: null }; else sel = { ...sel, [c.part === 2 ? 'detail' : 'number']: c.id };
       draw();
     },
-    call(el) { lane = null; sel = { ...sel, result: pop.id, call: el.dataset.id }; open(null); },
+    call(el) { sel = { ...sel, call: el.dataset.id }; draw(); },
+    skip() { stop = true; draw(); }, next() { ended = null; draw(); },
+    // Back to a question, or to the last one answered. Changing an answer drops the ones after it.
+    undo(el) {
+      const k = Number(el.dataset.id) || (stop ? 0 : sel.number != null ? 3 : sel.detail != null ? 2 : 1);
+      if (k === 1) sel = {}; else if (k) { sel = { ...sel }; delete sel.number; if (k === 2) delete sel.detail; }
+      stop = false; draw();
+    },
     lay() { layDown(false); },
     sit() { act('lay'); },
     takeBack() { act('takeBack'); }, draw() { act('draw'); }, toss(el) { act('toss', { card: Number(el.dataset.id) }); },
