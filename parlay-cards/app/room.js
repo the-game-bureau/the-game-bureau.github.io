@@ -493,6 +493,14 @@
     if (room && resume(room)) return;
     step = history.state?.step ?? ''; draw();
   });
+  // The card somebody taps turns blue for a moment before the next screen comes, so they see it took. More taps in that moment do nothing.
+  let picking = false;
+  async function picked(el) {
+    if (picking) return false;
+    picking = true; el.classList.add('on'); el.setAttribute('aria-pressed', 'true');
+    await new Promise(r => setTimeout(r, 380));
+    picking = false; return true;
+  }
   const taps = {
     create() { choose('start'); }, createNow() { const name = nameIn(); if (name) getIn({ do: 'create', name }); },
     join() { choose('join'); },
@@ -511,12 +519,13 @@
     fewer() { act('drives', { drives: v.drives - 1 }); }, extra() { act('drives', { drives: v.drives + 1 }); },
     async deal() { if (await act('deal')) open(null); },
     // An answer to one of the three questions. The next one comes up by itself.
-    tap(el) {
-      const c = card(Number(el.dataset.id)); if (!c) return;
+    async tap(el) {
+      if (!await picked(el)) return;
+      const c = card(Number(el.dataset.id)); if (!c || v.phase !== 'pick' || v.me.play) return;
       if (c.part < 2) sel = { result: c.id, call: null }; else sel = { ...sel, [c.part === 2 ? 'detail' : 'number']: c.id };
       draw();
     },
-    call(el) { sel = { ...sel, call: el.dataset.id }; draw(); },
+    async call(el) { if (!await picked(el)) return; sel = { ...sel, call: el.dataset.id }; draw(); },
     skip() { stop = true; draw(); }, next() { ended = null; draw(); },
     // Back to a question, or to the last one answered. Changing an answer drops the ones after it.
     undo(el) {
@@ -526,7 +535,7 @@
     },
     lay() { layDown(false); },
     sit() { act('lay'); },
-    takeBack() { act('takeBack'); }, draw() { act('draw'); }, toss(el) { act('toss', { card: Number(el.dataset.id) }); },
+    takeBack() { act('takeBack'); }, draw() { act('draw'); }, async toss(el) { if (await picked(el)) act('toss', { card: Number(el.dataset.id) }); },
     // Cards picked but not laid down yet go down first, so tapping DRIVE STARTING never throws them away.
     takeOver() { if (admin().plays) act('takeOver'); else open({ kind: 'takeOver' }); }, async takeOverNow() { if (await act('takeOver')) open(null); }, finish() { open({ kind: 'finish', sure: 'finish' }); },
     async kickoff() { if (!v.me.play && sel.result != null && !await layDown(false)) return; if (v.phase !== 'pick') return; if (players().every(p => p.ready)) { if (await act('kickoff')) open(null); return; } open({ kind: 'kickoff' }); },
