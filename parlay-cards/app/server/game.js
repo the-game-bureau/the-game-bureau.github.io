@@ -11,6 +11,9 @@ export const POINTS = [1, 2, 3];
 const times = (n, part, v) => Array(n).fill({ part, v });
 export const DECK = [...times(5, 1, 'td'), ...times(5, 1, 'fg'), ...times(5, 1, 'to'), ...times(3, 0), ...times(9, 2, 0), ...times(9, 2, 1),
   ...times(8, 3, 'odd'), ...times(8, 3, 'even'), ...times(2, 3, 'any')];
+// The referee only runs the game for now (Kevin, 2026-12-29: "we'll revisit later"). To let the referee play again, make this true.
+// Each room keeps what it started with, and rooms from before this have a referee who plays.
+export const REFEREE_PLAYS = false;
 export const HAND = 6, PER_DECK = 6, MAX_PLAYERS = 18, MAX_DRIVES = 40;
 
 // A card is a number. The second deck, for 7 or more players, starts at 54, and the third, for 13 or more, at 108.
@@ -35,11 +38,12 @@ const find = (room, pid) => room.players.find(p => p.id === pid && !p.left) || n
    there longest is next. They can hand it over, and if their phone drops off, anybody can take over. */
 export const adminOf = room => active(room).find(p => p.id === room.admin) ?? active(room)[0];
 const isHost = (room, p) => adminOf(room) === p;
+const plays = (room, p) => !p.left && (room.refPlays !== false || !isHost(room, p)), playing = room => room.players.filter(p => plays(room, p));
 const adminOnly = (room, p, what) => isHost(room, p) || no(`Only the referee can ${what}. That's ${adminOf(room).name}.`);
 const say = (room, words) => { room.log.push(words); if (room.log.length > 30) room.log.shift(); };
 
 export function newRoom(code, drives) {
-  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, doubles: true, history: [], log: [] };
+  return { code, phase: 'lobby', drive: 1, drives: cleanDrives(drives ?? 20), players: [], deck: shuffle(DECK.map((_, i) => i)), decks: 1, discard: [], quarter: 1, doubles: true, refPlays: REFEREE_PLAYS, history: [], log: [] };
 }
 function cleanDrives(n) {
   n = Number(n);
@@ -56,28 +60,43 @@ function draw(room, p, upTo = HAND) {
 export function join(room, id, name) {
   name = String(name ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim() || no('Type your name first.');
   if (active(room).some(p => p.name.toLowerCase() === name.toLowerCase())) no(`Somebody in this room is already called ${name}. Pick another name.`);
-  if (active(room).length >= MAX_PLAYERS) no(`This room is full. It holds ${MAX_PLAYERS} players.`);
+  if (playing(room).length >= MAX_PLAYERS) no(`This room is full. It holds ${MAX_PLAYERS} players.`);
   if (room.players.length >= 40) no('Too many people have joined this room. Start a new one.');
   if (room.phase === 'over') no('This game is over.');
   const p = { id, name, hand: [], play: null, left: false, drawn: null, tossed: [] };
   room.players.push(p);
   // One deck for every 6 players, like the rule book.
-  while (active(room).length > PER_DECK * room.decks) {
+  while (playing(room).length > PER_DECK * room.decks) {
     room.deck = shuffle([...room.deck, ...DECK.map((_, i) => i + DECK.length * room.decks)]);
     room.decks++;
     say(room, `More than ${PER_DECK * (room.decks - 1)} players, so another deck was shuffled in.`);
   }
-  if (room.phase !== 'lobby') draw(room, p);
+  if (room.phase !== 'lobby' && plays(room, p)) draw(room, p);
   say(room, `${name} joined.`);
   return p;
 }
 
-function leave(room, p) {
-  p.left = true;
-  // Face-up cards stay in the drive's record, and every card goes back so the others can draw it.
+// Face-up cards stay in the drive's record, and every card goes back so the others can draw it.
+function giveBack(room, p) {
   if (room.phase === 'live' && p.play) (room.gone ??= {})[p.id] = record(p);
   room.discard.push(...p.hand); p.hand = []; p.play = null; p.drawn = null; p.tossed = [];
+}
+function leave(room, p) {
+  const next = isHost(room, p) && active(room).find(q => q !== p);
+  p.left = true; giveBack(room, p);
   say(room, `${p.name} left.`);
+  if (next) referee(room, next);
+}
+/* A new referee. When the referee doesn't play, the new one gives their cards back and keeps their points, and a drive that's already going
+   still counts for them. The old one gets six cards and plays, from the next drive if one is going. */
+function referee(room, p) {
+  const old = adminOf(room);
+  room.admin = p.id;
+  if (room.refPlays === false) {
+    giveBack(room, p);
+    if (old && old !== p && !old.left && room.phase !== 'lobby') draw(room, old);
+  }
+  say(room, `${p.name} is the referee now.`);
 }
 
 const actions = {
@@ -89,7 +108,8 @@ const actions = {
   deal(room, p) {
     if (!isHost(room, p)) no('Only the referee can deal.');
     if (room.phase !== 'lobby') return;
-    for (const q of active(room)) draw(room, q);
+    if (!playing(room).length) no('There are no players yet. Tap INVITE to get people in.');
+    for (const q of playing(room)) draw(room, q);
     room.doubles = true;
     room.phase = 'pick';
     say(room, 'The cards are dealt.');
@@ -199,15 +219,13 @@ const actions = {
   handOver(room, p, { who }) {
     adminOnly(room, p, 'do that');
     const q = find(room, who);
-    room.admin = q.id;
-    say(room, `${q.name} is the referee now.`);
+    if (q !== p) referee(room, q);
   },
   // The away list comes from api.js, never from a phone.
   takeOver(room, p, { away = [] }) {
     if (isHost(room, p)) return;
     if (!away.includes(adminOf(room).id)) no(`${adminOf(room).name} is still here.`);
-    room.admin = p.id;
-    say(room, `${p.name} is the referee now.`);
+    referee(room, p);
   },
   leave(room, p) { leave(room, p); },
   remove(room, p, { who }) {
@@ -255,9 +273,9 @@ function needFor(room, p) {
 }
 
 // One player finishes looking for a Result card before the next one starts (rule book). This is whoever is in the middle of it.
-const drawing = (room, p) => active(room).find(q => q !== p && !q.play && (q.drawn != null || (q.tossed?.length && !q.hand.some(isResult))));
+const drawing = (room, p) => playing(room).find(q => q !== p && !q.play && (q.drawn != null || (q.tossed?.length && !q.hand.some(isResult))));
 function start(room) {
-  for (const p of active(room)) {
+  for (const p of playing(room)) {
     // Caught halfway through a draw: the new card goes, unless it's the Result card they were after.
     if (p.drawn != null) toss(room, p, isResult(p.drawn) ? p.hand.find(c => !isResult(c)) : p.drawn);
     p.play ??= { cards: [], g: null, joker: false, how: null, number: null, dare: false };
@@ -273,7 +291,7 @@ function huddle(room) {
     room.discard.push(...down);
     p.play = null; p.tossed = [];
   }
-  for (const p of active(room)) draw(room, p);
+  for (const p of playing(room)) draw(room, p);
 }
 
 export function score(play, end) {
@@ -299,6 +317,7 @@ export function totals(room) {
 export function act(room, pid, action, body) {
   const p = find(room, pid);
   if (!Object.hasOwn(actions, action)) no("That button doesn't work. Reload the page.");
+  if (['lay', 'takeBack', 'draw', 'toss'].includes(action) && !plays(room, p)) no("The referee doesn't play.");
   actions[action](room, p, body);
 }
 
@@ -307,8 +326,8 @@ export function view(room, pid) {
   const show = id => ({ id, ...face(id) });
   return {
     code: room.code, phase: room.phase, drive: room.drive, drives: room.drives, deck: room.deck.length, discard: room.discard.length, decks: room.decks, quarter: quarterNow(room), doubles: doublesOn(room),
-    me: { id: me.id, host: isHost(room, me), hand: me.hand.map(show), play: me.play, need: needFor(room, me), drawn: me.drawn, wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
-    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
+    me: { id: me.id, host: isHost(room, me), plays: plays(room, me), hand: me.hand.map(show), play: me.play, need: plays(room, me) ? needFor(room, me) : null, drawn: me.drawn, wait: room.phase === 'pick' ? drawing(room, me)?.id ?? null : null, canDare: !dared(room, me, partOf(quarterNow(room))) },
+    players: room.players.filter(p => !p.left || room.history.some(d => d.plays[p.id])).map(p => ({ id: p.id, name: p.name, left: p.left, host: isHost(room, p), plays: plays(room, p), ...sum[p.id], ready: !!p.play, play: p.play ? record(p) : null,
       hand: p.hand.filter(id => !laid(p).includes(id)).map(show), drawn: p.drawn, tossed: (p.tossed ?? []).map(face) })),
     history: room.history.map(d => ({ ...d, quarter: partOf(d.quarter), points: Object.fromEntries(Object.entries(d.plays).map(([id, play]) => [id, worth(play, d, doublesOn(room))])) })),
     log: room.log.slice(-6),
