@@ -233,22 +233,30 @@
   // The main screen is only about you. Everybody else is on the score card (Kevin, 2026-12-29).
   /* Your hand: a row for each kind of card, and each row swipes. The row you're on is big and the others are small. It moves on by itself
      as you pick, and touching a small row makes it the big one (Kevin, 2026-12-29). Wildcards are in the Result row. */
-  function rows(hand, { picking, tossing, got, r, d }) {
+  // The titles walk a player through (Kevin, 2026-12-29; the first one is Kevin's words). A step that's done gets a check mark.
+  const STEPS = ['CHOOSE A RESULT CARD FIRST', 'ADD A DETAIL CARD', 'ADD A NUMBER CARD'];
+  function rowTitle(k, big, { picking, tossing, need, done }) {
+    const words = tossing && big ? 'DISCARD ONE CARD' : done && !big ? ['RESULT CARD', 'DETAIL CARD', 'NUMBER CARD'][k] : picking || (need && !tossing) ? STEPS[k] : ['RESULT', 'DETAIL', 'NUMBER'][k], step = done || words === STEPS[k];
+    return `<h3 aria-label="${step ? `${k + 1}. ` : ''}${words}${done ? ', done' : ''}">${step ? `<span class="n ${done ? 'done' : ''}">${done ? '✓' : k + 1}</span>` : ''}<span class="w">${T(words)}</span>${step && big && k ? '<span class="maybe">optional</span>' : ''}</h3>`;
+  }
+  // Nobody can start without a Result card, so the first row is a face-down card to draw (Kevin, 2026-12-29).
+  const drawCard = (need, big) => `<div class="blank">${back()}${big && need === 'draw' ? go('draw', waiting() ? 'WAIT' : 'DRAW', '', waiting() ? 'disabled' : '') : ''}</div>`;
+  function rows(hand, { picking, tossing, got, r, d, need }) {
     const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0;
-    const next = v.me.play ? -1 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
+    const next = v.me.play ? -1 : need && !tossing ? 0 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
     const big = lane ?? next;
     if (tossing && got) spots[Math.max(0, got.part - 1)] ??= got.id;
-    return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}><h3 aria-label="${kind} cards">${T(kind.toUpperCase())}</h3><div class="swipe">${list[k].map(c => {
+    return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}>${rowTitle(k, k === big, { picking, tossing, need, done: picking && [sel.result, sel.detail, sel.number][k] != null })}<div class="swipe">${list[k].map(c => {
       const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? c.part > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
       const act = k !== big ? `data-do="lane" data-id="${k}" data-card="${c.id}"` : tossing && can ? `data-do="toss" data-id="${c.id}"` : picking ? `data-do="tap" data-id="${c.id}" aria-pressed="${at >= 0}"` : 'aria-disabled="true"';
       return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
-    }).join('') || `<p>No ${kind} cards</p>`}</div></section>`).join('')}</div>`;
+    }).join('') || (k === 0 && need === 'draw' ? drawCard(need, big === 0) : `<p>No ${kind} cards</p>`)}</div></section>`).join('')}</div>`;
   }
   // What to do right now. It's on the ticker, starting with the words in capitals.
   function asking() {
     const me = v.me, need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null, got = card(me.drawn), ready = players().every(p => p.ready);
     if (me.play) return [me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET!" : 'TIME OUT.', `${me.play.dare ? 'Double or nothing. ' : ''}${me.host && ready ? 'Everybody is ready. Tap REFEREE when the drive starts.' : 'Watch for the drive to start.'}`];
-    if (need === 'draw') return ['NO RESULT CARD.', waiting() ? "Somebody else is drawing. You're next, or call a time out." : 'Draw one, discard one, until you get a Result card. Or call a time out.'];
+    if (need === 'draw') return ['NO RESULT CARD.', waiting() ? "Somebody else is drawing. You're next, or call a time out." : 'Tap DRAW. Draw one, discard one, until you get a Result card. Or call a time out.'];
     if (need === 'toss') return ['DISCARD ONE.', got ? `You drew ${got.part === 0 ? 'a wildcard!' : got.part === 1 ? `a ${NAMES[got.v]} card!` : got.part === 2 ? 'a Detail card.' : 'a Number card.'} Tap a card to discard.` : ''];
     if (need) return ['NO RESULT CARD.', 'There are none left in the deck either. Call a time out.'];
     return !r ? ['HOW DOES IT END?', 'Tap a Result card, or call a time out.'] : !d ? ['HOW EXACTLY?', 'Add a Detail card, or stop here.'] : !n ? ['ODD OR EVEN?', 'Add a Number card, or stop here.'] : ['LOOKS GOOD!', 'Lay them down before the drive starts.'];
@@ -279,13 +287,13 @@
     const picking = !me.play && !need, tossing = need === 'toss', got = card(me.drawn);
     let main, can = {};
     if (me.play) main = me.play.g ? go('lay', 'CARDS ARE DOWN', '', 'disabled') : go('takeBack', 'CHANGE MY MIND');
-    else if (need) { main = go('draw', 'DRAW A CARD', '', need !== 'draw' || waiting() ? 'disabled' : ''); can = { out: !tossing }; }
+    else if (need) { main = go('lay', 'LAY THEM DOWN', '', 'disabled'); can = { out: !tossing }; }
     else { main = go('lay', 'LAY THEM DOWN', '', r ? '' : 'disabled'); can = { out: !r, dare: n && me.canDare }; }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
     return `<div class="play fit"><h1 class="sr">${asking()[0]}</h1>
       ${me.play ? `<div class="table">${mine.g ? parlay(mine) : '<p>No parlay this time.</p>'}</div>` : ''}${mine.g ? `<p class="sr">Your parlay: ${words(mine)}</p>` : ''}
-      ${rows(hand, { picking, tossing, got, r, d })}
+      ${rows(hand, { picking, tossing, got, r, d, need })}
       ${dock(rescue() + main, can)}</div>`;
   }
 
@@ -388,7 +396,7 @@
     const h = hand.clientHeight, w = hand.clientWidth;
     let small, large = 60;
     if (hand.querySelector('.big')) {
-      const room = (h - 62) / 3.5; small = Math.max(18, Math.min(30, .19 * room));
+      const room = (h - 52 - hand.querySelector('.big h3').offsetHeight) / 3.5; small = Math.max(18, Math.min(30, .19 * room));
       large = Math.max(40, Math.min(110, w * .64 / 2.5, room - 2 * small)); small = Math.max(small, Math.min(34, (room - large) / 2));
     } else small = Math.max(15, Math.min(34, (h - 52) / 10.5));
     const size = `${small.toFixed(1)}px`, much = `${large.toFixed(1)}px`;
@@ -422,7 +430,7 @@
   // On a computer, click and drag moves a row like a swipe (Kevin, 2026-12-29). Letting go never picks the card under the mouse.
   const nearest = line => {
     const mid = line.scrollLeft + line.clientWidth / 2, from = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
-    return [...line.querySelectorAll('button')].sort((a, b) => from(a) - from(b))[0];
+    return [...line.querySelectorAll('button[data-c]')].sort((a, b) => from(a) - from(b))[0];
   };
   let drag = null, dragged = false;
   app.addEventListener('pointerdown', e => {
@@ -474,6 +482,7 @@
       const [main, ...more] = telling(); tick(main, more);
       const all = [main, ...more].join(' '); if (tell.textContent !== all) tell.textContent = all;
     }
+    fit(); // the header may have changed height
     if (moved) scrollTo(0, 0); // a new step starts at the top of the screen
     if (pop && v) {
       const top = box.scrollTop, same = box.dataset.kind === pop.kind;
