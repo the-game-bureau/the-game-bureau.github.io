@@ -352,13 +352,41 @@
     if (row && row.scrollWidth <= row.clientWidth && Math.abs(clientX - touched.x) > Math.max(14, Math.abs(clientY - touched.y))) { lane = Number(touched.k); touched = null; draw(); }
   };
   addEventListener('pointerup', swiped); addEventListener('touchend', e => swiped(e.changedTouches[0]), { passive: true });
+  // On a computer, click and drag moves a row like a swipe (Kevin, 2026-12-29). Letting go never picks the card under the mouse.
+  const nearest = line => {
+    const mid = line.scrollLeft + line.clientWidth / 2, from = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
+    return [...line.querySelectorAll('button')].sort((a, b) => from(a) - from(b))[0];
+  };
+  let drag = null, dragged = false;
+  app.addEventListener('pointerdown', e => {
+    dragged = false; drag = null;
+    const row = e.pointerType === 'mouse' && e.button === 0 && e.target.closest('.lane');
+    if (row) { const line = row.querySelector('.swipe'); drag = { row, line, x: e.clientX, from: line.scrollLeft }; }
+  });
+  addEventListener('pointermove', e => {
+    if (!drag || (!dragged && Math.abs(e.clientX - drag.x) < 6)) return;
+    if (!e.buttons) return letGo();
+    if (!dragged) { dragged = true; drag.line.classList.add('drag'); drag.line.setPointerCapture(e.pointerId); }
+    drag.line.scrollLeft = drag.from + drag.x - e.clientX;
+  });
+  function letGo() {
+    const { row, line } = drag ?? {}; drag = null;
+    if (!line || !dragged) return;
+    const card = nearest(line);
+    if (line.isConnected && card && (line.scrollLeft || row.matches('.big'))) spots[row.dataset.lane] = Number(card.dataset.c);
+    if (!row.matches('.big')) { lane = Number(row.dataset.lane); touched = null; return draw(); }
+    if (card) line.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - line.clientWidth / 2, behavior: 'smooth' });
+    setTimeout(() => line.classList.remove('drag'), 400);
+  }
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+  addEventListener('click', e => { if (dragged && e.detail) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  app.addEventListener('dragstart', e => { if (e.target.closest?.('.hand')) e.preventDefault(); });
   app.addEventListener('scroll', e => {
     const line = e.target, row = line.closest?.('.lane'); if (!row) return;
     const k = row.dataset.lane; clearTimeout(settle[k]);
     settle[k] = setTimeout(() => {
-      if (!line.isConnected || touched?.k !== k) return;
-      const mid = line.scrollLeft + line.clientWidth / 2, from = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
-      const near = [...line.querySelectorAll('button')].sort((a, b) => from(a) - from(b))[0]; if (!near) return;
+      if (!line.isConnected || touched?.k !== k || drag) return;
+      const near = nearest(line); if (!near) return;
       spots[k] = Number(near.dataset.c);
       if (!row.matches('.big')) { lane = Number(k); draw(); }
     }, 160);
