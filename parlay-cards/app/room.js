@@ -23,6 +23,7 @@
 
   let code = null, key = null, version = 0, v = null, away = [], busy = null, looking = false, offline = false;
   let sel = {}, pop = null, drivesSeen = null, shown = '', place = '', step = '';
+  let lane = null, spots = {}, touched = null, handHtml = ''; // the row of cards that's big, and the card in the middle of each row
   let asked = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
   // The game lives at app.parlaycards.net. A browser keeps each address's saved seats apart, so the old address sends people on
@@ -115,7 +116,7 @@
     if (v.phase !== 'pick' || v.me.play) sel = {};
     if (drivesSeen === null) drivesSeen = v.history.length;
     if (v.history.length > drivesSeen) { drivesSeen = v.history.length; pop = { kind: 'ended', n: v.history.at(-1).n }; }
-    else if (pop?.kind === 'end' && !v.me.host) pop = null;
+    else if (['end', 'ref', 'fixes', 'crew'].includes(pop?.kind) && !v.me.host) pop = null;
     else if (pop?.kind === 'dare' && (v.phase !== 'pick' || v.me.play)) pop = null;
     else if (pop?.kind === 'end' && v.phase !== 'live' && !pop.fix) pop = null;
   }
@@ -154,14 +155,23 @@
       // Before starting a room: what the job is (Kevin, 2026-12-29).
       start: () => `${under("YOU'RE THE REFEREE")}<p>You play too, and you run the game:</p>
         <ul class="jobs"><li>Deal the cards when everybody's in.</li><li>Tap <b>DRIVE STARTING</b> to lock the cards.</li><li>Enter how each drive ended.</li><li>Tap each new quarter as it starts.</li></ul>
-        <p>You can hand over the job later.</p>${nameBox()}${both('createNow', 'CONTINUE', 'green')}<p class="small center">Go back if somebody else should start the room.</p>`,
+        <p>It's all under the REFEREE button. You can hand over the job later.</p>${nameBox()}${both('createNow', 'CONTINUE', 'green')}<p class="small center">Go back if somebody else should start the room.</p>`,
       // Somebody who opened a room's link only has to type a name.
       join: () => `${under(asked ? `JOIN ROOM ${asked}` : 'JOIN A ROOM')}${asked ? '' : '<label>Room code<input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>'}${nameBox()}${both('joinNow', 'JOIN', 'orange')}${asked ? '<button class="link" data-do="elsewhere">Join a different room</button>' : '<p class="small center">Ask the referee for the code.</p>'}`,
     };
     return `<div class="door"><h1 class="name h" aria-label="Parlay Cards Online"><img src="./images/logo-overlap.svg" alt=""><span>${[...'PARLAY'].map(full).join('')}</span><span>${[...'CARDS'].map(full).join('')}</span></h1>
       ${steps[step]?.() ?? `${back ? go('rejoin', `BACK TO ROOM ${back}`, 'green') : ''}${go('create', 'START A ROOM')}${go('join', 'JOIN A ROOM', 'orange')}`}</div>`;
   }
-  const nameBox = () => `<label>Your name<input id="name" maxlength="14" autocomplete="given-name" value="${esc(memory.get('name') ?? '')}"></label>`;
+  const nameBox = () => `<label>Your name<input id="name" maxlength="20" autocomplete="off" value="${esc(memory.get('name') ?? (idea ||= suggest()))}"></label>`;
+  // The name box starts with a famous sportscaster that nobody in the room has. Somebody who typed their own name before gets that instead.
+  let idea = '', taken = [];
+  const inRoom = name => taken.some(t => t.toLowerCase() === name.toLowerCase());
+  const suggest = () => { const free = SPORTSCASTERS.filter(n => !inRoom(n)); return free[Math.floor(Math.random() * free.length)] ?? ''; };
+  async function whoIsIn(c) {
+    try { taken = (await send({ do: 'names', code: c })).names; } catch { return; }
+    const box = $('#name'); if (!box || !inRoom(box.value)) return;
+    if (box.value === idea) box.value = idea = suggest();
+  }
   const link = () => `${HOME}?room=${v.code}`;
   function invite() {
     const q = qrcode(0, 'M'); q.addData(link()); q.make();
@@ -170,14 +180,11 @@
     return `<p class="center">Point a phone camera here, or type this code.</p><svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR code to join room ${v.code}" shape-rendering="crispEdges"><path d="${d}"/></svg><div class="bigcode h" aria-label="Room code ${[...v.code].join(' ')}">${[...v.code].map(short).join('')}</div>`;
   }
   const people = () => `<ul class="people">${here().map(p => `<li class="${away.includes(p.id) && p.id !== v.me.id ? 'away' : ''}">${esc(p.name)}</li>`).join('')}</ul>`;
-  /* The player buttons are in a panel locked at the bottom, always in the same places. The big button is the next thing to do.
-     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee plays too, and has the
-     referee's controls in a panel of their own right under the header (Kevin, 2026-12-29). draw() puts it there. */
-  let top = '';
-  const bottom = (boss, mine) => { top = v.me.host ? boss : ''; return `<div class="dock">${mine}</div>`; };
+  /* Everybody's buttons are in a panel locked at the bottom, always in the same places. The big button is the next thing to do.
+     TIME OUT, GO FOR IT! and SCORE CARD never move: they're gray when they can't be used. The referee has the same screen as
+     everybody else, plus a REFEREE button in the top bar that opens all the referee's controls (Kevin, 2026-12-29). */
   function dock(main, { out = false, dare = false } = {}) {
-    const boss = v.phase === 'pick' ? quarters('quarter', v.quarter) + starting('low') : started('low') + go('openEnd', 'HOW DID IT END?', 'low');
-    return bottom(boss, `${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`);
+    return `<div class="dock">${main}<div class="row trio">${go('sit', 'TIME OUT', 'plain low', out ? '' : 'disabled')}${go('dare', 'GO FOR IT!', 'orange low', dare ? '' : 'disabled')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div>`;
   }
   const started = cls => `<div class="go green started ${cls}" role="img" aria-label="Drive started. Cards are locked.">${lock(false)}${T('DRIVE STARTED')}</div>`;
 
@@ -185,8 +192,8 @@
     return `<div class="play"><div class="panel"><h1 class="head h" aria-label="Get everybody in">${T('GET EVERYBODY IN')}</h1><div class="body">${invite()}</div></div>
       <div class="panel"><h2 class="head y h" aria-label="Who's here">${T("WHO'S HERE")}</h2><div class="body">${people()}
       <p>${v.drives} ${v.drives === 1 ? 'drive' : 'drives'}. There are about 20 in a game.</p></div></div>
-      ${v.me.host ? '' : `<p class="center">The referee deals when everybody's in.</p>`}${bottom(`<div class="stepper"><span>How many drives?</span><div><button data-do="fewer" aria-label="Fewer drives">-</button><span>${v.drives}</span><button data-do="extra" aria-label="More drives">+</button></div></div>${go('deal', 'DEAL THE CARDS', 'green low')}`,
-        `${rescue()}<div class="row">${go('share', 'SHARE', 'yellow low')}${go('room', 'ROOM', 'plain low')}</div>`)}</div>`;
+      <p class="center">${v.me.host ? "You're the referee. Tap REFEREE at the top to deal." : "The referee deals when everybody's in."}</p><div class="dock">
+        ${rescue()}<div class="row">${go('share', 'SHARE', 'yellow low')}${go('room', 'ROOM', 'plain low')}</div></div></div>`;
   }
 
   const lastLog = () => v.log.length ? `<p class="small center">${esc(v.log.at(-1))}</p>` : '';
@@ -201,14 +208,26 @@
   }).join('');
   // The main screen is only about you. Everybody else is on the score card (Kevin, 2026-12-29).
   const double = () => doubling(v.quarter) ? `<p><b>${late(v.quarter)}: points count double!</b></p>` : '';
+  /* Your hand: a row for each kind of card, and each row swipes. The row you're on is big and the others are small. It moves on by itself
+     as you pick, and touching a small row makes it the big one (Kevin, 2026-12-29). Wildcards are in the Result row. */
+  function rows(hand, { picking, tossing, got, r, d }) {
+    const list = [hand.filter(c => c.part < 2), hand.filter(c => c.part === 2), hand.filter(c => c.part === 3)], has = k => list[k].length > 0;
+    const next = v.me.play ? -1 : tossing && got?.part > 1 ? got.part - 1 : !tossing && !r && has(0) ? 0 : (!d || tossing) && has(1) ? 1 : has(2) && (d || !r) ? 2 : has(0) ? 0 : 1;
+    const big = lane ?? next;
+    if (tossing && got) spots[Math.max(0, got.part - 1)] ??= got.id;
+    return `<h2 class="sr">Your hand</h2><div class="hand ${big < 0 ? 'rest' : ''}">${['Result', 'Detail', 'Number'].map((kind, k) => `<section class="lane ${k === big ? 'big' : ''}" data-lane="${k}" ${k === big ? '' : `data-do="lane" data-id="${k}"`}><h3 aria-label="${kind} cards">${T(kind.toUpperCase())}</h3><div class="swipe">${list[k].map(c => {
+      const at = [sel.result, sel.detail, sel.number].indexOf(c.id), can = tossing ? c.part > 1 : picking && (c.part < 2 || (c.part === 2 ? r : d));
+      const act = k !== big ? `data-do="lane" data-id="${k}" data-card="${c.id}"` : tossing && can ? `data-do="toss" data-id="${c.id}"` : picking ? `data-do="tap" data-id="${c.id}" aria-pressed="${at >= 0}"` : 'aria-disabled="true"';
+      return `<button ${act} data-c="${c.id}" aria-label="${k === big && tossing && can ? 'Discard ' : ''}${cardWords(c)}" data-n="${at + 1}" class="${at >= 0 ? 'on' : can ? '' : 'dim'}">${front(c)}</button>`;
+    }).join('') || `<p>No ${kind} cards</p>`}</div></section>`).join('')}</div>`;
+  }
   function pickScreen() {
     const me = v.me, mine = me.play ?? chosen(), need = me.need, r = sel.result != null, d = sel.detail != null, n = sel.number != null;
     const wait = me.wait && !away.includes(me.wait), picking = !me.play && !need, tossing = need === 'toss', got = card(me.drawn);
     let ask, hint, main, can = {};
     if (me.play) {
       ask = me.play.dare ? 'GO FOR IT!' : me.play.g ? "YOU'RE SET" : 'TIME OUT';
-      const left = here().filter(p => !p.ready).length;
-      hint = `${me.play.dare ? 'Double or nothing. ' : ''}${me.host ? `${left ? `${left} still picking.` : 'Everybody is ready.'} Tap DRIVE STARTING when it starts.` : 'Watch for the drive to start.'}`;
+      hint = `${me.play.dare ? 'Double or nothing. ' : ''}Watch for the drive to start.`;
       main = me.play.g ? go('lay', 'CARDS ARE DOWN', '', 'disabled') : go('takeBack', 'CHANGE MY MIND');
     } else if (need) {
       ask = { draw: 'NO RESULT CARD', toss: 'DISCARD ONE', none: 'NO RESULT CARD' }[need];
@@ -221,19 +240,17 @@
     }
     const order = c => c.part === 1 ? 0 : c.part === 0 ? .5 : c.part;
     const hand = me.hand.filter(c => !me.play?.cards.includes(c.id)).sort((a, b) => order(a) - order(b) || String(a.v).localeCompare(String(b.v)) || a.id - b.id);
-    return `<div class="play fit ${me.host ? 'boss' : ''} ${picking ? 'picking' : ''}"><div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${double()}</div>
-      <div class="table">${mine.g ? `${parlay(mine)}<p class="sr">Your parlay: ${words(mine)}</p>` : tossing ? front(got) : me.play ? '<p>No parlay this time.</p>' : '<p>Your parlay goes here.</p>'}</div>
-      <h2 class="sr">Your hand</h2><div class="space"><div class="hand">${hand.map(c => {
-        const at = [sel.result, sel.detail, sel.number].indexOf(c.id), ok = c.part < 2 || (c.part === 2 ? r : d);
-        return `<button data-do="${tossing ? 'toss' : 'tap'}" data-id="${c.id}" aria-label="${tossing ? 'Discard ' : ''}${cardWords(c)}" ${tossing ? '' : `aria-pressed="${at >= 0}"`} data-n="${at + 1}" class="${at >= 0 ? 'on' : (tossing && c.part > 1) || (picking && ok) ? '' : 'dim'}" ${picking || (tossing && c.part > 1) ? '' : 'disabled'}>${front(c)}</button>`;
-      }).join('')}</div></div>${dock(rescue() + main, can)}</div>`;
+    return `<div class="play fit"><div class="ask center"><h1 aria-label="${ask}">${title(ask)}</h1><p>${hint}</p>${double()}</div>
+      ${me.play ? `<div class="table">${mine.g ? parlay(mine) : '<p>No parlay this time.</p>'}</div>` : ''}${mine.g ? `<p class="sr">Your parlay: ${words(mine)}</p>` : ''}
+      ${rows(hand, { picking, tossing, got, r, d })}
+      ${dock(rescue() + main, can)}</div>`;
   }
 
   function liveScreen() {
     const p = v.me.play;
-    return `<div class="play"><div class="ask center"><h1 aria-label="Watch the drive">${title('WATCH THE DRIVE')}</h1><p>${v.me.host ? "When it's over, enter how it ended." : "When it's over, the referee enters how it ended."}</p>${double()}</div>
+    return `<div class="play"><div class="ask center"><h1 aria-label="Watch the drive">${title('WATCH THE DRIVE')}</h1><p>When it's over, the referee enters how it ended.</p>${double()}</div>
       <div class="table big">${p?.g ? `${parlay(p)}` : `<p>${p ? 'You called a time out.' : "You're in on the next drive."}</p>`}</div>${p?.g ? `<p class="center"><b>${words(p)}</b></p>` : ''}
-      ${dock(rescue() + (v.me.host ? '' : started('')))}</div>`;
+      ${dock(rescue() + started(''))}</div>`;
   }
 
   // Most points wins, then most perfect parlays, then they share it.
@@ -242,7 +259,7 @@
     const r = ranked(), top = r.filter(p => p.points === r[0]?.points && p.perfect === r[0]?.perfect), names = top.map(p => p.id === v.me.id ? 'You' : esc(p.name));
     return `<div class="play"><div class="ask center"><h1 aria-label="Game over">${title('GAME OVER')}</h1><p style="font-size:24px;font-weight:700">${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} share the win!` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'}!`}</p></div>
       <div class="panel"><h2 class="head y h" aria-label="Final score">${T('FINAL SCORE')}</h2><ol class="body list">${r.map(p => `<li><span><b>${esc(p.name)}</b><br><span class="small">${p.perfect} perfect ${p.perfect === 1 ? 'parlay' : 'parlays'}</span></span>${score(p.points)}</li>`).join('')}</ol></div>
-      ${bottom(go('more', 'PLAY ONE MORE DRIVE', 'green low'), `${rescue()}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`)}</div>`;
+      <div class="dock">${rescue()}<div class="row">${go('fresh', 'NEW ROOM', 'plain low')}${go('sheet', 'SCORE CARD', 'plain low')}</div></div></div>`;
   }
 
   // ---------- pop-ups ----------
@@ -271,42 +288,94 @@
       return `${head(`DRIVE ${d.n}`, COLOR[d.end.g])}<div class="in"><div class="out h c-${d.end.g}" role="img" aria-label="${endWords(d.end)}">${T(`${RESULTS[d.end.g].name} - ${d.end.how} - ${d.end.digit % 2 ? 'ODD' : 'EVEN'}`)}</div><p class="small center">${endWords(d.end)}.${doubling(d.quarter) ? ` <b>${late(d.quarter)}: points counted double.</b>` : ''}</p>
         ${mine === undefined ? '' : `<p class="center" style="font-size:22px;font-weight:700">${mine && right(d, my) ? `Perfect parlay! ${mine} points!` : mine ? `You got ${mine} ${mine === 1 ? 'point' : 'points'}.` : 'No points this time.'}</p>`}
         ${my ? `<p class="center">You played: ${words(my)}</p>` : ''}
-        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}${go('sheet', 'SCORE CARD', 'plain low')}${v.me.host ? `<button class="link" data-do="fix" data-id="${d.n}">That's wrong, fix it</button>` : ''}</div>`;
+        ${go('close', v.phase === 'over' ? 'FINAL SCORE' : 'NEXT DRIVE', 'green')}${go('sheet', 'SCORE CARD', 'plain low')}</div>`;
     },
     sheet() {
       const ps = v.players;
-      return `${head('SCORE CARD')}<div class="in">${['pick', 'live'].includes(v.phase) ? `<ul class="list status">${here().map(p => { const [st, cls] = status(p); return `<li><b>${p.id === v.me.id ? 'You' : esc(p.name)}</b><span class="st ${cls}">${st}</span></li>`; }).join('')}</ul>` : ''}${v.history.length ? (v.me.host ? '<p class="small">Tap a drive to fix how it ended.</p>' : '') : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td>${v.me.host ? `<button class="link" data-do="fix" data-id="${d.n}" aria-label="Fix drive ${d.n}: ${endWords(d.end)}">${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</button>` : `${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}`}</td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div>
+      return `${head('SCORE CARD')}<div class="in">${['pick', 'live'].includes(v.phase) ? `<ul class="list status">${here().map(p => { const [st, cls] = status(p); return `<li><b>${p.id === v.me.id ? 'You' : esc(p.name)}</b><span class="st ${cls}">${st}</span></li>`; }).join('')}</ul>` : ''}${v.history.length ? '' : '<p>No drives yet.</p>'}<div class="sheet"><table><thead><tr><th>Drive</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${v.history.map(d => `<tr><td>${d.n}. ${NAMES[d.end.g]}, ${nice(d.end.how)}</td>${ps.map(p => `<td>${d.points[p.id] === undefined ? '' : score(d.points[p.id])}</td>`).join('')}</tr>`).join('')}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div>
         ${['pick', 'live'].includes(v.phase) ? `<h3>Cards on the table</h3>${here().some(p => p.play?.g) || hunts(here()) ? '' : '<p>Nothing yet.</p>'}${table([...here()].filter(p => p.play?.g).sort((a, b) => (b.id === v.me.id) - (a.id === v.me.id)))}<ul class="shown">${hunts(here().filter(p => !p.play))}</ul>${here().length > 1 ? go('hands', 'PEEK AT CARDS', 'yellow low') : ''}` : ''}<div class="row">${v.phase === 'over' ? '' : go('share', 'SHARE', 'plain low')}${go('room', 'ROOM', 'plain low')}</div>${lastLog()}
         <p class="small center">${v.decks > 1 ? `${v.decks} decks, ` : ''}${v.decks * 54} cards: ${v.deck} in the deck, ${v.decks * 54 - v.deck - v.discard} with the players, ${v.discard} discarded</p></div>`;
     },
-    room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'over' ? '' : invite() + go('share', 'SHARE THIS ROOM', 'yellow low')}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}${p.host ? '<br><span class="small">Referee</span>' : ''}</b>${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === 'admin:' + p.id ? 'REALLY?' : 'MAKE REFEREE', 'plain low', `data-id="admin:${p.id}"`) : ''}${v.me.host && p.id !== v.me.id ? go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`) : ''}</li>`).join('')}</ul>
-      ${v.me.host && ['pick', 'live'].includes(v.phase) ? go('sure', pop.sure === 'finish' ? 'REALLY END IT?' : 'END THE GAME', 'plain low', 'data-id="finish"') : ''}${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
+    // Everything the referee does is in here.
+    ref() {
+      const left = here().filter(p => !p.ready).length;
+      const now = {
+        lobby: () => `<div class="stepper"><span>How many drives?</span><div><button data-do="fewer" aria-label="Fewer drives">-</button><span>${v.drives}</span><button data-do="extra" aria-label="More drives">+</button></div></div>${go('deal', 'DEAL THE CARDS', 'green')}`,
+        pick: () => `<p class="center"><b>${left ? `${left} still picking.` : 'Everybody is ready.'}</b> Tap this as the drive starts. It locks everybody's cards.</p>${starting('')}<p>Which quarter is it?</p>${quarters('quarter', v.quarter)}`,
+        live: () => `${started('')}<p class="center">When the drive is over:</p>${go('openEnd', 'HOW DID IT END?')}`,
+        over: () => go('more', 'PLAY ONE MORE DRIVE', 'green'),
+      }[v.phase]();
+      return `${head('REFEREE', 'y')}<div class="in">${now}<hr>${v.history.length ? go('fixes', 'FIX A DRIVE', 'plain low') : ''}${here().length > 1 ? go('crew', 'PLAYERS', 'plain low') : ''}${['pick', 'live'].includes(v.phase) ? go('sure', pop.sure === 'finish' ? 'REALLY END IT?' : 'END THE GAME', 'plain low', 'data-id="finish"') : ''}</div>`;
+    },
+    fixes: () => `${head('FIX A DRIVE', 'y')}<div class="in"><p>Which one is wrong?</p>${[...v.history].reverse().map(d => `<button class="link" data-do="fix" data-id="${d.n}">${d.n}. ${endWords(d.end)}</button>`).join('')}${go('ref', 'BACK', 'plain low')}</div>`,
+    crew: () => `${head('PLAYERS', 'y')}<div class="in"><p>Have to leave? Make somebody else the referee.</p><ul class="list">${here().filter(p => p.id !== v.me.id).map(p => `<li><b>${esc(p.name)}</b>${go('sure', pop.sure === 'admin:' + p.id ? 'REALLY?' : 'MAKE REFEREE', 'plain low', `data-id="admin:${p.id}"`)}${go('sure', pop.sure === p.id ? 'REALLY?' : 'REMOVE', 'plain low', `data-id="${p.id}"`)}</li>`).join('')}</ul>${go('ref', 'BACK', 'plain low')}</div>`,
+    room: () => `${head('THE ROOM')}<div class="in">${v.phase === 'over' ? '' : invite() + go('share', 'SHARE THIS ROOM', 'yellow low')}<ul class="list">${here().map(p => `<li><b>${esc(p.name)}${p.id === v.me.id ? ' (you)' : ''}${p.host ? '<br><span class="small">Referee</span>' : ''}</b></li>`).join('')}</ul>
+      ${go('sure', pop.sure === 'leave' ? 'REALLY LEAVE?' : 'LEAVE THE ROOM', 'plain low', 'data-id="leave"')}
       <p class="small">If your phone dies or you close this page, open the link again on the same phone and your cards will be here.</p></div>`,
   };
   const pickButton = (act, id, name, art, g, off, on) => `<button class="pickb c-${g} ${off ? 'off' : ''}" data-do="${act}" data-id="${id}" aria-label="${name}" aria-pressed="${!!on}"><span class="pic">${art}</span><span class="t h">${T(name)}</span></button>`;
 
-  // Makes your cards as big as the space for them: three across, two rows.
-  function fit() {
+  // Sizes the rows to the space for them, and keeps the card you were on in the middle.
+  function fit(fresh) {
     const hand = $('.fit .hand'); if (!hand) return;
-    hand.style.removeProperty('--i');
-    const { clientWidth: w, clientHeight: h } = hand.parentElement;
-    hand.style.setProperty('--i', `${Math.min(76, (w - 20) / 7.5, (h - 26) / 7)}px`);
+    const h = hand.clientHeight, w = hand.clientWidth;
+    let small, large = 60;
+    if (hand.querySelector('.big')) {
+      const room = (h - 62) / 3.5; small = Math.max(18, Math.min(30, .19 * room));
+      large = Math.max(40, Math.min(110, w * .64 / 2.5, room - 2 * small)); small = Math.max(small, Math.min(34, (room - large) / 2));
+    } else small = Math.max(15, Math.min(34, (h - 52) / 10.5));
+    const size = `${small.toFixed(1)}px`, much = `${large.toFixed(1)}px`;
+    if (!fresh && hand.style.getPropertyValue('--s') === size && hand.style.getPropertyValue('--b') === much) return;
+    hand.style.setProperty('--s', size); hand.style.setProperty('--b', much);
+    hand.querySelectorAll('.lane').forEach(row => {
+      const line = row.querySelector('.swipe'), at = line.querySelector(`[data-c="${spots[row.dataset.lane]}"]`) ?? line.querySelector('.on');
+      if (at) line.scrollLeft = at.offsetLeft + at.offsetWidth / 2 - line.clientWidth / 2;
+    });
   }
-  addEventListener('resize', fit);
+  // Puts a new screen up. If your cards haven't changed, their rows stay as they are, so news from other phones never stops a swipe.
+  function show(html) {
+    const t = document.createElement('template'); t.innerHTML = html;
+    const now = t.content.querySelector('.hand'), old = app.querySelector('.hand'), same = now && old && now.outerHTML === handHtml;
+    handHtml = now?.outerHTML ?? '';
+    if (!same) { app.replaceChildren(t.content); return fit(true); }
+    const play = old.parentElement, fresh = now.parentElement;
+    [...play.childNodes].forEach(x => x !== old && x.remove()); [...app.childNodes].forEach(x => x !== play && x.remove());
+    const all = [...fresh.childNodes], at = all.indexOf(now); old.before(...all.slice(0, at)); old.after(...all.slice(at + 1));
+    play.before(...[...t.content.childNodes].filter(x => x !== fresh));
+    fit();
+  }
+  const settle = {};
+  app.addEventListener('pointerdown', e => { const row = e.target.closest('.lane'); touched = row && { k: row.dataset.lane, x: e.clientX, y: e.clientY, big: row.matches('.big') }; });
+  // A swipe on a small row with nothing to scroll still makes it the big one. Phones cancel the pointer during a swipe, so touches are checked too.
+  const swiped = ({ clientX, clientY }) => {
+    const row = touched && !touched.big && app.querySelector(`.lane[data-lane="${touched.k}"] .swipe`);
+    if (row && row.scrollWidth <= row.clientWidth && Math.abs(clientX - touched.x) > Math.max(14, Math.abs(clientY - touched.y))) { lane = Number(touched.k); touched = null; draw(); }
+  };
+  addEventListener('pointerup', swiped); addEventListener('touchend', e => swiped(e.changedTouches[0]), { passive: true });
+  app.addEventListener('scroll', e => {
+    const line = e.target, row = line.closest?.('.lane'); if (!row) return;
+    const k = row.dataset.lane; clearTimeout(settle[k]);
+    settle[k] = setTimeout(() => {
+      if (!line.isConnected || touched?.k !== k) return;
+      const mid = line.scrollLeft + line.clientWidth / 2, from = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid);
+      const near = [...line.querySelectorAll('button')].sort((a, b) => from(a) - from(b))[0]; if (!near) return;
+      spots[k] = Number(near.dataset.c);
+      if (!row.matches('.big')) { lane = Number(k); draw(); }
+    }, 160);
+  }, true);
+  addEventListener('resize', () => fit());
   function draw() {
-    const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step]);
+    const now = JSON.stringify([v, away, sel, pop, offline, code, asked, step, lane]);
     if (now === shown) return;
     shown = now;
     const focus = document.activeElement?.dataset?.do && [document.activeElement.dataset.do, document.activeElement.dataset.id];
     bar.hidden = !code;
-    document.body.className = v?.me.host && v.phase !== 'over' ? 'ref' : '';
-    top = '';
-    app.innerHTML = (offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]());
-    if (code) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span>${v ? `<span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span>` : ''}</div>${v && v.phase !== 'lobby' ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}</div>${top && `<section class="admin" aria-label="Referee"><div><h2 class="tag">REFEREE</h2>${top}</div></section>`}`;
-    fit();
-    // A new step starts at the top of the screen.
-    const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step;
-    if (spot !== place) { place = spot; scrollTo(0, 0); }
+    document.body.className = v?.me.host ? 'ref' : '';
+    const spot = v ? [v.phase, v.drive, !!v.me.play, v.me.need].join() : step, moved = spot !== place;
+    if (moved) { place = spot; lane = null; spots = {}; }
+    show((offline ? '<p class="small center" role="alert">No connection. Trying again.</p>' : '') + (!code ? door() : !v ? '<p class="wait">Finding your room</p>' : { lobby, pick: pickScreen, live: liveScreen, over: overScreen }[v.phase]()));
+    if (code) bar.innerHTML = `<div class="in"><img src="./images/logo-overlap.svg" alt=""><div class="now first h"><span role="img" aria-label="Parlay Cards">${T('PARLAY CARDS')}</span>${v ? `<span class="of">${v.phase === 'lobby' ? `Room ${v.code}` : `Drive ${v.drive} of ${v.drives}, ${PARTS[v.quarter]}`}</span>` : ''}</div>${v?.me.host ? `<button class="refs" data-do="ref" aria-label="Referee controls">${T('REFEREE')}</button>` : ''}${v && v.phase !== 'lobby' ? `<div class="now h"><span>${T(String(person(v.me.id).points))}</span><span class="of">${person(v.me.id).points === 1 ? 'point' : 'points'}</span></div>` : ''}</div>`;
+    if (moved) scrollTo(0, 0); // a new step starts at the top of the screen
     if (pop && v) {
       const top = box.scrollTop, same = box.dataset.kind === pop.kind;
       box.innerHTML = pops[pop.kind](); box.dataset.kind = pop.kind;
@@ -319,13 +388,13 @@
 
   // ---------- taps ----------
   const open = p => { pop = p; draw(); };
-  const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } memory.set('name', n); return n; };
+  const nameIn = () => { const n = $('#name').value.trim(); if (!n) { say('Type your name first.'); $('#name').focus(); return null; } if (!SPORTSCASTERS.includes(n)) memory.set('name', n); return n; };
   async function getIn(body) {
     if (busy) return; busy = 'in';
-    try { enter(await send(body)); } catch (e) { if (e.gone && asked) { asked = ''; draw(); } say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
+    try { enter(await send(body)); } catch (e) { if (e.gone && asked) { asked = ''; draw(); } if (body.do === 'join' && !e.gone) { whoIsIn(body.code); $('#name')?.focus(); } say(e.ours ? e.message : 'No connection. Try again.'); } finally { busy = null; }
   }
   const layDown = dare => act('lay', { result: sel.result, call: sel.call, detail: sel.detail, number: sel.number, dare });
-  const choose = to => { step = to; history.pushState({ step }, '', location.pathname); draw(); $('#code')?.focus(); };
+  const choose = to => { step = to; idea = ''; taken = []; history.pushState({ step }, '', location.pathname); draw(); $('#code')?.focus(); };
   // The phone's back button: from a choice to the buttons, and from a room to the start screen, where BACK TO ROOM is.
   addEventListener('popstate', () => {
     const room = new URLSearchParams(location.search).get('room');
@@ -348,9 +417,11 @@
     fresh() { memory.drop('last'); location.href = location.pathname; },
     async share() { const data = { title: 'Parlay Cards', text: `Join my Parlay Cards room: ${v.code}`, url: link() }; try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); say('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') say(data.url); } },
     fewer() { act('drives', { drives: v.drives - 1 }); }, extra() { act('drives', { drives: v.drives + 1 }); },
-    deal() { act('deal'); },
+    async deal() { if (await act('deal')) open(null); },
+    lane(el) { lane = Number(el.dataset.id); if (el.dataset.card) spots[lane] = Number(el.dataset.card); draw(); },
     tap(el) {
-      const id = Number(el.dataset.id), c = card(id);
+      const id = Number(el.dataset.id), c = card(id), k = Math.max(0, c.part - 1);
+      spots[k] = id;
       if (c.part < 2) {
         if (sel.result === id) sel = {};
         else if (c.part === 0) return open({ kind: 'call', id });
@@ -362,15 +433,16 @@
         if (sel.detail == null) return say(sel.result == null ? 'Start with a Result card.' : 'Add a Detail card first.');
         if (sel.number === id) delete sel.number; else sel = { ...sel, number: id };
       }
+      lane = [sel.result, sel.detail, sel.number][k] === id ? null : k; // picked: on to the next row
       draw();
     },
-    call(el) { sel = { ...sel, result: pop.id, call: el.dataset.id }; open(null); },
+    call(el) { lane = null; sel = { ...sel, result: pop.id, call: el.dataset.id }; open(null); },
     lay() { layDown(false); },
     sit() { act('lay'); },
     takeBack() { act('takeBack'); }, draw() { act('draw'); }, toss(el) { act('toss', { card: Number(el.dataset.id) }); },
     // Cards picked but not laid down yet go down first, so tapping DRIVE STARTING never throws them away.
     takeOver() { act('takeOver'); },
-    async kickoff() { if (!v.me.play && sel.result != null && !await layDown(false)) return; if (v.phase !== 'pick') return; if (here().every(p => p.ready)) return act('kickoff'); open({ kind: 'kickoff' }); },
+    async kickoff() { if (!v.me.play && sel.result != null && !await layDown(false)) return; if (v.phase !== 'pick') return; if (here().every(p => p.ready)) { if (await act('kickoff')) open(null); return; } open({ kind: 'kickoff' }); },
     async kickoffNow() { const ok = await act('kickoff'); if (ok) open(null); },
     openEnd() { open({ kind: 'end', drive: v.drive }); },
     endG(el) { open({ ...pop, g: el.dataset.id, how: null, digit: null }); },
@@ -381,16 +453,19 @@
     async saveEnd() { const { fix, drive, g, how, digit } = pop, ok = await act(fix ? 'fix' : 'end', { drive, g, how, digit, ...(fix ? { quarter: pop.quarter } : {}) }); if (ok && fix) open({ kind: 'ended', n: drive }); },
     fix(el) { const d = v.history.find(x => x.n === Number(el.dataset.id)); open({ kind: 'end', fix: true, drive: d.n, quarter: d.quarter, ...d.end }); },
     sheet() { open({ kind: 'sheet' }); }, hands(el) { open({ kind: 'hands', who: el.dataset.id }); }, room() { open({ kind: 'room' }); }, close() { open(null); },
-    more() { act('more'); },
+    async more() { if (await act('more')) open(null); }, ref() { open({ kind: 'ref' }); }, fixes() { open({ kind: 'fixes' }); }, crew() { open({ kind: 'crew' }); },
     async sure(el) {
       const id = el.dataset.id;
       if (pop.sure !== id) return open({ ...pop, sure: id });
       if (id === 'leave') { if (await act('leave')) lost('You left the room.'); return; }
       if (id.startsWith('admin:')) { if (await act('handOver', { who: id.slice(6) })) open(null); return; }
-      if (await (id === 'finish' ? act('finish') : act('remove', { who: id }))) open(id === 'finish' ? null : { kind: 'room' });
+      if (await (id === 'finish' ? act('finish') : act('remove', { who: id }))) open(id === 'finish' ? null : { kind: 'crew' });
     },
   };
   document.addEventListener('click', e => { const el = e.target.closest('[data-do]'); if (el && !el.disabled) taps[el.dataset.do](el); });
+  // One tap on a suggested name selects it, so typing replaces it.
+  document.addEventListener('focusin', e => { if (e.target.id === 'name' && e.target.value === idea) e.target.select(); });
+  document.addEventListener('input', e => { if (e.target.id === 'code') { const c = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) whoIsIn(c); } });
   document.addEventListener('keydown', e => {
     if (['Enter', ' '].includes(e.key) && e.target.matches('li[data-do]')) { e.preventDefault(); return e.target.click(); }
     if (e.key === 'Enter' && e.target.matches('#code,#name')) { e.preventDefault(); taps[step === 'join' ? 'joinNow' : 'createNow'](); } });
@@ -401,5 +476,5 @@
     history.replaceState(null, '', `${location.pathname}?room=${c}`);
     draw(); look(); listen(); return true;
   }
-  if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step && !memory.get('name')) $('#name').focus(); }
+  if (!(asked && resume(asked))) { if (asked.length === 4) { step = 'join'; history.replaceState({ step, link: true }, ''); } draw(); if (step) whoIsIn(asked); }
 })();

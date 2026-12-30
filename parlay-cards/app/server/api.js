@@ -40,6 +40,9 @@ export async function handle(body, store) {
       if (!row) return answer(404, { error: "There's no room with that code.", gone: true });
       const room = row.state;
 
+      // The names already in the room, so the page never suggests one of them.
+      if (body.do === 'names') return answer(200, { names: room.players.filter(p => !p.left).map(p => p.name) });
+
       if (body.do === 'join') {
         const id = newKey().slice(0, 10), key = newKey();
         join(room, id, body.name);

@@ -54,8 +54,8 @@ function draw(room, p, upTo = HAND) {
 }
 
 export function join(room, id, name) {
-  name = String(name ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || no('Type your name first.');
-  if (active(room).some(p => p.name.toLowerCase() === name.toLowerCase())) no(`Somebody is already called ${name}. Pick another name.`);
+  name = String(name ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim() || no('Type your name first.');
+  if (active(room).some(p => p.name.toLowerCase() === name.toLowerCase())) no(`Somebody in this room is already called ${name}. Pick another name.`);
   if (active(room).length >= MAX_PLAYERS) no(`This room is full. It holds ${MAX_PLAYERS} players.`);
   if (room.players.length >= 40) no('Too many people have joined this room. Start a new one.');
   if (room.phase === 'over') no('This game is over.');
