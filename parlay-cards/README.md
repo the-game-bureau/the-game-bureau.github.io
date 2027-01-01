@@ -57,6 +57,7 @@ On the cards, `cards.js` draws both styles from the letter outlines in `letters.
 - `box.js`, `box.css`, `box.html`, `tools/build-box.js`: the tuck box (Kevin picked solid green with the logo). `ParlayBox.home()` is the page buyers print, cut, fold and glue; it is a little deeper, to fit home card stock. The script makes that page, the flat box for a printer with and without cut lines, and a picture of the finished box, all in `pdf/`. The printer size (`PRINTER` in `box.js`) is an estimate for 54 cards: set it to match the printer's own template before ordering. The QR code is `images/parlaycards-qr.svg`.
 - `tools/build-mpc.js`: everything MakePlayingCards needs for one deck in its box: 54 fronts, the back, and the box on their own sheet (`ParlayBox.mpc()`, for up to 55 cards on their S30 stock). It writes to `pdf/makeplayingcards/`, which is not kept in this repo because the cards are sold.
 - `other-ways-to-play.md`: the Pick and Draw games, taken off the page when it went to one way to play.
+- `three-deck/`: a separate game for testing, with its own README. Nothing else here uses it, and it's left off the site.
 - `v1/`: the original game (12 whole-parlay cards, passed around as one deck). Kept whole so we can go back to it, but left off the site. It has its own points.
 - `tools/build-images.js`: makes `favicon.ico`, the Apple home screen icon and the share card from the logo.
 - `fonts/Inter-Latin.woff2`: Inter with only the letters and weights (400 to 700) we use, cut from the full variable font with fontTools to load fast.
