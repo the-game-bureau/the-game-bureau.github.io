@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Parlay Cards</title>
+<!-- The test game with separate Result, Detail and Number decks (see README.md). build.js turns this page into the PDF and the card backs.
+     The fronts, colors and points come from ../cards.js, so both games always have the same cards. Only the backs are different.
+     <base> makes the ./images/ and ./fonts/ paths in the shared files work from here. -->
+<base href="../">
+<link rel="stylesheet" href="./cards.css">
+<style>
+@page{size:8.5in 11in;margin:0}
+:root{--w:8.5in;--h:11in}
+body{margin:0;background:#fff;font-family:Inter,sans-serif;color:var(--ink)}
+.sheet{position:relative;width:8.5in;height:11in;break-after:page;overflow:hidden}
+.sheet:last-child{break-after:auto}
+.grid{position:absolute;left:.5in;top:.25in;display:grid;grid-template-columns:repeat(3,2.5in)}
+.cut{position:absolute;background:var(--gray)}
+.note{position:absolute;font-size:6pt;color:var(--gray);white-space:nowrap;writing-mode:vertical-rl;left:.14in;top:50%;transform:translateY(-50%) rotate(180deg)}
+
+/* The back: the name of the deck is the big word, so the decks are easy to sort. Same upside down, like the other game's back. */
+.back .face{padding:calc(.24*var(--i)) 0}
+.back .kind{display:flex;justify-content:center;font-size:calc(.46*var(--i))}
+.back .kind .ink{fill:var(--ink)}
+.back .t{margin-top:calc(.13*var(--i));font-size:calc(.2*var(--i))}
+.back .more{margin-top:calc(.05*var(--i));font-size:calc(.15*var(--i))}
+.back .logo{width:calc(1.5*var(--i))}
+
+/* The score card, copied in from ../print.html */
+.field{display:block;width:8.5in;height:11in}
+.field text{font-family:Inter,sans-serif}
+.field .h{font-family:"Head"}
+
+/* The rules, one page */
+.rules{box-sizing:border-box;padding:.45in .5in;font-size:9.4pt;line-height:1.33;display:flex;flex-direction:column;justify-content:space-between}
+.rules p,.rules h2,.rules h3{margin:0}
+.rules h2,.rules h3{font-family:"Head";font-weight:400;line-height:1.1}
+.head{display:flex;align-items:center;gap:.2in;border-bottom:1.5pt solid var(--ink);padding-bottom:.11in}
+.head img{height:.62in}
+.head .name{font-size:.44in}
+.head .name .ink{fill:var(--green)}
+.head p{margin-left:auto;text-align:right;font-weight:600;font-size:9.4pt}
+.show{display:flex;justify-content:space-between;align-items:flex-start}
+.show .card{--i:.47in}
+.show .lab{font-size:8.4pt;margin-top:.06in;font-weight:600}
+.backs{display:flex;gap:.1in}
+.backs .card{border-radius:.06in;box-shadow:0 0 0 .6pt var(--gray)}
+.show .parlay{--i:.47in}
+.show .parlay .card{box-shadow:0 0 0 .6pt var(--gray)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 .32in}
+.step{display:grid;grid-template-columns:.3in 1fr;margin-bottom:.115in}
+.step:last-child{margin-bottom:0}
+.step>b{font-family:"Head";font-weight:400;font-size:19pt;line-height:.95}
+.step h2{font-size:13.5pt;margin-bottom:.02in}
+.step p+p{margin-top:.04in}
+.ref{border-top:1.5pt solid var(--ink);padding-top:.1in;display:grid;grid-template-columns:repeat(3,1fr);gap:.1in .22in;font-size:8.6pt;line-height:1.3}
+.ref h3{font-size:11pt;padding:.03in .07in;margin-bottom:.04in;border:.9pt solid var(--ink);border-radius:.04in;background:var(--c,#fff)}
+</style>
+</head>
+<body>
+<script src="./letters.js"></script>
+<script src="./cards.js"></script>
+<script>
+const { deck, front, parlay, full, ADDRESS, RESULT, DETAIL, NUMBER } = ParlayCards;
+const KINDS = ['RESULT', 'DETAIL', 'NUMBER'];
+const PER_DECK = 18, PER_SHEET = 9;
+// The wildcard (part 0) is a Result.
+const kindOf = card => KINDS[Math.max(card.part, 1) - 1];
+const back = kind => {
+  const end = `<div><div class="kind">${full(kind)}</div><div class="t h">${full('PARLAY CARDS')}</div><div class="more">${ADDRESS}</div></div>`;
+  return `<div class="card back c-no"><div class="face">${end}<img class="logo" src="./images/logo-overlap.svg?v=2" alt=""><div class="flip">${end}</div></div></div>`;
+};
+const decks = KINDS.map(kind => deck.filter(card => kindOf(card) === kind));
+if (decks.some(d => d.length !== PER_DECK)) throw new Error('Each deck should have 18 cards: ' + decks.map(d => d.length));
+
+const lines = [0, 1, 2, 3].map(n => `<div class="cut" style="width:.4pt;top:0;height:100%;left:calc(.5in + ${n * 2.5}in - .2pt)"></div>`
+  + `<div class="cut" style="height:.4pt;left:0;width:100%;top:calc(.25in + ${n * 3.5}in - .2pt)"></div>`).join('');
+const sheet = (cards, note, cut) => `<div class="sheet"><div class="grid">${cards.join('')}</div>${cut ? lines : ''}<div class="note">PARLAY CARDS  |  ${note}</div></div>`;
+
+// Each deck fills two sheets on its own, so the piles stay sorted even for someone who can't print the backs.
+let out = '';
+decks.forEach((cards, k) => {
+  for (let s = 0; s < PER_DECK / PER_SHEET; s++) {
+    const nine = cards.slice(s * PER_SHEET, (s + 1) * PER_SHEET), name = `${KINDS[k]} cards, sheet ${s + 1} of 2`;
+    out += sheet(nine.map(front), `${name}, fronts  |  Print at actual size  |  Cut on gray lines`, true) + sheet(nine.map(() => back(KINDS[k])), `${name}, backs`, false);
+  }
+});
+
+const TWO = RESULT + DETAIL, ALL = TWO + NUMBER;
+const step = (n, title, ...text) => `<div class="step"><b>${n}</b><div><h2>${title}</h2>${text.map(t => `<p>${t}</p>`).join('')}</div></div>`;
+const ref = (color, title, text) => `<div class="${color}"><h3>${title}</h3><p>${text}</p></div>`;
+out += `<div class="sheet rules">
+  <div class="head"><img src="./images/logo-overlap.svg?v=2" alt=""><div class="name">${full('PARLAY CARDS')}</div><p>A card game to play while you<br>watch American football.<br>1 to 6 players.</p></div>
+  <div class="show">
+    <div><div class="backs">${KINDS.map(back).join('')}</div><p class="lab">The backs tell you which cards are which.</p></div>
+    <div>${parlay('td', 1, 'odd')}<p class="lab">A parlay: touchdown, on a pass, caught by an odd jersey number.</p></div>
+  </div>
+  <div class="cols">
+    <div>
+      ${step(1, 'Deal two of each.', 'Sort the cards by their backs: Result, Detail and Number. Shuffle each kind and put it face down in its own deck. Everybody gets two cards from each deck, six in all.',
+        'Mutually decide how many drives you’ll play. There are about 20 per game. Everyone can see everyone’s cards.')}
+      ${step(2, 'Play 0, 1, 2 or 3 cards before the drive begins.', 'Lay them down from left to right.',
+        '<b>Result:</b> how will the drive end? A wildcard can be any of the three. Say which as you play it.',
+        '<b>Detail:</b> how exactly? Your answer is the one in your Result card’s color.',
+        '<b>Number:</b> odd or even? The Detail card says which number to guess: jersey, yards or clock. Only the last digit matters. 0 is even. Any is always right.',
+        'No Detail without a Result, and no Number without a Detail. Play 0 cards to take a time out.')}
+      ${step(3, 'Cards down, face up, before the kickoff!', 'Everybody plays at once. No kickoff? Then before the first snap. Once your cards are down, you can’t change them.')}
+    </div>
+    <div>
+      ${step(4, 'Score left to right. Stop at the first miss.', `Wrong Result <b>0</b>. Right Result <b>${RESULT}</b>. Right Detail too <b>${TWO}</b>. Right Number too <b>${ALL}</b>. Everybody who’s right scores.`,
+        `<b>Go for it!</b> Once each quarter, and once in overtime, call it as you lay down all three cards. Get all three right and you score <b>${2 * ALL}</b>. Miss any and you score <b>0</b>, not ${RESULT} or ${TWO}. You can’t save one for later.`,
+        'Drives that start in the <b>fourth quarter or overtime count double</b>, on top of Go for it!')}
+      ${step(5, 'Discard, then get back to two of each.', 'Put each played card face up next to the deck it came from. Then draw from that same deck: played a Result, draw a Result. Keep the cards you didn’t play.',
+        'Deck gone? Shuffle its discards, and that’s the new deck. The other two stay as they are. Next drive? Go back to step 2.')}
+      ${step(6, 'Most points after the last drive wins.', 'Tied? The player with the most perfect parlays (all three cards right) wins. Still tied? Share the win.')}
+    </div>
+  </div>
+  <div class="ref">
+    ${ref('c-td', 'TOUCHDOWN', '<b>Pass:</b> somebody on offense caught it. <b>Run:</b> any other way the offense gets in, or a kickoff returned for a touchdown. <b>Number:</b> the scorer’s jersey. On a pass, that’s the receiver.')}
+    ${ref('c-fg', 'FIELD GOAL', '<b>Good:</b> it counts. <b>Miss:</b> wide, short or blocked, even if somebody picks it up and scores. <b>Number:</b> the official length of the kick in yards, good or missed.')}
+    ${ref('c-to', 'TURN OVER', '<b>Punt:</b> even if it’s blocked or returned for a touchdown. <b>Other:</b> interception, lost fumble, fourth-down stop, safety, or the half or game ends, even if the defense scores. <b>Number:</b> the game clock when the last play is over.')}
+    ${ref('', 'STRANGE DRIVES', '<b>Kicking team recovers the kickoff:</b> Turn Over, Other, then a new drive. <b>Offense gets the ball right back:</b> same drive. <b>First or third quarter ends:</b> same drive. Ignore extra points.')}
+    ${ref('', 'FAKES AND FLAGS', '<b>Fake kick:</b> a touchdown counts as Touchdown, a first down keeps the drive going, and a stop is Turn Over, Other. <b>Flag or replay:</b> wait for the final ruling.')}
+    ${ref('', 'PLAYERS', '<b>7 to 12 players:</b> use two sets of cards. <b>Arriving late:</b> draw two of each and start at 0. <b>Leaving early:</b> discard your hand. <b>Can’t agree:</b> take a vote. Tied vote? Coin toss.')}
+  </div>
+</div>`;
+document.body.insertAdjacentHTML('beforeend', out);
+</script>
+</body>
+</html>
